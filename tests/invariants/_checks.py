@@ -181,21 +181,35 @@ def check_envelope(model: object, r: Result) -> list[str]:
 
 
 def check_suction_quality(model: object, r: Result) -> list[str]:
-    """The suction is dry vapour: ``h_cmp_in`` lies at or above the dew point of the suction pressure.
+    """The suction is the state the row reports: dry, unless the optional discharge-temperature control wetted it.
 
-    No model wets the suction (issue #357): the cycle runs at the given superheat, capped by the
-    evaporator approach, and a discharge above ``T_dis_max`` reduces the duty instead.
+    With ``x_suction_min`` at its default of 1 the control is off (issue #357): the reported quality is 1 and
+    ``discharge_control`` is false. Below 1 a controlled row may report a quality down to ``x_suction_min``. Either
+    way ``h_cmp_in`` is the enthalpy of that state: at or above the dew point of the suction pressure for a quality of
+    1, the two-phase enthalpy below it.
     """
     from CoolProp.CoolProp import PropsSI
 
+    x = num(r, "quality_ref_cmp_in [-]")
+    controlled = bool(r.get("discharge_control", False))
+    x_min = float(getattr(model, "x_suction_min", 1.0))
+    if not math.isfinite(x):
+        return [f"suction_quality_missing: quality_ref_cmp_in={_fmt(x)}"]
+    v: list[str] = []
+    if controlled and not x_min < 1.0:
+        v.append(f"suction_control_while_off: discharge_control=True x_suction_min={x_min}")
+    if x < 1.0 and not (controlled and x >= x_min - 1e-9):
+        v.append(f"suction_wet: x={_fmt(x)} discharge_control={controlled} x_suction_min={x_min}")
     ref = getattr(model, "ref", None)
     P1, h1 = num(r, "P_ref_cmp_in [Pa]"), num(r, "h_ref_cmp_in [J/kg]")
     if ref is None or not (math.isfinite(P1) and math.isfinite(h1)):
-        return [f"suction_state_missing: P_cmp_in={_fmt(P1)} h_cmp_in={_fmt(h1)}"]
-    h_dew = PropsSI("H", "P", P1, "Q", 1.0, ref)
-    if h1 < h_dew - 1.0:
-        return [f"suction_wet: h1={_fmt(h1)} < h_dew={_fmt(h_dew)}"]
-    return []
+        return [*v, f"suction_state_missing: P_cmp_in={_fmt(P1)} h_cmp_in={_fmt(h1)}"]
+    h_x = PropsSI("H", "P", P1, "Q", min(x, 1.0), ref)
+    if x < 1.0 and abs(h1 - h_x) > 1e-6 * abs(h_x) + 1.0:
+        v.append(f"suction_state_inconsistent: h1={_fmt(h1)} h(x={_fmt(x)})={_fmt(h_x)}")
+    if x >= 1.0 and h1 < h_x - 1.0:
+        v.append(f"suction_wet: h1={_fmt(h1)} < h_dew={_fmt(h_x)}")
+    return v
 
 
 def check_steady(family: Family, r: Result, case: SteadyCase, rated_W: float, model: object = None) -> list[str]:

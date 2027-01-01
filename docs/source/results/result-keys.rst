@@ -126,6 +126,9 @@ are an operating point, a reduced one, a time average, or an off row, with zero 
     * - ``efficiency_extrapolated``
       - ASHP, GSHP (s), ASHPB (s), GSHPB (s), WSHPB (s)
       - A default compressor efficiency is evaluated outside the data of its maps at this point: the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and evaporating saturation temperature (``T_ref_evap_sat [°C]``), which spans PR 1.44–12.67 and −30.2 to 25.1 °C. Outside it the maps are followed as they are, nothing is held, so the flag is common at ordinary points: every speed below 30 rev/s, which is most of part load with the 15 rev/s floor, and every speed above 110 rev/s. With shape factors in ``compressor_scale`` the overall-efficiency map is checked at the transformed speed and pressure ratio.
+    * - ``discharge_control``
+      - all
+      - The suction was cooled to hold ``T_dis_max`` (``x_suction_min`` below 1): a smaller superheat, then a wet suction. See ``dT_ref_superheat [K]`` and ``quality_ref_cmp_in [-]``. ``False`` on every row at the default, and on an off row. See :ref:`suction-cooling-option`.
     * - ``pr_floor_active``
       - GSHP, ASHPB
       - The pressure ratio was raised to the floor ``PR_cycle_min`` and the cycle solved there.
@@ -416,7 +419,10 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
       - Refrigerant density at the compressor suction.
     * - ``dT_ref_superheat [K]``
       - all
-      - Suction superheat the cycle ran at: the set value ``dT_superheat``, capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. The suction is always dry.
+      - Suction superheat the cycle ran at: the set value ``dT_superheat``, capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. Smaller where ``discharge_control`` is ``True``, and 0 with a wet suction.
+    * - ``quality_ref_cmp_in [-]``
+      - all
+      - Vapour quality at the compressor suction: 1 for a dry suction, below 1 (down to ``x_suction_min``) where ``discharge_control`` wetted it.
 
 Air side
 ========
@@ -1196,6 +1202,10 @@ the step goldens use the new column names. When each key changed is in the
       - ``Xc_ou_hx [W]``, ``X_eff_ou_hx [-]``
       - ASHP's name: the same control volume (refrigerant and outdoor air
         through the outdoor coil) and the same formula.
+    * - ``x_ref_cmp_in [-]`` (all)
+      - ``quality_ref_cmp_in [-]``
+      - The vapour quality at the compressor suction. ``x_ref_cmp_in [J/kg]``,
+        the specific exergy there, is unchanged.
 
     * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``
         (ASHP, GSHP, ASHPB (s), GSHPB (s), WSHPB (s))

@@ -267,7 +267,7 @@ solve. A larger drop
 or a failed probe leaves the estimate missing.
 
 Every scored ASHP point runs with the suction dry at the set superheat
-(``dT_ref_superheat [K]``); the model has no discharge-temperature control.
+(``dT_ref_superheat [K]``), the default.
 
 
 Cooling and latent load

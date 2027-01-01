@@ -27,8 +27,9 @@ stops the compressor at a discharge temperature of 99-102 degC
 (:data:`CONTROLLER_ENVELOPE`). The air-to-air unit has no such band on these
 maps with a dry suction at its 5 K superheat (#357): where the discharge
 limit refuses its small duties it refuses its larger ones too (with R717 at
--30 degC every duty; the former wet-suction control ran 600 W there). Its
-test is the off row a refused request gives, in a steady and a dynamic run.
+-30 degC every duty). Its test is the off row a refused request gives, in a
+steady and a dynamic run; with the optional discharge-temperature control
+(``x_suction_min=0.9``) the same unit has the band, and runs its larger duties.
 """
 
 import contextlib
@@ -193,8 +194,8 @@ def test_a_condition_at_which_no_duty_runs_stays_off_with_its_reason():
 # AirSourceHeatPump (its own search)
 # ---------------------------------------------------------------------------
 
-#: R717 room unit: the discharge limit refuses every duty (with the former wet-suction control 600 W ran at
-#: 28 rev/s and the unit delivered 1.28 kW at most).
+#: R717 room unit: the discharge limit refuses every duty. With the optional control (suction down to quality 0.9)
+#: 600 W runs at 28 rev/s and the unit delivers 1.28 kW at most (the discharge limit again).
 ARCTIC = dict(T0=-30.0, T_a_room=22.0, verbose=False)
 
 
@@ -214,6 +215,24 @@ def test_air_to_air_unit_is_off_for_the_discharge_temperature(room_unit):
     # A larger duty is refused for the same limit: no duty is run in place of the request.
     larger = room_unit.analyze_steady(Q_r_iu=-1000.0, **ARCTIC)
     assert larger["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and larger["capacity_clamped"] is None
+
+
+def test_air_to_air_unit_with_the_control_runs_above_the_band_the_discharge_limit_refuses():
+    """The optional control leaves the small duties refused and lets larger ones run, alone and in a run."""
+    unit = AirSourceHeatPump(ref="R717", defrost=None, x_suction_min=0.9)
+    row = unit.analyze_steady(Q_r_iu=-200.0, **ARCTIC)
+    assert not row["hp_is_on"] and row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
+    assert row["Q_ref_iu [W]"] == 0.0 and row["capacity_clamped"] is None
+    running = unit.analyze_steady(Q_r_iu=-1000.0, **ARCTIC)
+    assert running["failure_reason"] == "none" and running["capacity_clamped"] is None
+    assert running["discharge_control"] is True and 0.9 <= running["quality_ref_cmp_in [-]"] < 1.0
+    assert running["T_ref_cmp_out [°C]"] <= unit.T_dis_max + DISCHARGE_TOL_K
+    assert running["cmp_rpm [rpm]"] / 60.0 > unit.rps_min + 1.0
+    load = np.array([-200.0, -1000.0])
+    df = unit.analyze_dynamic(2 * 3600, 3600, load, np.full(2, -30.0), np.full(2, 22.0))
+    assert list(df["failure_reason"]) == [DISCHARGE_TEMP_ABOVE_MAX, "none"]
+    assert list(df["discharge_control"]) == [False, True]
+    assert df["E_tot [W]"].iloc[1] == pytest.approx(running["E_tot [W]"], rel=1e-9)
 
 
 def test_air_to_air_default_unit_with_frost_is_off_for_the_discharge_temperature_too():

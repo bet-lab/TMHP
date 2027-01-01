@@ -828,7 +828,7 @@ def test_a_request_under_the_dry_discharge_floor_is_off_alone_and_in_a_run() -> 
     The discharge temperature refuses the request's own operating point: off with that reason,
     on either basis, alone and in a run; no larger duty is run in its place (#278). With the
     suction dry at its superheat (#357) the limit refuses every duty there, a larger one too
-    (the former wet-suction control ran 1 kW: tests/test_discharge_floor.py).
+    (the optional discharge-temperature control runs 1 kW: tests/test_discharge_floor.py).
     """
     arctic = AirSourceHeatPump(ref="R717", defrost=None)
     coil = _solve(arctic, -200.0, -30.0, 22.0)

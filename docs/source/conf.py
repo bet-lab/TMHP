@@ -292,7 +292,7 @@ moved_sections = {
         # The two verdict tables have their own names now; these were their numbered ids.
         "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
         "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
-        # The section on the discharge-temperature control before #357; its counts are the limit's now.
+        # The section that counted the catalogue points of the control when it was on by default (#357).
         "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-limit-against-catalogues",
     },
     "results/failure-reasons": {

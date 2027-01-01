@@ -239,32 +239,33 @@ not covered.
       - 5 °C
     * - withheld, ``"condensing_temp_above_max"``
       - none
-      - 6 °C, −7 °C
+      - 6 °C
     * - withheld, ``"discharge_temperature"``
       - none
       - −6 to 4 °C
+    * - withheld, ``"discharge_temp_above_max"``
+      - none
+      - −7 °C
     * - withheld, ``"pressure_ratio"``
       - −20 to −15 °C
       - none
     * - withheld, ``"outdoor_coil"``
       - −14 to −13 °C
       - none
-    * - no run (``"condensing_temp_above_max"``)
+    * - no run (``"discharge_temp_above_max"``)
       - none
-      - −13 to −8 °C
-    * - no run (``"hx_not_converged"``)
-      - none
-      - −18 to −14 °C
+      - −23 to −8 °C
     * - no run (``"pr_above_max"``)
       - −30 to −21 °C
-      - −30 to −19 °C
+      - −30 to −24 °C
 
 Between 0 and 5 °C it is the frost correction that withholds the R290 unit:
 the condensing limit binds the frost-free cycle, and with ``defrost=False``
 it qualifies at every whole degree from −3 to 7 °C. The R32 unit qualifies
 from 7 °C up, with the frost correction or without (``defrost=False``), and
 not below: with the suction dry at its set superheat, its discharge limit
-holds the cycle below the nameplate duty from −6 to 4 °C, and where the
+holds the cycle below the nameplate duty from −6 to 4 °C, and no duty runs
+against it from −23 to −7 °C (``"discharge_temp_above_max"``). Where the
 smallest duty condenses above the limit no stop of the stretch runs
 (``"condensing_temp_above_max"``). In colder air the pressure-ratio ceiling
 and the outdoor coil leave the R290 unit less than the nameplate duty:
@@ -371,7 +372,7 @@ operating points are such turned-down coils, and the COP falls. The default
 at 0.78 m³/s.
 
 At a large lift the discharge temperature ends the range that runs. The
-suction stays dry at the set superheat, so the discharge limit
+suction stays dry at the set superheat by default, so the discharge limit
 (:doc:`/results/operating-limits`) holds the cycle below the nameplate duty
 before the pressure-ratio ceiling does. The default 15 kW unit with R32
 against a 55 °C tank at −9 °C outdoors runs from its speed floor (2.61 kW) to
@@ -382,9 +383,12 @@ At −10 °C no duty runs: every request from 0.5 to 15 kW is off with
 refuse the duty from above (the pressure ratio, the outdoor coil, the
 condensing temperature, the discharge temperature) meet one from below (the
 speed floor, or the discharge temperature at low speed, where the efficiency
-falls), no duty runs, and each request is off with the reason of the limit
-that refused it; no larger duty is run in place of a request refused from
-below.
+falls), no duty runs, and each request is off; no larger duty is run in
+place of a request refused from below. The reason is that of the limit that
+refused the request, or the discharge or the condensing temperature where it
+refuses the smallest duty tried. ``x_suction_min`` below 1 describes a unit
+that cools its suction to hold the discharge temperature
+(:ref:`suction-cooling-option`).
 
 .. note::
 
@@ -446,7 +450,8 @@ described in :doc:`/validation/compressor-maps` and in the coefficient archive
    discharge limit ``T_dis_max`` (150 °C) holds it at 12.1 and 3.0 kW, at
    pressure ratios 6.75 and 6.68. Without the limit (``T_dis_max=None``) it
    delivers the 15 kW and discharges at 160 and 190 °C there. The suction
-   stays dry at the set superheat, capped at the evaporator approach; a
+   stays dry at the set superheat, capped at the evaporator approach (with
+   ``x_suction_min`` below 1 it is cooled at the limit instead); a
    request the limit refuses runs at a smaller duty the search finds
    (``capacity_clamped == "max"``), or is off when there is none (see
    :doc:`/concepts/shared/compressor`).

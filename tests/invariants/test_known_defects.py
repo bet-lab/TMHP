@@ -91,7 +91,7 @@ def test_c2_ashpb_r32_solves_a7_w55():
     fam = FAMILIES["ASHPB"]
     case = SteadyCase(T_source=-7.0, T_demand=55.0, load_W=7500.0)
     # The point discharges far above the limit (234 degC when this was written): outside the compressor
-    # envelope even under the discharge-temperature control. C2 is about the
+    # envelope. C2 is about the
     # search finding the narrow band, so look at it with the limit off.
     _, r = fam.run("R32", case, T_dis_max=None)
     expect(is_reported_running(r), f"failure_reason={r.get('failure_reason')!r} Q={r.get('Q_ref_tank [W]')}")
@@ -111,7 +111,7 @@ def test_c5_wshpb_does_not_report_degenerate_efficiency_as_success():
 
 # C6 fixed by the compressor operating envelope (T_dis_max, R32 150 °C): the point
 # discharged at 201.6 °C and was then discharge_temp_above_max (no smaller duty ran).
-# With the suction always dry (#357) a point above the limit runs at a smaller duty or is
+# With the suction dry by default (#357) a point above the limit runs at a smaller duty or is
 # off: the check is the limit with the tolerance of the envelope check.
 def test_c6_ashpb_discharge_temperature_limit():
     _, r = FAMILIES["ASHPB"].run("R32", SteadyCase(T_source=0.0, T_demand=60.0, load_W=15000.0))

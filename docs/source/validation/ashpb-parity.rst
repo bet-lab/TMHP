@@ -26,12 +26,13 @@ the Samsung unit at −10 °C with 50 °C. The other four are the Samsung unit a
 65 °C leaving water, held at 77 to 88 % of the duty by the 65 °C condensing
 limit of R32 (``capacity_binding == "condensing_temperature"``). Of the seven
 points that do not run, six are the three WH-MXC units at −15 °C outdoor with
-55 and 60 °C leaving water, above ``T_dis_max`` at every duty the search tries
-(``discharge_temp_above_max``), and one is the Samsung unit at −10 °C with
-65 °C, above the condensing limit (``condensing_temp_above_max``). The suction
-stays dry at the set superheat; the single-stage cycle has no means of
-lowering the discharge temperature at a given duty (no injection, no wet
-suction).
+55 and 60 °C leaving water, above ``T_dis_max`` at every duty the search
+tries, and one is the Samsung unit at −10 °C with 65 °C, which condenses above
+the limit from about 78 % of the published duty up and discharges above
+``T_dis_max`` at every smaller duty the search tries. All seven report
+``discharge_temp_above_max``. The suction stays dry at the set superheat, the
+default; :ref:`suction-cooling-option` gives the same points with
+``x_suction_min=0.9``.
 
 The ASHPB headline by unit, with the compressor each catalogue
 publishes (``compressor_type``, ``injection``; :doc:`/contributing/adding-a-catalogue`).
@@ -255,9 +256,8 @@ tolerance, the probe records the duty from the ordinary solve. A larger drop
 or a failed probe leaves the estimate missing.
 
 Every scored ASHPB point runs with the suction dry at the set superheat
-(``dT_ref_superheat [K]``): the model has no discharge-temperature control, so a
-point whose discharge would pass ``T_dis_max`` is run at a smaller duty or not
-at all, and is counted above.
+(``dT_ref_superheat [K]``), the default: a point whose discharge would pass
+``T_dis_max`` is run at a smaller duty or not at all, and is counted above.
 
 
 Citations

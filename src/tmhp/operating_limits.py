@@ -109,10 +109,10 @@ LIMITS: tuple[Limit, ...] = (
     Limit(
         "discharge_temp_above_max",
         "discharge_temperature",
-        "the compressor discharge temperature is above its protection limit T_dis_max at the given suction "
-        "superheat (the suction is not wetted and no liquid is injected to hold it)",
+        "the compressor discharge temperature is above its protection limit T_dis_max",
         f"Reduce the temperature lift ({_LIFT}), or use a refrigerant that discharges cooler (R290, R134a) or the "
-        "efficiency map of the actual compressor. T_dis_max=<°C> sets the limit of another compressor.",
+        "efficiency map of the actual compressor. T_dis_max=<°C> sets the limit of another compressor, and "
+        "x_suction_min=<x> below 1 describes one that cools its suction to hold the limit.",
     ),
     Limit(
         "condensing_temp_above_max",

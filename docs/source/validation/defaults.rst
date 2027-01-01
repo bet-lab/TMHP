@@ -142,9 +142,8 @@ Summary
         single-stage scroll (self-unloading), kept as the bound for every
         compressor; a default split unit delivering its nameplate heating
         from −15 °C outdoor air reaches 6.1 to 6.8 (6.3 to 7.0 with the dry outdoor coil). Higher ratios are
-        two-stage or injection machines; the discharge-temperature limit
-        (R32 150 °C, other refrigerants 135 °C, held first by suction
-        control) binds before it almost everywhere
+        two-stage or injection machines; with R32 the discharge-temperature
+        limit (150 °C; 135 °C for other refrigerants) usually binds first
       - :mod:`tmhp.compressor_envelope`
     * - Rated outdoor air flow
       - ASHP: ``0.1084·Q + 0.1776`` m³/s (``Q`` in kW, cooling-rated).

@@ -64,7 +64,7 @@ GSHP_POINT = dict(dT_ref_evap=7.0, dT_ref_cond=18.0, Q_r_iu=-3000.0, T0=0.0, T_a
 
 def _ordinary(state):
     assert state is not None and state["hp_is_on"] and state["converged"]
-    assert state["capacity_clamped"] is None
+    assert state["capacity_clamped"] is None and not state["discharge_control"]
     return state
 
 
@@ -151,15 +151,15 @@ def test_a_coil_inside_its_fan_range_is_not_solved_through_scipy(monkeypatch):
 # Cycle state: everything but the discharge state, then the discharge state
 # ---------------------------------------------------------------------------
 
-SUPERHEATS = (0.0, 5.0)
+SUCTION = ((0.0, 1.0), (5.0, 1.0), (0.0, 0.92))
 
 
 @pytest.mark.parametrize("ref", ["R32", "R290", "R410A"])
 def test_two_part_cycle_state_is_the_one_call_state(ref):
     for T_evap, T_cond in ((253.15, 318.15), (283.15, 303.15)):
-        for superheat in SUPERHEATS:
+        for superheat, x in SUCTION:
             for subcool in (0.0, 3.0):
-                kwargs = dict(dT_superheat=superheat, dT_subcool=subcool)
+                kwargs = dict(dT_superheat=superheat, dT_subcool=subcool, x_suction=x)
                 part, h_isen = calc_ref_state_without_discharge(T_evap, T_cond, ref, mode="cooling", **kwargs)
                 before = dict(part)
                 assert all(

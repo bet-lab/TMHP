@@ -190,24 +190,18 @@ def _without_effect(**stored: float) -> tuple[ArgumentWithoutEffect, ...]:
     return tuple(ArgumentWithoutEffect(name, value) for name, value in stored.items())
 
 
-#: The lowest suction quality of the former discharge-temperature control, which wetted the suction (issue #357).
-#: Every model solves a dry suction now; 1.0, the quality of that suction, is what the constructor's check runs on.
-_X_SUCTION_MIN = ArgumentWithoutEffect("x_suction_min", 1.0)
-
-
 #: The arguments without effect of each model, keyed by its ``validate_ctor`` scope.
 ARGUMENTS_WITHOUT_EFFECT: dict[str, tuple[ArgumentWithoutEffect, ...]] = {
-    "ASHPB": (*_without_effect(dV_mix_w_out_max=0.0045), _X_SUCTION_MIN),
-    "ASHP": (_X_SUCTION_MIN,),
-    "GSHP": (*_without_effect(dt_s=3600), _X_SUCTION_MIN),
-    "GSHPB": (*_without_effect(T0=0.0, dV_mix_w_out_max=0.0001), _X_SUCTION_MIN),
+    "ASHPB": _without_effect(dV_mix_w_out_max=0.0045),
+    "ASHP": (),
+    "GSHP": _without_effect(dt_s=3600),
+    "GSHPB": _without_effect(T0=0.0, dV_mix_w_out_max=0.0001),
     "WSHPB": (
         *_without_effect(T0=0.0, dV_mix_w_out_max=0.0001, B=6.0, D_b=0),
         ArgumentWithoutEffect(
             "r_b", 0.08, note="Until it is removed it must still lie above r_out, and left out it is 0.08 m."
         ),
         *_without_effect(k_g=1.5, k_s=2.0, c_s=800, rho_s=2000, t_max_s=8760 * 3600),
-        _X_SUCTION_MIN,
     ),
 }
 

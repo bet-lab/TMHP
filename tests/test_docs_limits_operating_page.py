@@ -320,7 +320,7 @@ def test_the_request_and_the_delivered_duty_are_compared_as_the_page_says(page: 
 
 
 def test_the_discharge_limit_binds_at_the_set_superheat(page: str) -> None:
-    """The suction stays dry: the limit binds at the set superheat, capped by the approach (#357)."""
+    """The suction stays dry by default: the limit binds at the set superheat, capped by the approach (#357)."""
     cell = _capacity_binding_rows(page)["discharge_temperature"][0]
     (lowest,) = _in_sentence(
         cell,
@@ -328,7 +328,9 @@ def test_the_discharge_limit_binds_at_the_set_superheat(page: str) -> None:
         rf"at the evaporator approach minus ``dT_hx_min`` and never below {_N} K\.",
     )
     _in_sentence(
-        cell, r"The suction stays dry: the superheat is not lowered and the suction is not wetted to hold the limit\."
+        cell,
+        r"By default the suction stays dry: the superheat is not lowered and the suction is not wetted to hold the "
+        r"limit\.",
     )
     # The set superheat; the approach minus dT_hx_min where that is less; the
     # page's floor where that difference is below it.
@@ -347,7 +349,26 @@ def test_the_discharge_limit_binds_at_the_set_superheat(page: str) -> None:
         assert actual == pytest.approx(max(value(lowest), min(model.dT_superheat, cap)), abs=1e-9), case
         which = "set" if actual == pytest.approx(model.dT_superheat) else "floor" if cap < value(lowest) else "capped"
         assert which == case, (case, actual, model.dT_superheat, cap)
-        assert "x_ref_cmp_in [-]" not in row and "discharge_control" not in row, case
+        assert row["quality_ref_cmp_in [-]"] == 1.0 and row["discharge_control"] is False, case
+
+
+def test_a_long_step_charges_past_the_discharge_limit(page: str) -> None:
+    """The limit is that of the step's one cycle: the tank an hour's charge reaches depends on the step (#401)."""
+    start, outdoor, capacity, long_end, long_step, short_end, short_step = _in_sentence(
+        page,
+        rf"Charged for one hour from {_N} °C at {_N} °C outdoor, the default {_N} kW R32 boiler reaches {_N} °C in one "
+        rf"{_N} s step and {_N} °C in {_N} s steps\.",
+    )
+    model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=value(capacity) * 1000.0)
+    ends = {}
+    for quoted, step in ((long_end, long_step), (short_end, short_step)):
+        n = round(3600.0 / value(step))
+        df = model.analyze_dynamic(3600.0, value(step), value(start), np.zeros(n), np.full(n, value(outdoor)))
+        ends[step] = float(df["T_tank_w [°C]"].iloc[-1])
+        _quotes(quoted, ends[step], f"tank after an hour in {step} s steps")
+    # "past the temperature at which the limit refuses every duty": no duty runs against the tank it reached.
+    row = _steady(model, Q_ref_tank=model.hp_capacity, T_tank_w=ends[long_step], T0=value(outdoor))
+    assert row["Q_ref_tank [W]"] == 0.0 and row["failure_reason"] == "discharge_temp_above_max"
 
 
 def test_an_off_row_at_the_floor_names_the_limit_that_set_the_least_duty(page: str, r32_boiler) -> None:

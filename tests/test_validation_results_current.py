@@ -247,7 +247,8 @@ def test_committed_capacity_scores_match_the_point_rows() -> None:
             "capacity_headroom",
             "capacity_probe",
         } <= set(points)
-        # The suction is always dry (#357): no suction quality and no control flag are reported.
+        # The catalogues run on the library defaults, whose suction is dry (#357): no column for the suction quality
+        # or the control.
         assert not {"x_suction", "discharge_control"} & set(points)
         pd.testing.assert_series_equal(points.capacity_ratio, points.q_pred_kW / points.q_kW, check_names=False)
         pd.testing.assert_series_equal(points.capacity_headroom, points.q_max_pred_kW / points.q_kW, check_names=False)
@@ -278,5 +279,5 @@ def test_committed_capacity_scores_match_the_point_rows() -> None:
 
 
 def test_the_manifest_has_no_discharge_control_strata() -> None:
-    """The discharge-temperature control and its strata are gone (#357): every scored point has a dry suction."""
+    """The catalogues run on the library defaults, whose discharge-temperature control is off (#357): one stratum."""
     assert "discharge_control_strata" not in _load_manifest()

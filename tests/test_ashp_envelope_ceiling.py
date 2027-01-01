@@ -105,7 +105,7 @@ def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_a_smaller_duty_th
     the compressor speed (a fan free to slow reaches full speed at a colder
     evaporator at any of these duties). With the suction dry (#357) the
     discharge reaches the 150 degC limit at about 1.056 kW and stays above it
-    up to about 2.95 kW. (With the former wet suction, 1.92 to 2.6 kW ran.)
+    up to about 2.95 kW.
     """
     hp = build(
         AirSourceHeatPump,
@@ -245,17 +245,18 @@ def test_a_condition_without_any_operating_point_names_the_limit_at_the_least_li
 def test_the_search_is_not_left_on_the_flat_stretch_at_the_discharge_limit():
     """R410A, -25 degC / 20 degC: 1,131 W was returned at 2.25 kW where 929 W delivers the same heat.
 
-    Under the former discharge-temperature control the input hardly depended
-    on the outdoor approach, and the refinement stopped there with the
-    outdoor fan at a quarter of its airflow -- or not, from one duty to the
-    next: 1,149 W at 2,300 W and 958 W at 2,304 W.
+    Under the discharge-temperature control (on by default then) the input
+    hardly depends on the outdoor approach, and the refinement stopped there
+    with the outdoor fan at a quarter of its airflow -- or not, from one duty
+    to the next: 1,149 W at 2,300 W and 958 W at 2,304 W.
 
     On the compressor maps of 2026-11-21 (#222) R410A discharges at 95 degC
     there, far from its limit; the scenario is R32 at -25 degC / 26 degC,
     where the least input runs at the 150 degC limit across these duties.
     With the suction dry (#357) the least input at 2.25 kW is 1,084 W with
     the outdoor fan at 86 % of its airflow; the best point on a 0.25 K grid
-    of approaches takes 1,103 W. (Under the control it was 1,069 W.)
+    of approaches takes 1,103 W. With the control (``x_suction_min=0.9``) it
+    is 1,069 W, with the fan at 62 % of its airflow.
     """
     hp = AirSourceHeatPump(ref="R32", defrost=None)
     power = []

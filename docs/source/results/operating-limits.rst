@@ -31,12 +31,14 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
     * - ``"discharge_temperature"``
       - The compressor discharge temperature reached ``T_dis_max``, at the
         set superheat ``dT_superheat`` capped at the evaporator approach minus
-        ``dT_hx_min`` and never below 0 K. The suction stays dry: the
-        superheat is not lowered and the suction is not wetted to hold the
+        ``dT_hx_min`` and never below 0 K. By default the suction stays dry:
+        the superheat is not lowered and the suction is not wetted to hold the
         limit.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.
+        ``x_suction_min`` below 1 describes a compressor that cools its
+        suction to hold the limit (:ref:`suction-cooling-option`).
     * - ``"condensing_temperature"``
       - The condensing temperature reached ``T_cond_max``, the top of the
         compressor envelope.
@@ -305,11 +307,13 @@ of it.
         Only the R410A and R32 values rest on a protection value published
         for the fluid; the others are assumed.
     * - ``x_suction_min`` (constructor, keyword)
-      - Without effect, and deprecated: giving it raises
-        ``DeprecationWarning``. It will be removed in a later release.
-      - Lowest suction quality of the former discharge-temperature control,
-        which wetted the suction to hold ``T_dis_max`` (below). The suction
-        is always dry now (#357).
+      - 1.0 for every refrigerant: the suction stays dry (``None`` and
+        ``"auto"`` read as 1.0). A number in (0, 1) switches the
+        discharge-temperature control on.
+      - Lowest vapour quality the suction may have. Below 1 a point above
+        ``T_dis_max`` is held at it by a smaller superheat and then a wet
+        suction (below). No value has an established basis, and compressor
+        reliability is not evaluated.
     * - ``PR_cycle_max``
       - 11 for every family.
       - Single-stage scroll hardware limit. Higher ratios are two-stage or
@@ -505,22 +509,28 @@ derives that line and says where it applies).
 Suction state at the discharge limit
 ------------------------------------
 
-The suction is dry at the set superheat ``dT_superheat`` (5 K by default),
+By default the suction is dry at the set superheat ``dT_superheat`` (5 K),
 capped at the evaporator approach minus ``dT_hx_min``, and nothing moves it to
 hold ``T_dis_max``: a candidate operating point whose discharge is above the
 limit is outside the envelope, and each family answers it as
 :doc:`/concepts/shared/compressor` describes (*Answering a point outside the
 envelope*): a smaller duty, or the unit off with
-``failure_reason == "discharge_temp_above_max"``. Liquid or vapour injection,
-a smaller superheat and a wet suction, by which real units also hold the
-limit, are not modelled.
+``failure_reason == "discharge_temp_above_max"``.
 
-Until #357 a discharge-temperature control solved such a candidate again
-with the superheat lowered towards 0 K and then with a two-phase suction down
-to a quality ``x_suction_min`` (0.9), on compressor maps fitted to dry
-suction. The control and its result keys ``x_ref_cmp_in [-]`` and
-``discharge_control`` are gone; ``x_suction_min`` is accepted for one
-release with a ``DeprecationWarning`` and has no effect.
+With ``x_suction_min`` below 1 such a candidate is solved again with the
+superheat lowered towards 0 K and then with a two-phase suction, down to that
+quality; only a candidate still above the limit there is answered as above.
+Rows the control acted on carry ``discharge_control`` ``True``, with
+``dT_ref_superheat [K]`` and ``quality_ref_cmp_in [-]``. The option uses
+compressor maps fitted to dry suction and does not evaluate whether a
+compressor tolerates the wet suction; :ref:`suction-cooling-option` describes
+it with an example. Liquid and vapour injection are not modelled.
+
+A dynamic step solves its cycle once, at one tank temperature, so the
+discharge limit is not followed inside the step, and a long step can heat a
+tank past the temperature at which the limit refuses every duty. Charged for
+one hour from 40 °C at −15 °C outdoor, the default 15 kW R32 boiler reaches
+57.8 °C in one 3600 s step and 47.3 °C in 60 s steps.
 
 Efficiency outside the map data
 -------------------------------
@@ -536,5 +546,6 @@ point infeasible by the range rule, and the lower side of the envelope is the
 discharge-temperature limit alone. No failure reason or binding names an
 efficiency floor.
 
-With the defaults no catalogue point of :doc:`/validation/index` stops on the
-discharge limit.
+With the defaults the discharge limit binds on catalogue points of the R32
+units of :doc:`/validation/index`; :ref:`discharge-limit-against-catalogues`
+counts them.

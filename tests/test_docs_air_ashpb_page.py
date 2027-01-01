@@ -341,10 +341,10 @@ VERDICT_ROWS = {
     'withheld, ``"condensing_temperature"``': ("withheld", "condensing_temperature"),
     'withheld, ``"condensing_temp_above_max"``': ("withheld", "condensing_temp_above_max"),
     'withheld, ``"discharge_temperature"``': ("withheld", "discharge_temperature"),
+    'withheld, ``"discharge_temp_above_max"``': ("withheld", "discharge_temp_above_max"),
     'withheld, ``"pressure_ratio"``': ("withheld", "pressure_ratio"),
     'withheld, ``"outdoor_coil"``': ("withheld", "outdoor_coil"),
-    'no run (``"condensing_temp_above_max"``)': ("no run", "condensing_temp_above_max"),
-    'no run (``"hx_not_converged"``)': ("no run", "hx_not_converged"),
+    'no run (``"discharge_temp_above_max"``)': ("no run", "discharge_temp_above_max"),
     'no run (``"pr_above_max"``)': ("no run", "pr_above_max"),
 }
 #: The units of the table's columns, in their order.
@@ -432,15 +432,15 @@ FROST_WITHHOLDS = (
     "Between {} and {} °C it is the frost correction that withholds the {w} unit: the condensing limit binds the "
     "frost-free cycle, and with ``defrost=False`` it qualifies at every whole degree from {} to {} °C. The {w} unit "
     "qualifies from {} °C up, with the frost correction or without (``defrost=False``), and not below: with the "
-    "suction dry at its set superheat, its discharge limit holds the cycle below the nameplate duty from {} to {} °C"
+    "suction dry at its set superheat, its discharge limit holds the cycle below the nameplate duty from {} to {} °C, "
+    'and no duty runs against it from {} to {} °C (``"discharge_temp_above_max"``)'
 )
 
 
 def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
     rows, units, _ = _verdict_table(page)
-    lo, hi, frosting, frost_free_lo, frost_free_hi, suction_dry, dry_from, discharge_lo, discharge_hi = _read(
-        page, FROST_WITHHOLDS
-    )
+    lo, hi, frosting, frost_free_lo, frost_free_hi, suction_dry, dry_from, *discharge = _read(page, FROST_WITHHOLDS)
+    discharge_lo, discharge_hi, refused_lo, refused_hi = discharge
     lo, hi, frost_free_lo, frost_free_hi, dry_from = (
         _whole(x) for x in (lo, hi, frost_free_lo, frost_free_hi, dry_from)
     )
@@ -460,6 +460,13 @@ def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
     assert min(qualifies) == dry_from
     held = [T for run in _degrees(rows['withheld, ``"discharge_temperature"``'][column[suction_dry]]) for T in run]
     assert (min(held), max(held)) == (_whole(discharge_lo), _whole(discharge_hi))
+    refused = [
+        T
+        for label in ('no run (``"discharge_temp_above_max"``)', 'withheld, ``"discharge_temp_above_max"``')
+        for run in _degrees(rows[label][column[suction_dry]])
+        for T in run
+    ]
+    assert (min(refused), max(refused)) == (_whole(refused_lo), _whole(refused_hi))
     model = _boiler(**units[column[suction_dry]], defrost=False)
     assert _verdict(model, float(dry_from)) == ("qualifies", None)
     assert _verdict(model, float(dry_from - 1))[0] == "withheld"

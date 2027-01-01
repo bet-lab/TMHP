@@ -107,6 +107,7 @@ from .compressor_envelope import (
     resolve_condensing_limit_control,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
+    resolve_x_suction_min,
     smallest_continuous_duty,
     smallest_duty_on_condensing_limit,
     steady_envelope,
@@ -625,7 +626,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # e.g. a catalogue fan power; None: dV_fan_a_rated x dP_fan_rated / eta_fan_rated.
         E_fan_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = None,
+        x_suction_min: float | Literal["auto"] | None = 1.0,
         # Maximum condensing temperature of the compressor envelope [degC]
         # ("auto": by refrigerant; None: off). Last, so the positional order
         # of the arguments above is unchanged.
@@ -665,9 +666,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. The
-            suction is always dry, and a discharge above ``T_dis_max`` does not lower the superheat (see
-            ``T_dis_max``).
+            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. A
+            discharge above ``T_dis_max`` lowers it only where ``x_suction_min`` is below 1.
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
@@ -739,10 +739,18 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. The suction state is
-            not changed to hold it: a state above it is refused, and the request is delivered short or leaves the
-            unit off, as the introduction says (``failure_reason == "discharge_temp_above_max"`` when this limit
-            leaves it off).
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. A state above it is
+            refused, and the request is delivered short or leaves the unit off, as the introduction says
+            (``failure_reason == "discharge_temp_above_max"`` when this limit leaves it off). ``x_suction_min`` lets
+            the model cool the suction first.
+        x_suction_min
+            Lowest suction vapour quality, in (0, 1]. 1, the default for every refrigerant (``"auto"`` and None mean it
+            too): the suction stays dry at ``dT_superheat``, and a discharge above ``T_dis_max`` is answered by the duty
+            alone. Below 1 the discharge-temperature control is on: a cycle that discharges above ``T_dis_max`` is
+            solved again with the superheat lowered towards 0 K and then with a wet suction down to this quality, as in
+            a machine that cools its suction (some R32 rotary units do). The compressor maps extrapolate to a wet
+            suction, and the reliability of the compressor (liquid slugging, oil dilution) is not evaluated. A row the
+            control acted on has ``discharge_control`` True and its quality in ``quality_ref_cmp_in [-]``.
         condensing_limit_control
             What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
             at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
@@ -968,10 +976,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Largest hot-water flow at the mixing-valve outlet, stored as ``dV_mix_w_out_max``. No calculation uses
             it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic`` or the inputs of a
             ``step``. None: the model stores 0.0045. Giving it raises DeprecationWarning. Must be positive.
-        x_suction_min
-            Lowest suction vapour quality of the former discharge-temperature control, which wetted the suction to
-            hold ``T_dis_max``. The suction is always dry now, so no calculation uses it, and the model does not
-            store it. Giving it raises DeprecationWarning. Must be ``"auto"`` or a vapour quality in (0, 1].
         """
         validate_ctor("ASHPB", with_stored_values("ASHPB", locals()))
         warn_deprecated_arguments("ASHPB", locals())
@@ -1037,6 +1041,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
+        # Lowest suction quality of the discharge-temperature control (1: dry suction, no control)
+        self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
+        #: Suction quality of the cycle being evaluated (< 1 only inside the control).
+        self._x_suction: float = 1.0
         # Records the PR-envelope event of the most recent _calc_state call
         # (None | ("pr_below_min", pr, bound) | ("pr_above_max", pr, bound)).
         self._last_pr_event: tuple[str, float, float] | None = None
@@ -1452,6 +1460,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 refrigerant=self.ref,
                 mode="heating",
                 dT_superheat=actual_dT_superheat,
+                x_suction=self._x_suction,
                 dT_subcool=actual_dT_subcool,
             )
 
@@ -1479,6 +1488,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     refrigerant=self.ref,
                     mode="heating",
                     dT_superheat=actual_dT_superheat,
+                    x_suction=self._x_suction,
                     dT_subcool=actual_dT_subcool,
                 )
                 ratio = (
@@ -1671,8 +1681,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return {
                 "converged": False,
                 "_hx_diag": HX_perf_ou,
-                # The cycle exists; only the coil does not carry it: the search
-                # reads the coil margins of this cycle.
+                # The cycle exists; only the coil does not carry it. The envelope
+                # check judges it, and the discharge-temperature control, where
+                # it is on, acts on it: the coil margins the search reads are
+                # then those of the controlled cycle.
                 CYCLE_KEY: reportable_state(cs),
                 "converged_rps": bool(converged_rps),
                 "capacity_clamped": capacity_clamped,
@@ -2360,7 +2372,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             - ``"failure_reason"`` (str) — one of ``"none"``,
               ``"cycle_invalid"``, ``"t_cond_below_t_in"``,
               ``"pr_above_max"``, ``"discharge_temp_above_max"`` (the
-              discharge exceeds ``T_dis_max``, at the request and at every smaller duty tried;
+              discharge exceeds ``T_dis_max`` down to the smallest duty tried;
               a request refused at low speed is off with this reason, no
               larger duty is run in its place),
               ``"condensing_temp_above_max"`` (even a reduced duty condenses
@@ -2416,9 +2428,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               (:mod:`tmhp.min_capacity`). NaN on every other row.
             - ``"efficiency_extrapolated"`` (bool) — a default efficiency model
               is evaluated outside its data at this point.
-            - ``"dT_ref_superheat [K]"`` — the suction superheat the cycle
-              used: ``dT_superheat`` capped by the evaporator approach less
-              ``dT_hx_min``, with the suction always dry; see
+            - ``"discharge_control"`` (bool), ``"dT_ref_superheat [K]"``,
+              ``"quality_ref_cmp_in [-]"`` — whether the discharge-temperature
+              control held ``T_dis_max`` (only with ``x_suction_min`` below 1)
+              and the suction state the cycle used: ``dT_superheat`` capped by
+              the evaporator approach less ``dT_hx_min``, and a quality of 1,
+              unless the control cooled the suction; see
               :mod:`tmhp.compressor_envelope`.
             - ``"defrost_fraction [-]"``, ``"frost_capacity_factor [-]"``,
               ``"frost_power_factor [-]"``, ``"E_defrost [W]"``,
@@ -3063,6 +3078,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         "n_star [-]": math.nan,
         "pr_cmp [-]": math.nan,
         "dT_ref_superheat [K]": math.nan,
+        "quality_ref_cmp_in [-]": math.nan,
+        "discharge_control": False,
     }
 
     #: Keys a running ``analyze_steady`` row has and an off or failed one lacks, with that row's value.

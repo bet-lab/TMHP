@@ -780,7 +780,7 @@ At a large lift the compressor efficiency falls towards low speed, and the
 compressor envelope (:doc:`/results/operating-limits`) can
 refuse a point before ``rps_min`` is reached, for the discharge
 temperature, which the falling efficiency drives above ``T_dis_max`` at the
-set superheat (the suction stays dry). The default 4 kW unit does
+set superheat. The default 4 kW unit does
 not reach that case at −15 to −25 °C outdoors and 20 to 27 °C indoors with
 R32, R410A, R290, R134a, R407C or R1234yf (:doc:`ashpb` names boiler cases
 that do). Where it happens, a request refused that way is the off row with
@@ -831,8 +831,9 @@ water-heating models use (:doc:`/results/failure-reasons`):
    * - ``"compressor"``
      - The speed range: the compressor is at ``rps_max``.
    * - ``"discharge_temperature"``
-     - ``T_dis_max``, with the suction dry at the set superheat: the model
-       has nothing else that lowers the discharge temperature.
+     - ``T_dis_max``, with the suction dry at the set superheat, or with
+       ``x_suction_min`` below 1 at the wettest suction it allows
+       (:ref:`suction-cooling-option`).
    * - ``"condensing_temperature"``
      - ``T_cond_max``, the highest condensing pressure of the compressor
        envelope (:doc:`/results/operating-limits`).

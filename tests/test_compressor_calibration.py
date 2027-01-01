@@ -663,9 +663,19 @@ def test_a_model_that_cannot_be_built_says_why() -> None:
 
 def test_solved_rows_that_look_like_kilowatts_warn() -> None:
     """A table whose rows have results is fitted; capacities all below 300 W still get a word on the unit."""
-    with pytest.warns(UserWarning, match="Q is in watts") as told:
-        cal = fit_lines(lines_catalogue(1.2).assign(Q=5.0))
+    with pytest.warns(UserWarning, match="Q is in watts, and the largest in the catalogue is 9: it looks") as told:
+        cal = fit_lines(lines_catalogue(1.2).assign(Q=[5.0, 6.0, 9.0, 8.0, 7.0]))
     assert len(told) == 1 and cal.k_ov == 1.2
+
+
+@pytest.mark.parametrize(
+    "capacities", [(250.0, 5000.0, 5000.0, 5000.0, 5000.0), (5.0, 6.0, -8000.0, 8.0, 7.0)], ids=["small", "negative"]
+)
+def test_one_capacity_that_is_no_kilowatt_keeps_the_word_back(capacities: tuple[float, ...]) -> None:
+    """One small load in a table in watts is no slip of the unit, and -8000 is no kilowatt beside small numbers."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert fit_lines(lines_catalogue(1.2).assign(Q=capacities)).k_ov == 1.2
 
 
 @pytest.mark.parametrize(

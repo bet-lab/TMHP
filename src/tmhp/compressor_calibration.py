@@ -274,10 +274,9 @@ def _read_points(points: pd.DataFrame, columns: Mapping[str, str] | None) -> lis
 
 def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
     """What to say of a table whose capacities all look like kilowatts; empty for any other table."""
-    largest = max(p.Q for p in rows)
-    if not 0 < largest < KILOWATT_SLIP_W:
+    if not all(0 < p.Q < KILOWATT_SLIP_W for p in rows):
         return ""
-    return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
+    return f"Q is in watts, and the largest in the catalogue is {max(p.Q for p in rows):g}: it looks like kilowatts"
 
 
 # ---------------------------------------------------------------- COP at other k_ov
@@ -454,7 +453,7 @@ def calibrate_compressor(
     Warns
     -----
     UserWarning
-        When every ``Q`` is below 300 W, which looks like kilowatts, and when
+        When every ``Q`` is between 0 and 300 W, which looks like kilowatts, and when
         ``k_ov`` ends on one of its search limits.
     """
     solver: CatalogueAdapter = adapter if adapter is not None else BoilerCatalogue()

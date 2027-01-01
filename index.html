@@ -263,13 +263,13 @@ reuse the model in EnergyPlus or an FMI simulation.</p>
 <h2>Heating water with outdoor air<a class="headerlink" href="#heating-water-with-outdoor-air" title="Link to this heading">#</a></h2>
 <p>With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
 delivers 8 kW of heat. R290 enters the compressor at <strong>4.50 °C</strong> and
-leaves at <strong>78.96 °C</strong>.</p>
+leaves at <strong>78.82 °C</strong>.</p>
 <div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
   <div class="power-bars">
     <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
-    <div><span>Electricity in 3.23 kW</span><div class="power-bar power-input" style="width:40.3%"></div></div>
+    <div><span>Electricity in 3.21 kW</span><div class="power-bar power-input" style="width:40.2%"></div></div>
   </div>
-  <div class="power-cop">System COP <strong>2.48</strong></div>
+  <div class="power-cop">System COP <strong>2.49</strong></div>
 </div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>
@@ -292,7 +292,7 @@ leaves at <strong>78.96 °C</strong>.</p>
 <h2>Explore the library<a class="headerlink" href="#explore-the-library" title="Link to this heading">#</a></h2>
 <div class="next-steps docutils container">
 <p><a class="reference internal" href="getting-started/quickstart.html#first-cycle-tuning"><span class="std std-ref">Tune the tank heat exchanger</span></a> with
-<code class="docutils literal notranslate"><span class="pre">UA_tank_hx=3_000</span></code> and compare discharge temperatures at the same load.</p>
+<code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated=5</span></code> and compare discharge temperatures at the same load.</p>
 <p>Use this boiler in an <a class="reference internal" href="integrations/energyplus-python.html"><span class="doc">EnergyPlus plant loop</span></a>
 or <a class="reference internal" href="integrations/fmu.html"><span class="doc">export an FMU</span></a> for FMI co-simulation with a dynamic tank.</p>
 <p><a class="reference internal" href="tutorials/visualize-the-cycle.html"><span class="doc">Plot the refrigerant cycle</span></a> at 14 kW on a pressure–enthalpy

@@ -36,7 +36,7 @@
 <meta name="description" content="For a worked example, see the ASHP guide. analyze_steady() analyze_dynamic() Result keys AirSourceHeatPump: tmhp.air_source_heat_pump Air source heat pump — physics-based cycle model with indoor un..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -221,8 +221,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.OBJ_INFEASIBLE"><code class="docutils literal notranslate"><span class="pre">OBJ_<wbr />INFEASIBLE</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO"><code class="docutils literal notranslate"><span class="pre">NARROW_<wbr />FAN_<wbr />FLOW_<wbr />RATIO</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.INDOOR_UNIT_TYPES"><code class="docutils literal notranslate"><span class="pre">INDOOR_<wbr />UNIT_<wbr />TYPES</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY"><code class="docutils literal notranslate"><span class="pre">INDOOR_<wbr />UA_<wbr />PER_<wbr />CAPACITY</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON"><code class="docutils literal notranslate"><span class="pre">INDOOR_<wbr />UA_<wbr />KEPT_<wbr />REASON</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL"><code class="docutils literal notranslate"><span class="pre">REQUEST_<wbr />BASIS_<wbr />TOTAL</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_SENSIBLE"><code class="docutils literal notranslate"><span class="pre">REQUEST_<wbr />BASIS_<wbr />SENSIBLE</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_KEY"><code class="docutils literal notranslate"><span class="pre">REQUEST_<wbr />BASIS_<wbr />KEY</span></code></a></li>
@@ -360,19 +358,6 @@ Cassette and ducted units are not covered: give their <code class="docutils lite
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY">
-<span class="sig-name descname"><span class="pre">INDOOR_<wbr/>UA_<wbr/>PER_<wbr/>CAPACITY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.16</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY" title="Link to this definition">#</a></dt>
-<dd><p>Default indoor-coil conductance per watt of nameplate [W/⁠K per W]: the earlier rule, kept (provisional).</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON">
-<span class="sig-name descname"><span class="pre">INDOOR_<wbr/>UA_<wbr/>KEPT_<wbr/>REASON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&quot;kept</span> <span class="pre">at</span> <span class="pre">the</span> <span class="pre">previous</span> <span class="pre">rule.</span> <span class="pre">The</span> <span class="pre">archive's</span> <span class="pre">wall-mounted</span> <span class="pre">indoor-coil</span> <span class="pre">rows</span> <span class="pre">come</span> <span class="pre">from</span> <span class="pre">one</span> <span class="pre">manufacturer</span> <span class="pre">(Mitsubishi</span> <span class="pre">Electric,</span> <span class="pre">6</span> <span class="pre">product</span> <span class="pre">lines):</span> <span class="pre">their</span> <span class="pre">leaving</span> <span class="pre">approach</span> <span class="pre">is</span> <span class="pre">6.8</span> <span class="pre">K</span> <span class="pre">on</span> <span class="pre">the</span> <span class="pre">declared</span> <span class="pre">duty</span> <span class="pre">but</span> <span class="pre">3.6</span> <span class="pre">K</span> <span class="pre">on</span> <span class="pre">the</span> <span class="pre">printed</span> <span class="pre">discharge-air</span> <span class="pre">temperature,</span> <span class="pre">and</span> <span class="pre">a</span> <span class="pre">second</span> <span class="pre">manufacturer's</span> <span class="pre">pipe</span> <span class="pre">temperatures</span> <span class="pre">suggest</span> <span class="pre">about</span> <span class="pre">3.3</span> <span class="pre">K,</span> <span class="pre">so</span> <span class="pre">the</span> <span class="pre">evidence</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">settle</span> <span class="pre">the</span> <span class="pre">value</span> <span class="pre">and</span> <span class="pre">no</span> <span class="pre">estimate</span> <span class="pre">is</span> <span class="pre">issued</span> <span class="pre">(shipping</span> <span class="pre">gate:</span> <span class="pre">2</span> <span class="pre">manufacturers).&quot;</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON" title="Link to this definition">#</a></dt>
-<dd><p>Why the indoor coil keeps that rule instead of an approach-temperature estimate (recorded in
-<code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-text"/>input_<wbr class="in-text"/>estimates[&quot;UA_<wbr class="in-text"/>iu_<wbr class="in-text"/>rated&quot;]</span></code>; archive <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>default_<wbr class="in-text"/>inputs/<wbr class="in-text"/>hx_<wbr class="in-text"/>approach</span></code>).</p>
-</dd></dl>
-
-<dl class="py data">
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL">
 <span class="sig-name descname"><span class="pre">REQUEST_<wbr/>BASIS_<wbr/>TOTAL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'total'</span></span><a class="headerlink" href="#tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">request_<wbr/>basis</span></code>: the request is the refrigerant-side heat of the indoor
@@ -401,15 +386,30 @@ the total-basis solves the search of the request took.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.air_source_heat_pump.AirSourceHeatPump">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">AirSource<wbr/>Heat<wbr/>Pump</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">AirSource<wbr/>Heat<wbr/>Pump</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3.0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.65</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dP_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">A_cross_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_a_room</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">27.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_approach_bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1.0,</span> <span class="pre">30.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_ou</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vsd_coeffs_iu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">LMTD_ou_cond_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">LMTD_ou_evap_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">LMTD_iu_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_ou_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_iu_fan_a_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_ou_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_iu_fan_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defrost</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">indoor_unit_type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'wall_mounted'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_wet_coil</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/air_source_heat_pump.html#AirSourceHeatPump"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.air_source_heat_pump.AirSourceHeatPump" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateMixin" title="tmhp.reference_state.ReferenceStateMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReferenceStateMixin</span></code></a>, <a class="reference internal" href="../support/visualization.html#tmhp.compressor_plots.CompressorMapPlotMixin" title="tmhp.compressor_plots.CompressorMapPlotMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapPlotMixin</span></code></a></p>
 <p>Air source heat pump with indoor-unit air heat exchange.</p>
-<details class="api-fold"><summary>Details</summary>
+<details class="api-fold"><summary>Details: Heat exchangers from their rating-point LMTD (#311)</summary>
 <p>The refrigerant cycle is resolved via CoolProp with
 user-specified superheat / subcool margins.  A bounded
 2-D optimiser minimises total electrical input
 (<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_iu_fan</span> <span class="pre">+</span> <span class="pre">E_ou_fan</span></code>) over the evaporator
 and condenser approach temperatures.</p>
+<p><strong>Heat exchangers from their rating-point LMTD (#311).</strong> Each coil is
+given by an LMTD at the rating point [K], and its conductance at the
+rated airflow is <code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD</span></code>: <code class="docutils literal notranslate"><span class="pre">LMTD_ou_cond_rated</span></code> and
+<code class="docutils literal notranslate"><span class="pre">LMTD_ou_evap_rated</span></code> for the outdoor coil as a condenser (cooling) and
+as an evaporator (heating), <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code> for the indoor coil. The
+duty in the ratio is the nameplate for every coil, so equal inputs give
+equal conductances; the coil’s LMTD at a rating point is its input times
+the duty it carries there per watt of nameplate (about 1.24 for the
+outdoor coil as a condenser, 0.84 as an evaporator, per watt of cooling
+nameplate). A value given for only one outdoor role serves both. Left
+out, they are the defaults of
+<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>rated_<wbr class="in-text"/>LMTD()</span></code> (5.0, 6.5 and 6.5 K),
+recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>. <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>,
+<code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> remain readable as the computed
+conductances; giving them is deprecated.</p>
 <p>When the requested duty has no operating point – the compressor runs
 out of speed, or the compressor envelope or a coil binds first – the unit
 runs at its ceiling: flat out (<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>, both fans at their largest
@@ -585,10 +585,10 @@ condition”); a <a class="reference internal" href="../support/refrigerant-ther
 sides included. The standard point is ISO 5151 T1 cooling (outdoor air at 35 °C, indoor air at 27 °C);
 <code class="docutils literal notranslate"><span class="pre">&quot;mode&quot;:</span> <span class="pre">&quot;heating&quot;</span></code> switches to H1 (outdoor air at 7 °C, indoor air at 20 °C), and any other mode
 raises ValueError. <code class="docutils literal notranslate"><span class="pre">source_T_C</span></code> is the outdoor air and <code class="docutils literal notranslate"><span class="pre">load_T_C</span></code> the indoor air in either mode. The
-mode says which duty <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> is, and the defaults of <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>,
-<code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code> are sized for that duty; the two
-conductances take air at 35 °C and 7 °C whatever this argument gives. The rating point uses
-<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> in cooling and <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code> in heating.</p></td>
+mode says which duty <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> is, and the defaults of <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code> and
+<code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code> are sized for that duty; the two outdoor-coil conductances are <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>
+divided by <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> and by <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, so they follow that duty too. The rating
+point uses <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> in cooling and <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code> in heating.</p></td>
 </tr>
 </tbody>
 </table>
@@ -653,7 +653,7 @@ the superheat. None: no discharge-temperature control at all, so an operating po
 </table>
 </div>
 </details>
-<details class="api-fold"><summary><strong>Heat exchangers</strong> <code>UA_ou_rated</code> <code>UA_ou_evap_rated</code> <code>n_ou</code> <code>outdoor_wet_coil</code> <code>UA_iu_rated</code> <code>n_iu</code> <code>dT_approach_bounds</code></summary>
+<details class="api-fold"><summary><strong>Heat exchangers</strong> <code>LMTD_ou_cond_rated</code> <code>LMTD_ou_evap_rated</code> <code>n_ou</code> <code>outdoor_wet_coil</code> <code>LMTD_iu_rated</code> <code>n_iu</code> <code>dT_approach_bounds</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -664,26 +664,26 @@ the superheat. None: no discharge-temperature control at all, so an operating po
 </tr>
 </thead>
 <tbody>
-<tr class="row-even" id="argument-AirSourceHeatPump-UA_ou_rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<tr class="row-even" id="argument-AirSourceHeatPump-LMTD_ou_cond_rated"><td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/⁠K</p></td>
-<td><p>Effective conductance of the outdoor coil as a condenser, in cooling, at <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>; at
-another airflow <code class="docutils literal notranslate"><span class="pre">dV</span></code> it is <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span> <span class="pre">(dV</span> <span class="pre">/</span> <span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated)^n_ou</span></code>. None: the effective
-conductance that reproduces the leaving-end approach at which the fin-tube outdoor coils of catalogue
-machines condense, <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">ln(1</span> <span class="pre">+</span> <span class="pre">Q</span> <span class="pre">/</span> <span class="pre">(C</span> <span class="pre">dT_out))</span></code> with <code class="docutils literal notranslate"><span class="pre">C</span></code> the heat-capacity rate of air at 35 °C (the
-outdoor air of ISO 5151 T1, whatever <code class="docutils literal notranslate"><span class="pre">rated_condition</span></code> gives) at <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code> and <code class="docutils literal notranslate"><span class="pre">Q</span></code> the
-duty such coils reject per watt of nameplate, for the mode of <code class="docutils literal notranslate"><span class="pre">rated_condition</span></code>, times <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>hx_<wbr/>UA()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>. The default is
-that of a dry coil. A value given also serves as the evaporator conductance when <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>
-is None.</p></td>
+<td><p>K</p></td>
+<td><p>Rating-point LMTD of the outdoor coil as a condenser, in cooling, at <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>. Its conductance
+is <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> [W/⁠K]; at another airflow <code class="docutils literal notranslate"><span class="pre">dV</span></code> it is <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span>
+<span class="pre">(dV</span> <span class="pre">/</span> <span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated)^n_ou</span></code>. The LMTD is the nameplate divided by the conductance, so it is the
+exchanger’s log-mean temperature difference at the rating point only where the exchanger carries the
+nameplate there. A smaller value is a larger coil. None: 5.0 K
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>rated_<wbr/>LMTD()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>; that of a dry
+coil. A value given also serves as the evaporator’s when <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code> is None. Must be positive
+and finite.</p></td>
 </tr>
-<tr class="row-odd" id="argument-AirSourceHeatPump-UA_ou_evap_rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
+<tr class="row-odd" id="argument-AirSourceHeatPump-LMTD_ou_evap_rated"><td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/⁠K</p></td>
-<td><p>Effective conductance of the outdoor coil as an evaporator, in heating, at <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>; it
-scales with the airflow as <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> does. None: <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> when that is given; otherwise
-the rule of <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> for outdoor coils as evaporators, with the duty they absorb per watt of
-nameplate and air at 7 °C (the outdoor air of ISO 5151 H1), recorded in <code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>.</p></td>
+<td><p>K</p></td>
+<td><p>Rating-point LMTD of the outdoor coil as an evaporator, in heating, at <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>. Its
+conductance is <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code> [W/⁠K], which scales with the airflow
+as <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> does. None: <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> when that is given, otherwise 6.5 K
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>rated_<wbr/>LMTD()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>. A value given
+also serves as the condenser’s when <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> is None. Must be positive and finite.</p></td>
 </tr>
 <tr class="row-even" id="argument-AirSourceHeatPump-n_ou"><td><p><code class="docutils literal notranslate"><span class="pre">n_ou</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.65</span></code></p></td>
@@ -703,13 +703,17 @@ relative humidity of the call (<code class="docutils literal notranslate"><span 
 than True or False raises ValueError. The rating point and the defaults are those of the dry coil either
 way.</p></td>
 </tr>
-<tr class="row-even" id="argument-AirSourceHeatPump-UA_iu_rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
+<tr class="row-even" id="argument-AirSourceHeatPump-LMTD_iu_rated"><td><p><code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/⁠K</p></td>
-<td><p>Conductance of the indoor coil at <code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>, one value in both modes (the condenser in
-heating, the evaporator in cooling); at another airflow <code class="docutils literal notranslate"><span class="pre">dV</span></code> it is
-<code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">(dV</span> <span class="pre">/</span> <span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated)^n_iu</span></code>. None: <code class="docutils literal notranslate"><span class="pre">0.16</span> <span class="pre">hp_capacity</span></code>, recorded in
-<code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>; it depends on neither the indoor airflow nor <code class="docutils literal notranslate"><span class="pre">indoor_<wbr class="in-cell"/>unit_<wbr class="in-cell"/>type</span></code>.</p></td>
+<td><p>K</p></td>
+<td><p>Rating-point LMTD of the indoor coil at <code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>, one value in both modes (the condenser in
+heating, the evaporator in cooling). Its conductance is <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_iu_rated</span></code> [W/⁠K];
+at another airflow <code class="docutils literal notranslate"><span class="pre">dV</span></code> it is <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">(dV</span> <span class="pre">/</span> <span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated)^n_iu</span></code>. The LMTD is the nameplate
+divided by the conductance, so it is the exchanger’s log-mean temperature difference at the rating point
+only where the exchanger carries the nameplate there. None: 6.5 K, the value of the indoor coil of a
+wall-mounted split unit (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>rated_<wbr/>LMTD()</span></code>), recorded in
+<code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>; it depends on neither the indoor airflow nor <code class="docutils literal notranslate"><span class="pre">indoor_<wbr class="in-cell"/>unit_<wbr class="in-cell"/>type</span></code>. Must be
+positive and finite.</p></td>
 </tr>
 <tr class="row-odd" id="argument-AirSourceHeatPump-n_iu"><td><p><code class="docutils literal notranslate"><span class="pre">n_iu</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.65</span></code></p></td>
@@ -1063,16 +1067,18 @@ frosting and defrost – and 0.0 when the unit cannot run. It is
 what a request made with <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>
 gets when the search arrives at the ceiling
 (<a class="reference internal" href="#tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady" title="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>). It is the net sensible heat at the
-largest coil duty, not a maximum over the coil duties: the two
-are the same wherever the net sensible heat rises with the coil
-duty up to the ceiling, which it did at every one of 444
-conditions of default units of 2.5 to 10 kW (dry and wet
-cooling, heating). A unit with a fan held at one flow can take
-more sensible heat at a smaller coil duty (4 kW unit, outdoor
-fan held, 15 degC outdoor, saturated 35 degC room: 2,705 W at
-the 13.7 kW ceiling, 2,773 W at 13.0 kW; one of 312 conditions
-of six fan-constrained units), so it is not to be read as the
-largest sensible load such a unit can meet.</p>
+largest coil duty, not a maximum over the coil duties. The two
+are the same where the net sensible heat rises with the coil duty
+up to the ceiling, as it usually does. With a wet coil it can
+drop just below the ceiling, where the evaporating temperature
+reaches 0.01 degC: the condensate freezes from there on and the
+latent share steps up (10 kW unit, 15 degC outdoor, 27 degC room
+at 40 %: 12,472 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
+unit with a fan held at one flow, too, can take more sensible
+heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
+outdoor, saturated 35 degC room: 2,523 W at the 12.9 kW ceiling,
+2,601 W at 12.2 kW). So it is not to be read as the largest
+sensible load a unit can meet.</p>
 </p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -1097,7 +1103,7 @@ request where it arrives there, else at this state
 its coil one approach temperature per duty. On the pressure-ratio
 floor, with both fans held, the duties that run in continuous
 operation can then be a window a fraction of a percent wide (4 kW
-unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.34 kW),
+unit, 8 degC outdoor, room 35 degC saturated: 13.72 to 13.75 kW),
 or none. The searches sample the duty – a ladder and a
 bisection, to <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code> here – and can miss a window narrower
 than the spacing of their samples. The result is then
@@ -1328,8 +1334,8 @@ the coil duty that was solved, to rounding: asked again for it as
 rows included). A unit with a fan held at one flow repeats it to the
 scatter of its own rows: its search can end on either of two
 operating points for duties one rounding apart (4 kW unit with the
-indoor fan held, 25/35 degC, 4,023.127 W: 568.58 W of input with
-60.9 W at the outdoor fan, or 568.14 W with 54.6 W).</p>
+indoor fan held, 30/30 degC, 2,250.127 W: 337.6 W of input with
+24.7 W at the outdoor fan, or 338.8 W with 31.9 W).</p>
 <p>The search ends without a match on</p>
 <ul class="simple">
 <li><p>a row at a limit: the coil duty asked for is delivered short
@@ -1358,8 +1364,8 @@ closest to the request from below, with what is missing in
 <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. A unit with its outdoor fan held at one flow can
 pass from one indoor airflow to another between two neighbouring
 coil duties, and its net sensible heat with it (4 kW unit, 35 degC
-outdoor, room 35 degC at 60 %: 1,665 W at a coil duty of 3,571 W,
-2,490 W at 3,586 W); a request between the two is answered with
+outdoor, room 35 degC at 60 %: 1,574 W at a coil duty of 3,376 W,
+2,393 W at 3,377 W); a request between the two is answered with
 the lower row.</p></li>
 </ul>
 </details>
@@ -1645,46 +1651,55 @@ with a <code class="docutils literal notranslate"><span class="pre">DeprecationW
 <tr class="row-even" id="deprecated-ashp-v-disp-cmp"><td><p><code class="docutils literal notranslate"><span class="pre">V_disp_cmp</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code></p></td>
 </tr>
-<tr class="row-odd" id="deprecated-ashp-ua-cond-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_cond_rated</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<tr class="row-odd" id="deprecated-ashp-ua-ou-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> and <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given. A value for one role of the outdoor coil serves both roles.</p></td>
 </tr>
-<tr class="row-even" id="deprecated-ashp-ua-evap-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_evap_rated</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-</tr>
-<tr class="row-odd" id="deprecated-ashp-n-cond"><td><p><code class="docutils literal notranslate"><span class="pre">n_cond</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">n_ou</span></code></p></td>
-</tr>
-<tr class="row-even" id="deprecated-ashp-n-evap"><td><p><code class="docutils literal notranslate"><span class="pre">n_evap</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">n_iu</span></code></p></td>
+<tr class="row-even" id="deprecated-ashp-ua-cond-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_cond_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> and <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given. A value for one role of the outdoor coil serves both roles.</p></td>
 </tr>
 <tr class="row-odd" id="deprecated-ashp-ua-cond-design"><td><p><code class="docutils literal notranslate"><span class="pre">UA_cond_design</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code> and <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given. A value for one role of the outdoor coil serves both roles.</p></td>
 </tr>
-<tr class="row-even" id="deprecated-ashp-ua-evap-design"><td><p><code class="docutils literal notranslate"><span class="pre">UA_evap_design</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
+<tr class="row-even" id="deprecated-ashp-ua-ou-evap-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given. A value for one role of the outdoor coil serves both roles.</p></td>
 </tr>
-<tr class="row-odd" id="deprecated-ashp-dv-ou-fan-a-design"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>design</span></code></p></td>
+<tr class="row-odd" id="deprecated-ashp-ua-iu-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given.</p></td>
+</tr>
+<tr class="row-even" id="deprecated-ashp-ua-evap-rated"><td><p><code class="docutils literal notranslate"><span class="pre">UA_evap_rated</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given.</p></td>
+</tr>
+<tr class="row-odd" id="deprecated-ashp-ua-evap-design"><td><p><code class="docutils literal notranslate"><span class="pre">UA_evap_design</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code>. The replacement is a rating-point LMTD [K], and the conductance is UA = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> / LMTD. A conductance given is still used as given.</p></td>
+</tr>
+<tr class="row-even" id="deprecated-ashp-n-cond"><td><p><code class="docutils literal notranslate"><span class="pre">n_cond</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n_ou</span></code></p></td>
+</tr>
+<tr class="row-odd" id="deprecated-ashp-n-evap"><td><p><code class="docutils literal notranslate"><span class="pre">n_evap</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">n_iu</span></code></p></td>
+</tr>
+<tr class="row-even" id="deprecated-ashp-dv-ou-fan-a-design"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>design</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code></p></td>
 </tr>
-<tr class="row-even" id="deprecated-ashp-dp-ou-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">dP_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
+<tr class="row-odd" id="deprecated-ashp-dp-ou-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">dP_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dP_ou_fan_rated</span></code></p></td>
 </tr>
-<tr class="row-odd" id="deprecated-ashp-eta-ou-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">eta_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
+<tr class="row-even" id="deprecated-ashp-eta-ou-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">eta_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">eta_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>rated</span></code></p></td>
 </tr>
-<tr class="row-even" id="deprecated-ashp-dv-iu-fan-a-design"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>design</span></code></p></td>
+<tr class="row-odd" id="deprecated-ashp-dv-iu-fan-a-design"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>design</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code></p></td>
 </tr>
-<tr class="row-odd" id="deprecated-ashp-dp-iu-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">dP_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
+<tr class="row-even" id="deprecated-ashp-dp-iu-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">dP_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dP_iu_fan_rated</span></code></p></td>
 </tr>
-<tr class="row-even" id="deprecated-ashp-eta-iu-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">eta_<wbr class="in-cell"/>iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
+<tr class="row-odd" id="deprecated-ashp-eta-iu-fan-design"><td><p><code class="docutils literal notranslate"><span class="pre">eta_<wbr class="in-cell"/>iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>design</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">eta_<wbr class="in-cell"/>iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>rated</span></code></p></td>
 </tr>
-<tr class="row-odd" id="deprecated-ashp-dv-ou-fan-a-ref"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_ref</span></code></p></td>
+<tr class="row-even" id="deprecated-ashp-dv-ou-fan-a-ref"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_ref</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>. When both are given, the older name wins.</p></td>
 </tr>
-<tr class="row-even" id="deprecated-ashp-dv-iu-fan-a-ref"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_ref</span></code></p></td>
+<tr class="row-odd" id="deprecated-ashp-dv-iu-fan-a-ref"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_ref</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code>. When both are given, the older name wins.</p></td>
 </tr>
 </tbody>
@@ -1694,7 +1709,7 @@ with a <code class="docutils literal notranslate"><span class="pre">DeprecationW
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

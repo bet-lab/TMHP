@@ -37,7 +37,7 @@
 <meta name="description" content="An airflow is a result of these models. The duty and the approach temperature of a coil fix the air it needs, and the model takes the approach at which the machine draws the least power ( ASHP theo..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -270,7 +270,9 @@ rated airflow. ASHP has an indoor and an outdoor fan, ASHPB an outdoor one and
 GSHP an indoor one.</p>
 <p>WSHPB has no fan, so none of these airflow limits apply to it: the
 conductances of its source-water and tank heat exchangers are set at
-construction, from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and the rated flows when they are not given.</p>
+construction, as <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> over their rating-point LMTDs
+(<code class="docutils literal notranslate"><span class="pre">LMTD_water_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code>, defaults when they are not
+given).</p>
 <section id="airflow-limits-and-rated-airflow">
 <span id="fan-inputs"></span><h2>Airflow limits and rated airflow<a class="headerlink" href="#airflow-limits-and-rated-airflow" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
@@ -431,7 +433,7 @@ universal heat-pump electrical floor is inferred or added.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

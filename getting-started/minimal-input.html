@@ -37,7 +37,7 @@
 <meta name="description" content="You name the machine, its capacity and its refrigerant. TMHP chooses the rest: the compressor, the heat exchangers, the fans, the pump and the boreholes all follow the nameplate, so a 3 kW and a 30..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -346,17 +346,20 @@ Any of these values can be replaced by the one you know.</p>
 </span></pre></div>
 </div>
 <p>Each call returns a running point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>) with a system
-COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
+COP of 4.54, 5.48, 3.16, 3.13 and 3.19 respectively. The keys of the result
 are listed in <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>. A time series needs the same
 quantities as schedules; see <a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a>.</p>
 </section>
 <section id="what-follows-the-capacity">
 <h2>What follows the capacity<a class="headerlink" href="#what-follows-the-capacity" title="Link to this heading">#</a></h2>
-<figure aria-label="Default sizes of the ASHPB over its nominal capacity from 3 to 30 kW. Displacement, coil conductance and airflow rise with the capacity. At 9 kW they are 51 cm³, 1,352 W/K and 1.00 m³/s. The tank stays at 151 L." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/capacity-defaults.json?v=1a37154a" id="capacity-defaults" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Sizes in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Sizes in numbers"><table><thead><tr><th scope="col">Capacity [kW]</th><th scope="col">Compressor displacement [cm³/⁠rev]</th><th scope="col">Outdoor-coil conductance [W/⁠K]</th><th scope="col">Largest airflow [m³/⁠s]</th><th scope="col">Tank volume [L]</th></tr></thead><tbody><tr><td>3</td><td>17</td><td>513</td><td>0.48</td><td>151</td></tr><tr><td>6</td><td>34</td><td>938</td><td>0.74</td><td>151</td></tr><tr><td>9</td><td>51</td><td>1,352</td><td>1.00</td><td>151</td></tr><tr><td>15</td><td>84</td><td>2,173</td><td>1.52</td><td>151</td></tr><tr><td>30</td><td>169</td><td>4,213</td><td>2.81</td><td>151</td></tr></tbody></table></div></details><figcaption><p>An ASHPB with R290, built at each capacity. The marked one is the <code class="docutils literal notranslate"><span class="pre">ashpb</span></code> of
+<figure aria-label="Default sizes of the ASHPB over its nominal capacity from 3 to 30 kW. Displacement, coil conductance and airflow rise with the capacity. At 9 kW they are 51 cm³, 1,385 W/K and 1.00 m³/s. The tank stays at 151 L." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/capacity-defaults.json?v=e0f60a66" id="capacity-defaults" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Sizes in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Sizes in numbers"><table><thead><tr><th scope="col">Capacity [kW]</th><th scope="col">Compressor displacement [cm³/⁠rev]</th><th scope="col">Outdoor-coil conductance [W/⁠K]</th><th scope="col">Largest airflow [m³/⁠s]</th><th scope="col">Tank volume [L]</th></tr></thead><tbody><tr><td>3</td><td>17</td><td>462</td><td>0.48</td><td>151</td></tr><tr><td>6</td><td>34</td><td>923</td><td>0.74</td><td>151</td></tr><tr><td>9</td><td>51</td><td>1,385</td><td>1.00</td><td>151</td></tr><tr><td>15</td><td>84</td><td>2,308</td><td>1.52</td><td>151</td></tr><tr><td>30</td><td>169</td><td>4,615</td><td>2.81</td><td>151</td></tr></tbody></table></div></details><figcaption><p>An ASHPB with R290, built at each capacity. The marked one is the <code class="docutils literal notranslate"><span class="pre">ashpb</span></code> of
 the code above. The machine grows with <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>; the tank does not.</p>
 </figcaption></figure>
 <p>The five machines of the code above get these sizes: 5 kW for the ASHP and the
-GSHP, 9 kW for the boilers.</p>
+GSHP, 9 kW for the boilers. The size of a heat exchanger is its rating-point
+LMTD, the mean temperature difference at which it carries <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>. The
+conductance is <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> over this LMTD, so a smaller LMTD is a larger
+exchanger.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
 <label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
@@ -380,16 +383,16 @@ ASHP</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <td><p>3.01 cm³ per kW with R32</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>48.5 rev/⁠s</p></td>
+<td><p>49.0 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
-<tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
-<td><p>1,095 W/⁠K</p></td>
-<td><p>Condenses 2.73 K above the leaving air</p></td>
+<tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>5.0 K</p></td>
+<td><p>1,000 W/⁠K as a condenser</p></td>
 </tr>
-<tr class="row-odd"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
-<td><p>881 W/⁠K</p></td>
-<td><p>Evaporates 2.82 K below the leaving air</p></td>
+<tr class="row-odd"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>6.5 K</p></td>
+<td><p>769 W/⁠K as an evaporator</p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor airflow <code class="docutils literal notranslate"><span class="pre">dV_ou_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p>0.72 m³/⁠s</p></td>
@@ -399,9 +402,9 @@ ASHP</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <td><p>72 W</p></td>
 <td><p>60 Pa at 60 % fan efficiency</p></td>
 </tr>
-<tr class="row-even"><td><p>Indoor coil <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-<td><p>800 W/⁠K</p></td>
-<td><p>160 W/⁠K per kW</p></td>
+<tr class="row-even"><td><p>Indoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code></p></td>
+<td><p>6.5 K</p></td>
+<td><p>769 W/⁠K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Indoor airflow <code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p>0.26 m³/⁠s</p></td>
@@ -437,16 +440,16 @@ GSHP</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <td><p>3.01 cm³ per kW with R32</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>39.2 rev/⁠s</p></td>
+<td><p>39.8 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
-<tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code></p></td>
-<td><p>974 W/⁠K</p></td>
-<td><p>Condenses 4.06 K above the leaving liquid</p></td>
+<tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>5.0 K</p></td>
+<td><p>1,000 W/⁠K as a condenser</p></td>
 </tr>
-<tr class="row-odd"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">UA_ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
-<td><p>821 W/⁠K</p></td>
-<td><p>Evaporates 3.47 K below the leaving liquid</p></td>
+<tr class="row-odd"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>6.5 K</p></td>
+<td><p>769 W/⁠K as an evaporator</p></td>
 </tr>
 <tr class="row-even"><td><p>Loop flow <code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>ref_<wbr class="in-cell"/>lpm</span></code></p></td>
 <td><p>19.2 L/⁠min</p></td>
@@ -460,9 +463,9 @@ GSHP</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <td><p>1 × 1 × 100 m</p></td>
 <td><p>At most 50 W per metre</p></td>
 </tr>
-<tr class="row-odd"><td><p>Indoor coil <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-<td><p>726 W/⁠K</p></td>
-<td><p>2.79 K from the leaving air</p></td>
+<tr class="row-odd"><td><p>Indoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code></p></td>
+<td><p>7.5 K</p></td>
+<td><p>667 W/⁠K</p></td>
 </tr>
 <tr class="row-even"><td><p>Indoor airflow <code class="docutils literal notranslate"><span class="pre">dV_iu_<wbr class="in-cell"/>fan_<wbr class="in-cell"/>a_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p>0.38 m³/⁠s</p></td>
@@ -498,12 +501,12 @@ ASHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>57.0 rev/⁠s</p></td>
+<td><p>56.8 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
-<tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
-<td><p>1,352 W/⁠K</p></td>
-<td><p>Evaporates 2.82 K below the leaving air</p></td>
+<tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code></p></td>
+<td><p>6.5 K</p></td>
+<td><p>1,385 W/⁠K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor airflow <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code></p></td>
 <td><p>1.00 m³/⁠s</p></td>
@@ -513,9 +516,9 @@ ASHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <td><p>100 W</p></td>
 <td><p>60 Pa at 60 % fan efficiency</p></td>
 </tr>
-<tr class="row-odd"><td><p>Tank exchanger <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
-<td><p>2,249 W/⁠K</p></td>
-<td><p>Condenses 2.01 K above the leaving water</p></td>
+<tr class="row-odd"><td><p>Tank exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>4.0 K</p></td>
+<td><p>2,250 W/⁠K</p></td>
 </tr>
 <tr class="row-even"><td><p>Tank water <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
 <td><p>0.43 kg/⁠s</p></td>
@@ -547,12 +550,12 @@ GSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>66.7 rev/⁠s</p></td>
+<td><p>66.8 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
-<tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code></p></td>
-<td><p>1,412 W/⁠K</p></td>
-<td><p>Evaporates 3.47 K below the leaving liquid</p></td>
+<tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>6.5 K</p></td>
+<td><p>1,385 W/⁠K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Loop flow <code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>ref_<wbr class="in-cell"/>lpm</span></code></p></td>
 <td><p>34.6 L/⁠min</p></td>
@@ -566,9 +569,9 @@ GSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <td><p>1 × 1 × 200 m</p></td>
 <td><p>At most 50 W per metre</p></td>
 </tr>
-<tr class="row-even"><td><p>Tank exchanger <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
-<td><p>2,249 W/⁠K</p></td>
-<td><p>Condenses 2.01 K above the leaving water</p></td>
+<tr class="row-even"><td><p>Tank exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>4.0 K</p></td>
+<td><p>2,250 W/⁠K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Tank water <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
 <td><p>0.43 kg/⁠s</p></td>
@@ -600,12 +603,12 @@ WSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>50.6 rev/⁠s</p></td>
+<td><p>50.8 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
-<tr class="row-even"><td><p>Source exchanger <code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
-<td><p>1,412 W/⁠K</p></td>
-<td><p>Evaporates 3.47 K below the leaving water</p></td>
+<tr class="row-even"><td><p>Source exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>water_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>6.5 K</p></td>
+<td><p>1,385 W/⁠K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Source flow <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code></p></td>
 <td><p>32.3 L/⁠min</p></td>
@@ -619,9 +622,9 @@ WSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <td><p>200 m</p></td>
 <td><p>At most 50 W per metre, not below 200 m</p></td>
 </tr>
-<tr class="row-even"><td><p>Tank exchanger <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
-<td><p>2,249 W/⁠K</p></td>
-<td><p>Condenses 2.01 K above the leaving water</p></td>
+<tr class="row-even"><td><p>Tank exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>4.0 K</p></td>
+<td><p>2,250 W/⁠K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Tank water <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
 <td><p>0.43 kg/⁠s</p></td>
@@ -656,7 +659,7 @@ each size under the same name.</p>
 </span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">gshp</span><span class="o">.</span><span class="n">N_1</span><span class="p">,</span> <span class="n">gshp</span><span class="o">.</span><span class="n">N_2</span><span class="p">,</span> <span class="n">gshp</span><span class="o">.</span><span class="n">H_b</span><span class="p">)</span>   <span class="c1"># 3 2 100.0  -&gt; six 100 m boreholes</span>
 </span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="n">gshp</span><span class="o">.</span><span class="n">ground_flow_ref_lpm</span><span class="p">)</span>       <span class="c1"># 115.3 L/min of 25 % ethylene glycol</span>
 </span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="n">gshp</span><span class="o">.</span><span class="n">E_pmp</span><span class="p">)</span>                     <span class="c1"># 640 W</span>
-</span><span data-line="8"><span class="nb">print</span><span class="p">(</span><span class="n">gshp</span><span class="o">.</span><span class="n">UA_ground_rated</span><span class="p">)</span>           <span class="c1"># 5845 W/K (condensing; 4927 W/K evaporating)</span>
+</span><span data-line="8"><span class="nb">print</span><span class="p">(</span><span class="n">gshp</span><span class="o">.</span><span class="n">UA_ground_rated</span><span class="p">)</span>           <span class="c1"># 6000 W/K (condensing; 4615 W/K evaporating)</span>
 </span></pre></div>
 </div>
 </div>
@@ -677,8 +680,8 @@ each size under the same name.</p>
 <tbody>
 <tr class="row-even"><td><p>Rated compressor speed</p></td>
 <td><p>Little changes: the displacement follows the fluid. Over R32, R290,
-R410A, R134a, R600a, R1234yf and R1234ze(E) it is 36–38 rev/⁠s for the
-default GSHP, 46–47 ASHP, 49–53 WSHPB, 55–62 ASHPB and 63–74 GSHPB</p></td>
+R410A, R134a, R600a, R1234yf and R1234ze(E) it is 37–39 rev/⁠s for the
+default GSHP, 47 ASHP, 49–53 WSHPB, 55–61 ASHPB and 63–74 GSHPB</p></td>
 </tr>
 <tr class="row-odd"><td><p>Condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code></p></td>
 <td><p>65 °C for R32, 75 °C for R290; <a class="reference internal" href="../tutorials/swap-refrigerant.html#reference-table"><span class="std std-ref">the chart of all fluids</span></a></p></td>
@@ -792,16 +795,16 @@ case is far from the default size.</p>
 </section>
 <section id="when-you-know-more">
 <h2>When you know more<a class="headerlink" href="#when-you-know-more" title="Link to this heading">#</a></h2>
-<p>Replace a default with what the manufacturer publishes: a measured <code class="docutils literal notranslate"><span class="pre">UA</span></code>, a
-catalogue airflow, or factors on the compressor maps as <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>
-(<a class="reference internal" href="../tutorials/calibrate-compressor.html"><span class="doc">Calibrate the compressor to a catalogue</span></a>). The
+<p>Replace a default with what the manufacturer publishes: the rating-point LMTD of
+a heat exchanger, a catalogue airflow, or factors on the compressor maps as
+<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> (<a class="reference internal" href="../tutorials/calibrate-compressor.html"><span class="doc">Calibrate the compressor to a catalogue</span></a>). The
 <a class="reference internal" href="../validation/index.html"><span class="doc">validation</span></a> builds each unit from its catalogue in this
 way. <a class="reference internal" href="../concepts/scope-and-limits.html"><span class="doc">Scope and limits</span></a> lists what the models leave out.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

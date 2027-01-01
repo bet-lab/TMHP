@@ -36,7 +36,7 @@
 <meta name="description" content="A moves heat between a borefield and room air. For a requested heat rate Q_r_iu, positive for cooling and negative for heating, the model finds the refrigerant cycle that fits the loop liquid on on..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -346,11 +346,12 @@ borefield and the indoor airflow are sized from the capacity:</p>
 </div>
 <p>The indoor airflow grows more slowly than the capacity, so a larger machine has a lower
 COP at its rating point. In heating, with brine at 0 °C and a room at 20 °C, the COP is
-3.94 at 4 kW and 3.58 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
-is 5.76 and 4.93.</p>
+3.85 at 4 kW and 3.59 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
+is 5.64 and 5.03.</p>
 <p>A value you give replaces its default. Giving any one of <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code>
 fixes the borefield, with 1, 1 and 100 m for the others; flow and pump power still
-follow the capacity. The conductances of the coils come from approach temperatures
+follow the capacity. The conductance of each exchanger is the capacity over a rating-point
+LMTD, the mean temperature difference that carries the nameplate duty
 (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>).</p>
 <p>The constructor warns about two sizes that do not fit the machine:</p>
 <ul class="simple">
@@ -384,10 +385,9 @@ two ways together are refused). At that airflow the default fan curve draws
 0.998 of it.</p>
 <p class="sd-card-text"><strong>Fan limits.</strong> <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code> are absolute flows. They
 are read against the default rated airflow unless you give <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code> too.</p>
-<p class="sd-card-text"><strong>Indoor coil.</strong> <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> is the conductance that leaves the supply air
-2.79 K from the condensing temperature at the rated duty and this airflow. The same
-value serves cooling, where the coil is dry. <code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code> defaults to
-25 K.</p>
+<p class="sd-card-text"><strong>Indoor coil.</strong> The rating-point LMTD <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code> is 7.5 K at this airflow, and
+the conductance <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_iu_rated</span></code>. The same value serves
+cooling, where the coil is dry. <code class="docutils literal notranslate"><span class="pre">indoor_approach_max_K</span></code> defaults to 25 K.</p>
 <p class="sd-card-text"><strong>Air density.</strong> The coil takes the density of the room air it draws in
 (<a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>). Airflows are volumes at the coil inlet, and the
 transfer units of the coil, the fan heat and the air energy flows use the mass flow.
@@ -415,9 +415,9 @@ No standby power is added while the unit is off.</p>
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Four requests at the bottom of the range</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
-borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-room): 27 % and 29 % of the nameplate. Just above it the indoor fan turns at its
-smallest airflow, and the COP falls (2.95 against 4.00 at 2 kW).</p>
+borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+room): 27 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
+smallest airflow, and the COP falls (3.00 against 3.96 at 2 kW).</p>
 <div class="table-wrapper colwidths-given stack-narrow docutils container" id="gshp-heating-example">
 <table class="stack-narrow docutils align-default" id="gshp-heating-example">
 <caption><span class="caption-text">4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall</span><a class="headerlink" href="#gshp-heating-example" title="Link to this table">#</a></caption>
@@ -455,16 +455,16 @@ smallest airflow, and the COP falls (2.95 against 4.00 at 2 kW).</p>
 </tr>
 <tr class="row-even"><td><p>1 065 W (just above <code class="docutils literal notranslate"><span class="pre">Q_min</span></code>)</p></td>
 <td><p>1 065 W</p></td>
-<td class="number"><p>362 W</p></td>
-<td><p>2.95</p></td>
-<td class="number"><p>750 W</p></td>
+<td class="number"><p>356 W</p></td>
+<td><p>3.00</p></td>
+<td class="number"><p>755 W</p></td>
 <td class="number"><p>0 W</p></td>
 </tr>
 <tr class="row-odd"><td><p>2 000 W</p></td>
 <td><p>2 000 W</p></td>
-<td class="number"><p>505 W</p></td>
-<td><p>4.00</p></td>
-<td class="number"><p>1 569 W</p></td>
+<td class="number"><p>511 W</p></td>
+<td><p>3.96</p></td>
+<td class="number"><p>1 565 W</p></td>
 <td class="number"><p>0 W</p></td>
 </tr>
 </tbody>
@@ -500,10 +500,10 @@ continuously at some flow runs there.</p>
 dynamic model of fluid, pipe and grout (<a class="reference internal" href="../shared/ground-response.html"><span class="doc">Ground response</span></a>).
 The dynamics matter for a machine that cycles:
 with 10 min on / 20 min off the fluid entering the heat pump is 3.1 K warmer in
-heating and 4.3 K cooler in cooling than the steady borehole gives
+heating and 4.4 K cooler in cooling than the steady borehole gives
 (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics=False</span></code>).</p>
 <p>The loop liquid is 25 % ethylene glycol by default and is never colder than −8.0 °C, its
-freezing point plus 3 K. The default 4 kW machine has a system COP of 3.63 at nameplate
+freezing point plus 3 K. The default 4 kW machine has a system COP of 3.56 at nameplate
 from a 0 °C borehole wall, and its liquid leaves at −6.6 °C. A loop of water stops at
 3 °C and is off at that point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>).
 <a class="reference internal" href="../shared/loop-liquid.html"><span class="doc">Loop liquid</span></a> has the other liquids and shows how the limit
@@ -568,7 +568,7 @@ step.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

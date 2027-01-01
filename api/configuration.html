@@ -36,7 +36,7 @@
 <meta name="description" content="Use tmhp.configuration to group model inputs and read steady or dynamic results. See Set up a model and read results for a worked example and Result keys for the underlying fields. build_model() re..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-20T12:30:02+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -256,6 +256,15 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#tmhp.configuration.HeatExchanger"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.dT_hx_min"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />dT_<wbr />hx_<wbr />min</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_tank_hx_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />tank_<wbr />hx_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_ou_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />ou_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_ou_cond_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />ou_<wbr />cond_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_ou_evap_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />ou_<wbr />evap_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_iu_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />iu_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_ground_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />ground_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_ground_cond_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />ground_<wbr />cond_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_ground_evap_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />ground_<wbr />evap_<wbr />rated</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.LMTD_water_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />LMTD_<wbr />water_<wbr />rated</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_ou_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />UA_<wbr />ou_<wbr />rated</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_ou_evap_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />UA_<wbr />ou_<wbr />evap_<wbr />rated</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.configuration.HeatExchanger.UA_iu_rated"><code class="docutils literal notranslate"><span class="pre">Heat<wbr />Exchanger.<wbr />UA_<wbr />iu_<wbr />rated</span></code></a></li>
@@ -561,11 +570,58 @@ owns all defaults, validation, calculations and result keys.</p>
 <dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Heat<wbr/>Exchanger</span></span><a class="reference internal" href="../_modules/tmhp/configuration.html#HeatExchanger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.configuration.HeatExchanger" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">TypedDict</span></code></p>
-<p>Coil conductances [W/⁠K], approach and water temperature rise [K], water flow [kg/⁠s].</p>
-<details class="api-fold"><summary>10 attributes</summary>
+<p>Rating-point LMTDs, approach and water temperature rise [K], water flow [kg/⁠s], conductances [W/⁠K].</p>
+<details class="api-fold"><summary>19 attributes</summary>
+<p>Each exchanger is given by its <code class="docutils literal notranslate"><span class="pre">LMTD_*_rated</span></code> (<code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD</span></code>); use only the
+fields of your model. The <code class="docutils literal notranslate"><span class="pre">UA_*</span></code> conductances are deprecated.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.dT_hx_min">
 <span class="sig-name descname"><span class="pre">dT_hx_<wbr/>min</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.dT_hx_min" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_tank_hx_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>tank_<wbr/>hx_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_tank_hx_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_ou_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>ou_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_ou_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_ou_cond_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>ou_<wbr/>cond_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_ou_cond_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_ou_evap_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>ou_<wbr/>evap_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_ou_evap_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_iu_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>iu_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_iu_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_ground_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>ground_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_ground_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_ground_cond_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>ground_<wbr/>cond_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_ground_cond_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_ground_evap_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>ground_<wbr/>evap_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_ground_evap_rated" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.configuration.HeatExchanger.LMTD_water_rated">
+<span class="sig-name descname"><span class="pre">LMTD_<wbr/>water_<wbr/>rated</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">NotRequired</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.configuration.HeatExchanger.LMTD_water_rated" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -976,7 +1032,7 @@ Missing keys give None. Use <a class="reference internal" href="#tmhp.configurat
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -38,7 +38,7 @@
 <meta name="description" content="failure_reason says why a row is off although the compressor was asked to run. A unit that runs but delivers less than its request reports&quot;none&quot; and names the limit in capacity_binding in..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -375,8 +375,8 @@ smaller duties (<a class="reference internal" href="../concepts/shared/discharge
 finds</strong>, with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> the duty
 delivered. The limits are not monotone in the duty, so that duty need not be
 the largest one that runs.</p>
-<figure aria-label="Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/request-and-delivery.json?v=408ba71a" id="request-and-delivery-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Requests and answers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Requests and answers"><table><thead><tr><th scope="col">Request [W]</th><th scope="col">Delivered [W]</th><th scope="col">failure_reason</th><th scope="col">capacity_clamped</th><th scope="col">capacity_binding</th></tr></thead><tbody><tr><td>500</td><td>0</td><td>compressor_min_speed</td><td>min</td><td>compressor</td></tr><tr><td>4,000</td><td>4,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>8,000</td><td>8,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>12,000</td><td>8,968</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>20,000</td><td>8,968</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>40,000</td><td>8,968</td><td>none</td><td>max</td><td>compressor</td></tr></tbody></table></div></details><figcaption><p>An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
-delivers 8,968 W at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (120 rev/⁠s) for a request of 12, 20 or
+<figure aria-label="Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/request-and-delivery.json?v=bd432a6f" id="request-and-delivery-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Requests and answers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Requests and answers"><table><thead><tr><th scope="col">Request [W]</th><th scope="col">Delivered [W]</th><th scope="col">failure_reason</th><th scope="col">capacity_clamped</th><th scope="col">capacity_binding</th></tr></thead><tbody><tr><td>500</td><td>0</td><td>compressor_min_speed</td><td>min</td><td>compressor</td></tr><tr><td>4,000</td><td>4,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>8,000</td><td>8,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>12,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>20,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>40,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr></tbody></table></div></details><figcaption><p>An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
+delivers 8,979 W at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (120 rev/⁠s) for a request of 12, 20 or
 40 kW alike, with <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor&quot;</span></code>.</p>
 </figcaption></figure>
 <p><a class="reference internal" href="operating-limits.html#capacity-binding"><span class="std std-ref">Reading capacity_binding</span></a> lists the values of <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> with what to
@@ -479,7 +479,7 @@ their own.</p>
 <p><strong><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr/>coil</span></code></strong></p>
 <p><span class="reason-scope">ASHPB. <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-outdoor-coil"><span class="std std-ref">&quot;outdoor_coil&quot;</span></a></span></p>
 <p><span class="reason-meaning">The outdoor coil is short of the evaporator duty at the fan’s largest airflow.</span></p>
-<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or give the outdoor coil and fan of the actual unit (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>).</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or give the outdoor coil and fan of the actual unit (<code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>).</span></p>
 </div>
 <div class="reduced-duty-limit docutils container" id="reason-source_heat_exchanger">
 <p><strong><code class="docutils literal notranslate"><span class="pre">source_<wbr/>heat_<wbr/>exchanger</span></code></strong></p>
@@ -574,15 +574,15 @@ duty can run where this one does not.</p>
 <p class="sd-card-text">A point the <a class="reference internal" href="operating-limits.html#discharge-control-stages"><span class="std std-ref">discharge-temperature control</span></a>
 does hold runs with <code class="docutils literal notranslate"><span class="pre">discharge_control</span> <span class="pre">==</span> <span class="pre">True</span></code>;
 <code class="docutils literal notranslate"><span class="pre">dT_ref_superheat</span> <span class="pre">[K]</span></code> and <code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> say how. With the
-default maps the default 15 kW R32 boiler runs at pressure ratios 7.40
-and 9.68 in the A−7/W55 and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the
+default maps the default 15 kW R32 boiler runs at pressure ratios 7.34
+and 9.61 in the A−7/W55 and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the
 EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
 the nameplate duty), and without the control (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
-discharges at 160 and 191 °C there; the control holds 150 °C with a
-suction quality of 0.994 and 0.936. At low speed the efficiency falls and
+discharges at 160 and 190 °C there; the control holds 150 °C with a
+suction quality of 0.996 and 0.938. At low speed the efficiency falls and
 the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
 holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/⁠s)
-and not below, and the pressure ratio caps it at about 2.9 kW. At
+and not below, and the pressure ratio caps it at about 3.0 kW. At
 −24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
 discharge temperature and those from 1.5 kW for the pressure ratio.</p>
 <p class="sd-card-text">Real units at such conditions use injection (liquid or vapour) or
@@ -785,8 +785,8 @@ equation-of-state range.</p></td>
 <td><p>At every outdoor approach the cycle reaches (up to the
 pressure-ratio ceiling or the 20 K search bound), the outdoor coil
 absorbs less than the evaporator duty even at the fan’s largest
-flow. A larger <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> or <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>, or a smaller
-request, moves the point into range.</p></td>
+flow. A smaller <code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code> (a larger coil), a larger
+<code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>, or a smaller request moves the point into range.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr/>coil_<wbr/>excess_<wbr/>at_<wbr/>min_<wbr/>airflow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code> (ASHPB)</p></td>
@@ -833,7 +833,7 @@ at which the fan can carry the duty.</p></td>
 </span><span data-line="2">0           0.0                  none              NaN
 </span><span data-line="3">1           0.0  compressor_min_speed              min
 </span><span data-line="4">2        3000.0                  none              NaN
-</span><span data-line="5">3        5052.0                  none              max
+</span><span data-line="5">3        4955.0                  none              max
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">df[&quot;hp_<wbr/>is_<wbr/>on&quot;]</span></code> alone selects the steps with heat and power. <code class="docutils literal notranslate"><span class="pre">failed</span></code> and
@@ -922,7 +922,7 @@ test conditions of a machine before a simulation is set up: see
 </section>
 <div class="moved-sections" hidden><a href="../tutorials/standard-conditions.html" tabindex="-1"><span class="moved-anchor" id="operating-range" data-hash="operating-range"></span><span class="moved-anchor" id="checking-the-standard-conditions-first-operating-range" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

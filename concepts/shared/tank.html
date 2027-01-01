@@ -38,7 +38,7 @@
 <meta name="description" content="The boilers heat a tank of domestic hot water. By default it is one fully mixed volume with one temperature, T_tank_w [°C]: the tank to start with, and the only one of ASHPB and WSHPB. A GSHPB can ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -536,8 +536,8 @@ large draw a hot top still gives the scheduled heat, where the mixed tank would 
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The heat each layer takes, and the temperature the cycle condenses at</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the conductance of the tank heat exchanger at the circulation flow (1,141 W/⁠K
-for the default machine); it equals <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> (1,999 W/⁠K) only for a coil without
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the conductance of the tank heat exchanger at the circulation flow (1,142 W/⁠K
+for the default machine); it equals <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> (2,000 W/⁠K) only for a coil without
 circulating water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code>).</p>
 <p class="sd-card-text">The coil exchanges while the compressor runs. Over a step node <code class="docutils literal notranslate"><span class="pre">i</span></code> receives <code class="docutils literal notranslate"><span class="pre">f·K_i·(T_end</span> <span class="pre">−</span>
 <span class="pre">T_i)⁺</span></code>, with <code class="docutils literal notranslate"><span class="pre">K_i</span></code> the node’s share of <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code>, <code class="docutils literal notranslate"><span class="pre">f</span></code> the row’s <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>,
@@ -554,7 +554,7 @@ level lies above the tank’s mean, read from trial steps of the node model over
 <p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">T_ref_<wbr/>cond_<wbr/>sat_l</span> <span class="pre">[°C]</span></code> is that mean; <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l_peak</span> <span class="pre">[°C]</span></code> is the highest condensing
 temperature of the step (the level the run ends on when it warms its water), which is the one no
 heated water exceeds.</p>
-<p class="sd-card-text">A long step therefore pays for the condenser its run had: a coil over the whole tank, 55 to 65 °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped tank
+<p class="sd-card-text">A long step therefore pays for the condenser its run had: a coil over the whole tank, 55 to 65 °C without a draw, takes 0.404 kWh at 60 s steps and 0.403 kWh at 600 s, as the lumped tank
 does.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
@@ -575,7 +575,7 @@ water cools.</p>
 <p class="sd-card-text">The row is a normal one (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span>
 <span class="pre">&quot;condensing_limit&quot;</span></code>), and the condensing temperature never needs to go above the limit.</p>
 <p class="sd-card-text">With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh),
-and so does the electricity (0.0888 and 0.0887 kWh).</p>
+and so does the electricity (0.0889 and 0.0888 kWh).</p>
 <p class="sd-card-text">The condensing temperature a step ends on is not taken above the condensing limit. A step whose
 heat would need more is held instead: the heat goes to the coil’s nodes below the envelope stop
 and none is heated past it; if they cannot take all of it the row’s <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>, heat
@@ -622,7 +622,7 @@ mean temperature.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

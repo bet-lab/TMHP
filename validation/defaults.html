@@ -37,7 +37,7 @@
 <meta name="description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -283,25 +283,25 @@ manuals and test reports of many products. None is fitted to a unit of
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Outdoor coil conductance</p></td>
-<td><p>Leaving approach 2.73 K as a condenser, 2.82 K as an evaporator</p></td>
-<td><p>1.6 K and 1.4 K in the saturation temperature</p></td>
+<tr class="row-even"><td><p>Outdoor coil</p></td>
+<td><p>Rating-point LMTD 5.0 K as a condenser, 6.5 K as an evaporator</p></td>
+<td><p>2.0 K and 1.5 K in the saturation temperature</p></td>
 </tr>
-<tr class="row-odd"><td><p>Indoor coil conductance, GSHP</p></td>
-<td><p>Leaving approach 2.79 K</p></td>
-<td><p>2.7 K in the saturation temperature</p></td>
+<tr class="row-odd"><td><p>Indoor coil, GSHP</p></td>
+<td><p>Rating-point LMTD 7.5 K</p></td>
+<td><p>2.8 K in the saturation temperature</p></td>
 </tr>
-<tr class="row-even"><td><p>Indoor coil conductance, ASHP</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code></p></td>
-<td><p>Unknown: the ratio is not derived from data</p></td>
+<tr class="row-even"><td><p>Indoor coil, ASHP</p></td>
+<td><p>Rating-point LMTD 6.5 K</p></td>
+<td><p>Unknown: the value is not derived from data</p></td>
 </tr>
-<tr class="row-odd"><td><p>Source or loop exchanger conductance</p></td>
-<td><p>Leaving approach 4.06 K as a condenser, 3.47 K as an evaporator</p></td>
-<td><p>2.9 K and 1.6 K in the saturation temperature</p></td>
+<tr class="row-odd"><td><p>Source or loop exchanger</p></td>
+<td><p>Rating-point LMTD 5.0 K as a condenser, 6.5 K as an evaporator</p></td>
+<td><p>3.1 K and 1.6 K in the saturation temperature</p></td>
 </tr>
-<tr class="row-even"><td><p>Plate condenser conductance of a boiler</p></td>
-<td><p>Leaving approach 2.01 K at a water rise of 5 K</p></td>
-<td><p>1.2 K in the saturation temperature</p></td>
+<tr class="row-even"><td><p>Plate condenser of a boiler</p></td>
+<td><p>Rating-point LMTD 4.0 K at a water rise of 5 K</p></td>
+<td><p>1.5 K in the saturation temperature</p></td>
 </tr>
 <tr class="row-odd"><td><p>Compressor displacement</p></td>
 <td><p>3.01 cm³/⁠rev per kilowatt with R32, 5.62 with R290</p></td>
@@ -353,40 +353,40 @@ higher</p></td>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Outdoor coil, condensing [W/⁠K]</p></td>
-<td><p>1677</p></td>
+<td><p>1600</p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor coil, evaporating [W/⁠K]</p></td>
-<td><p>1360</p></td>
-<td><p>1214</p></td>
+<td><p>1231</p></td>
+<td><p>1231</p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
 </tr>
 <tr class="row-even"><td><p>Indoor coil [W/⁠K]</p></td>
-<td><p>1280</p></td>
+<td><p>1231</p></td>
 <td><p>–</p></td>
-<td><p>1082</p></td>
+<td><p>1067</p></td>
 <td><p>–</p></td>
 </tr>
 <tr class="row-odd"><td><p>Source or loop exchanger, condensing [W/⁠K]</p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
-<td><p>1559</p></td>
+<td><p>1600</p></td>
 <td><p>–</p></td>
 </tr>
 <tr class="row-even"><td><p>Source or loop exchanger, evaporating [W/⁠K]</p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
-<td><p>1314</p></td>
-<td><p>1255</p></td>
+<td><p>1231</p></td>
+<td><p>1231</p></td>
 </tr>
 <tr class="row-odd"><td><p>Plate condenser [W/⁠K]</p></td>
 <td><p>–</p></td>
-<td><p>1999</p></td>
+<td><p>2000</p></td>
 <td><p>–</p></td>
-<td><p>1999</p></td>
+<td><p>2000</p></td>
 </tr>
 <tr class="row-even"><td><p>Displacement [cm³/⁠rev]</p></td>
 <td><p>24.10</p></td>
@@ -395,10 +395,10 @@ higher</p></td>
 <td><p>24.10</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated compressor speed [rev/⁠s]</p></td>
-<td><p>52.9</p></td>
-<td><p>54.4</p></td>
-<td><p>41.3</p></td>
-<td><p>63.1, 48.7</p></td>
+<td><p>53.2</p></td>
+<td><p>54.3</p></td>
+<td><p>41.4</p></td>
+<td><p>63.2, 48.8</p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor airflow [m³/⁠s]</p></td>
 <td><p>1.045</p></td>
@@ -416,8 +416,8 @@ higher</p></td>
 </table>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">model.<wbr/>default_<wbr/>input_<wbr/>estimates</span></code> holds the same record for your machine: the
-rule, its error, the source documents, and <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code> where the capacity
-lies outside the data.</p>
+rule, what it rests on, and <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code> where the capacity lies outside the
+data (for an LMTD, outside 5 to 16 kW).</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Source and archive of each rule</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -435,9 +435,11 @@ lies outside the data.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Conductances</p></td>
-<td><p>Saturation temperature at the pressure printed for a rated point,
-for the exchangers of split, air-to-water and water-to-air units</p></td>
+<tr class="row-even"><td><p>Rating-point LMTDs</p></td>
+<td><p>The default conductance of earlier releases at 5 to 16 kW, as
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">UA</span></code> rounded to 0.5 K. It came from the saturation
+temperature at the pressure printed for a rated point, for the
+exchangers of split, air-to-water and water-to-air units</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>inputs.<wbr class="in-cell"/>hx_<wbr class="in-cell"/>approach</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Displacement</p></td>
@@ -462,8 +464,8 @@ Floor and ceiling lie outside the efficiency data, 30 to 110 rev/⁠s</p></td>
 <tr class="row-even"><td><p>Pressure ratio</p></td>
 <td><p>The hardware limit of a single-stage scroll (self-unloading), kept
 as the bound for every compressor. A default split unit delivering
-its nameplate heating from −15 °C outdoor air reaches 5.9 to 6.7
-(6.1 to 6.9 with the dry outdoor coil); the discharge-temperature
+its nameplate heating from −15 °C outdoor air reaches 6.1 to 6.8
+(6.3 to 7.0 with the dry outdoor coil); the discharge-temperature
 limit binds first almost everywhere</p></td>
 <td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>compressor_<wbr class="in-cell"/>envelope</span></code></a></p></td>
 </tr>
@@ -487,56 +489,121 @@ It is rebuilt with:</p>
 <section id="heat-exchanger-conductance">
 <h2>Heat-exchanger conductance<a class="headerlink" href="#heat-exchanger-conductance" title="Link to this heading">#</a></h2>
 <p>Every exchanger in TMHP is a single-phase fluid against a refrigerant at its
-saturation temperature. The default conductance fixes the <strong>leaving approach</strong>:
-how far the fluid leaving the exchanger stays from that temperature, at the
-rated flow and duty.</p>
+saturation temperature. It takes one input, its <strong>rating-point LMTD</strong>: the mean
+temperature difference between the two that carries the nameplate duty while the
+fluid runs at its rated flow. The conductance follows from it:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[UA = C \ln\!\left(1 + \frac{\dot Q}{C\,\Delta T_{\mathrm{out}}}\right)\]</div>
+\[UA = \frac{\dot Q_{\mathrm{nom}}}{\mathrm{LMTD}}\]</div>
 </div>
-<p>Here <span class="math notranslate nohighlight">\(C\)</span> is the heat capacity rate of the fluid, <span class="math notranslate nohighlight">\(\dot Q\)</span> the duty
-of the exchanger and <span class="math notranslate nohighlight">\(\Delta T_{\mathrm{out}}\)</span> the leaving approach. In an
-8 kW ASHP cooling at its rating point, air enters the outdoor coil at 35 °C and
-leaves it at 43 °C; with an approach of 2.73 K the refrigerant condenses at
-46 °C.</p>
-<figure aria-label="Range and median of the leaving approach of six kinds of exchanger, from 0.7 to 6.6 K." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/hx-approach.json?v=10513b55" id="defaults-hx-approach" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Leaving approach [K], each product line counted once</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Leaving approach [K], each product line counted once"><table><thead><tr><th scope="col">Exchanger</th><th scope="col">Used by</th><th scope="col">Points</th><th scope="col">10 % below</th><th scope="col">Median</th><th scope="col">90 % below</th><th scope="col">Median of all points</th></tr></thead><tbody><tr><td>Outdoor coil, condensing</td><td>ASHP in cooling</td><td>120</td><td>0.91</td><td>2.73</td><td>3.94</td><td>2.95</td></tr><tr><td>Outdoor coil, evaporating</td><td>ASHP in heating, ASHPB</td><td>87</td><td>2.04</td><td>2.82</td><td>4.52</td><td>3.22</td></tr><tr><td>Indoor coil of a GSHP</td><td>GSHP, both modes</td><td>113</td><td>1.47</td><td>2.79</td><td>6.60</td><td>3.63</td></tr><tr><td>Coaxial exchanger, condensing</td><td>GSHP in cooling</td><td>117</td><td>1.57</td><td>4.06</td><td>6.49</td><td>5.01</td></tr><tr><td>Coaxial exchanger, evaporating</td><td>GSHP in heating, GSHPB, WSHPB</td><td>118</td><td>0.96</td><td>3.47</td><td>6.61</td><td>3.46</td></tr><tr><td>Plate condenser</td><td>ASHPB, GSHPB, WSHPB</td><td>20</td><td>0.75</td><td>2.01</td><td>3.30</td><td>2.14</td></tr></tbody></table></div></details><figcaption><p>Leaving approach at the rated point, from the pressures that service manuals
+<p>The default is one value for each kind of exchanger and each role of the
+refrigerant, the same at every capacity
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>rated_<wbr class="in-text"/>LMTD()</span></code>).</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container" id="defaults-rated-lmtd">
+<table class="stack-narrow stack-term docutils align-default" id="defaults-rated-lmtd">
+<caption><span class="caption-text">Default rating-point LMTD (<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>RATED_<wbr class="in-text"/>LMTD_<wbr class="in-text"/>DEFAULTS_K</span></code>)</span><a class="headerlink" href="#defaults-rated-lmtd" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 36.0%" />
+<col style="width: 48.0%" />
+<col style="width: 16.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Exchanger and role</p></th>
+<th class="head"><p>Input</p></th>
+<th class="head number"><p>LMTD</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Outdoor coil, condensing</p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
+<td class="number"><p>5.0 K</p></td>
+</tr>
+<tr class="row-odd"><td><p>Outdoor coil, evaporating</p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, ASHPB <code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code></p></td>
+<td class="number"><p>6.5 K</p></td>
+</tr>
+<tr class="row-even"><td><p>Wall-mounted indoor coil</p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code></p></td>
+<td class="number"><p>6.5 K</p></td>
+</tr>
+<tr class="row-odd"><td><p>Water-to-air indoor coil</p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code></p></td>
+<td class="number"><p>7.5 K</p></td>
+</tr>
+<tr class="row-even"><td><p>Plate condenser</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code> of the three boilers</p></td>
+<td class="number"><p>4.0 K</p></td>
+</tr>
+<tr class="row-odd"><td><p>Coaxial source exchanger, condensing</p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
+<td class="number"><p>5.0 K</p></td>
+</tr>
+<tr class="row-even"><td><p>Coaxial source exchanger, evaporating</p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, GSHPB <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code>,
+WSHPB <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>water_<wbr class="in-cell"/>rated</span></code></p></td>
+<td class="number"><p>6.5 K</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>An 8 kW ASHP therefore has an outdoor coil of 1600 W/⁠K for cooling. At its
+rating point air enters that coil at 35 °C and leaves it at 43 °C, and the
+refrigerant condenses at 46 °C.</p>
+<p>The duty in the rule is always the nameplate. The exchanger on the source side
+carries another duty, so its own LMTD at the rating point is another one too:
+the outdoor coil above rejects 1.24 W per watt of nameplate, at a mean
+difference of 6.2 K.</p>
+<p>The values come from real machines. Each is the default conductance of earlier
+releases for 5 to 16 kW, written as <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">UA</span></code> and rounded to 0.5 K.
+That conductance was set by the <strong>leaving approach</strong>: how far the fluid leaving
+the exchanger stays from the refrigerant.</p>
+<figure aria-label="Range and median of the leaving approach of six kinds of exchanger, from 0.7 to 6.6 K." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/hx-approach.json?v=4892cf8c" id="defaults-hx-approach" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Leaving approach [K], each product line counted once</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Leaving approach [K], each product line counted once"><table><thead><tr><th scope="col">Exchanger</th><th scope="col">Used by</th><th scope="col">Points</th><th scope="col">10 % below</th><th scope="col">Median</th><th scope="col">90 % below</th><th scope="col">Median of all points</th></tr></thead><tbody><tr><td>Outdoor coil, condensing</td><td>ASHP in cooling</td><td>120</td><td>0.91</td><td>2.73</td><td>3.94</td><td>2.95</td></tr><tr><td>Outdoor coil, evaporating</td><td>ASHP in heating, ASHPB</td><td>87</td><td>2.04</td><td>2.82</td><td>4.52</td><td>3.22</td></tr><tr><td>Indoor coil of a GSHP</td><td>GSHP, both modes</td><td>113</td><td>1.47</td><td>2.79</td><td>6.60</td><td>3.63</td></tr><tr><td>Coaxial exchanger, condensing</td><td>GSHP in cooling</td><td>117</td><td>1.57</td><td>4.06</td><td>6.49</td><td>5.01</td></tr><tr><td>Coaxial exchanger, evaporating</td><td>GSHP in heating, GSHPB, WSHPB</td><td>118</td><td>0.96</td><td>3.47</td><td>6.61</td><td>3.46</td></tr><tr><td>Plate condenser</td><td>ASHPB, GSHPB, WSHPB</td><td>20</td><td>0.75</td><td>2.01</td><td>3.30</td><td>2.14</td></tr></tbody></table></div></details><figcaption><p>Leaving approach at the rated point, from the pressures that service manuals
 and test reports print. A bar runs from the 10th to the 90th percentile.
 Each product line counts once, however many of its units are listed.</p>
 </figcaption></figure>
 <p>How the median is taken matters. Over all 120 points of condensing outdoor coils
 the plain median is 2.95 K, because long product lines weigh more in it; with
-each line counted once it is 2.73 K, and that is the default.</p>
+each line counted once it is 2.73 K, and that is the one the default came from.</p>
 <p>A bar this wide is real hardware. At the same duty and airflow, two outdoor
 coils at the ends of the first bar condense about 3 K apart. The default
 describes a typical machine: it <strong>under-predicts an efficient product line and
-over-predicts a poor one</strong>. If you know the machine, pass its conductances
-(<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>).</p>
+over-predicts a poor one</strong>. If you know the machine, pass its rating-point LMTDs
+(<code class="docutils literal notranslate"><span class="pre">LMTD_ou_cond_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">LMTD_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code>,
+<code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code>). One you pass for one role and not the other serves
+both; a value you give is never split.</p>
+<p>The values were not chosen by catalogue COP. Against the earlier conductances
+the comparison of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> under-predicts the ASHP units more, a COP bias of
+−11.5 % where it was −9.3 %, and the ASHPB bias moves from +1.2 % to +1.3 %.</p>
+<p>The conductance arguments of earlier releases (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>,
+<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> …) still work. A value you give them is used as given, with a
+<code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>.</p>
 <p>The data do not cover three kinds of exchanger. Pass your own value for them:</p>
 <ul class="simple">
 <li><p><strong>Wall-mounted indoor coils (ASHP).</strong> The published rows disagree on the
-leaving approach, so <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> is a fixed ratio to the capacity and its
-record has the status <code class="docutils literal notranslate"><span class="pre">&quot;provisional&quot;</span></code>.</p></li>
+leaving approach, so <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code> is the fixed ratio of earlier releases,
+0.16 W/⁠K per watt of nameplate, as an LMTD.</p></li>
 <li><p><strong>Coils immersed in a tank or wrapped around it.</strong> No measured row pairs a
-condensing pressure with a tank temperature. Build the boiler with
-<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> and pass <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>.</p></li>
+condensing pressure with a tank temperature, so there is no default. Build the
+boiler with <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> and pass <code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code>, the condensing
+temperature less the tank temperature at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>; without it the
+constructor refuses.</p></li>
 <li><p><strong>Microchannel coils.</strong> The data are for fin-and-tube coils only.</p></li>
 </ul>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
-<span class="sd-summary-text">Data and fit: why the leaving approach, and what it was measured on</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text" id="what-the-conductance-means"><span id="the-problem"></span>A default conductance is <strong>effective</strong>: it reproduces, at the rated point,
-the saturation temperature at the pressure the machine prints. Pressure drop
-in lines and coil and the desuperheating and subcooling zones are inside it,
-so it is not the <code class="docutils literal notranslate"><span class="pre">U·A</span></code> one would compute from the coil geometry.</p>
+<span class="sd-summary-text">Data and fit: the approach temperatures behind the values</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text" id="what-the-conductance-means"><span id="the-problem"></span>A default stands for an <strong>effective</strong> conductance: one that reproduces, at
+the rated point, the saturation temperature at the pressure the machine
+prints. Pressure drop in lines and coil and the desuperheating and subcooling
+zones are inside it, so it is not the <code class="docutils literal notranslate"><span class="pre">U·A</span></code> one would compute from the coil
+geometry.</p>
 <p class="sd-card-text" id="which-approach-temperature-transfers">For one operating point the inlet temperature difference
-<code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">=</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>, the leaving approach <code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">−</span> <span class="pre">Q/C</span></code> and <code class="docutils literal notranslate"><span class="pre">UA/Q</span></code>
-convert into each other exactly. The choice matters when a value measured on
-one machine is carried to another of a different capacity and flow. Each
-candidate was fitted with one product line held out (lines that share
-hardware count as one) and scored on the saturation temperature of the
-held-out units. The rule, fixed before the data were collected: the simplest
-law within 10 % of the lowest error becomes the default, if the data cover
-at least three product lines and two manufacturers.</p>
+<code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">=</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>, the leaving approach <code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">−</span> <span class="pre">Q/C</span></code>, the LMTD and
+<code class="docutils literal notranslate"><span class="pre">UA/Q</span></code> convert into each other exactly. The choice matters when a value
+measured on one machine is carried to another of a different capacity and
+flow. Each candidate was fitted with one product line held out (lines that
+share hardware count as one) and scored on the saturation temperature of the
+held-out units.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id1">
 <table class="docutils align-default" id="id1">
 <caption><span class="caption-text">Product-line hold-out error of the predicted saturation temperature (RMSE)</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
@@ -593,9 +660,19 @@ chassis, and on a shared coil the inlet difference grows with the load while
 the leaving approach stays put. A fixed inlet difference also has no
 solution once <code class="docutils literal notranslate"><span class="pre">Q̇</span> <span class="pre">≥</span> <span class="pre">C</span> <span class="pre">·</span> <span class="pre">ITD</span></code>, which a rated flow 15 % below the one assumed
 can reach.</p>
+<p class="sd-card-text">The earlier releases held the leaving approach,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[UA = C \ln\!\left(1 + \frac{\dot Q}{C\,\Delta T_{\mathrm{out}}}\right)\]</div>
+</div>
+<p class="sd-card-text">with <span class="math notranslate nohighlight">\(C\)</span> the heat capacity rate of the fluid at the rated flow,
+<span class="math notranslate nohighlight">\(\dot Q\)</span> the exchanger’s own duty and <span class="math notranslate nohighlight">\(\Delta T_{\mathrm{out}}\)</span>
+the leaving approach. A rating-point LMTD makes the conductance proportional
+to the duty instead, the middle column of the table; its errors are the ones
+the <a class="reference internal" href="#summary">Summary</a> quotes.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id2">
 <span id="what-the-archive-says"></span><span id="what-the-archive-says"></span><table class="docutils align-default" id="id2">
-<caption><span class="caption-text">The strata the models use (<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>default_<wbr class="in-text"/>inputs/<wbr class="in-text"/>hx_<wbr class="in-text"/>approach</span></code>)</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
+<caption><span class="caption-text">The strata the default LMTDs come from (<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>default_<wbr class="in-text"/>inputs/<wbr class="in-text"/>hx_<wbr class="in-text"/>approach</span></code>)</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 30.0%" />
 <col style="width: 26.0%" />
@@ -605,7 +682,7 @@ can reach.</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Exchanger and role</p></th>
-<th class="head"><p>Used for</p></th>
+<th class="head"><p>Gave the default of</p></th>
 <th class="head"><p>Rows / product lines / manufacturers</p></th>
 <th class="head"><p>Leaving approach, median (p10–p90)</p></th>
 <th class="head number"><p>Inlet difference, median</p></th>
@@ -613,38 +690,38 @@ can reach.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Outdoor coil, condensing</p></td>
-<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p>120 / 11 / 4</p></td>
 <td><p>2.73 K (0.9–3.9)</p></td>
 <td class="number"><p>9.4 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor coil, evaporating</p></td>
-<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, ASHPB <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, ASHPB <code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code></p></td>
 <td><p>87 / 8 / 2</p></td>
 <td><p>2.82 K (2.0–4.5)</p></td>
 <td class="number"><p>6.8 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Plate condenser of air-to-water units</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> of the three boilers</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code> of the three boilers</p></td>
 <td><p>20 / 3 / 2</p></td>
 <td><p>2.01 K (0.7–3.3)</p></td>
 <td class="number"><p>7.0 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Coaxial source exchanger, condensing</p></td>
-<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code></p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p>117 / 5 / 2</p></td>
 <td><p>4.06 K (1.6–6.5)</p></td>
 <td class="number"><p>10.2 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Coaxial source exchanger, evaporating</p></td>
-<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, GSHPB <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code>,
-WSHPB <code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, GSHPB <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code>,
+WSHPB <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>water_<wbr class="in-cell"/>rated</span></code></p></td>
 <td><p>118 / 5 / 2</p></td>
 <td><p>3.47 K (1.0–6.6)</p></td>
 <td class="number"><p>7.7 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-to-air indoor coil, condensing</p></td>
-<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code></p></td>
 <td><p>113 / 5 / 2</p></td>
 <td><p>2.79 K (1.5–6.6)</p></td>
 <td class="number"><p>15.9 K</p></td>
@@ -663,20 +740,88 @@ wall-mounted splits, 2.3 K for ducted splits and 3.7 K for air-to-water units)
 Indoor coils are not pooled — 6.8 K for wall-mounted units, 2.6 K for ducted
 ones, 2.8 K for water-to-air units — and each model takes the stratum of its
 own kind of indoor unit, where one exists.</p>
-<p class="sd-card-text">The duty is the exchanger’s, not the nameplate: as a condenser the outdoor
-coil of a split unit rejects 1.24 W per watt of cooling nameplate, and as an
-evaporator absorbs 0.76 W per watt of heating nameplate, both archive medians
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>hx_<wbr class="in-text"/>duty_<wbr class="in-text"/>per_<wbr class="in-text"/>nameplate()</span></code>). The rated flow is the
-airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>), the loop flow, or the
-circulation flow of a plate condenser.</p>
+<p class="sd-card-text">The duty of these rows is the exchanger’s, not the nameplate: as a condenser
+the outdoor coil of a split unit rejects 1.24 W per watt of cooling nameplate,
+and as an evaporator absorbs 0.76 W per watt of heating nameplate, both
+archive medians (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>hx_<wbr class="in-text"/>duty_<wbr class="in-text"/>per_<wbr class="in-text"/>nameplate()</span></code>). The rated
+flow is the airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>), the loop flow, or
+the circulation flow of a plate condenser.</p>
 <p class="sd-card-text">The same outdoor coil has a smaller effective conductance as an evaporator
 than as a condenser (a median ratio of 0.72 over the units printed in both
-modes), so each role takes its own rule. A conductance you pass for the first
-role and not the second serves both; a value you give is never split.</p>
-<p class="sd-card-text" id="what-it-means-for-a-default-machine">Small machines get more outdoor conductance per watt than large ones because
-their rated airflow per watt is larger: the airflow laws have an intercept.
-The spread of the archive in <code class="docutils literal notranslate"><span class="pre">UA</span></code> per watt carries the spread of airflow
-per watt as well, and is wider than the bars of the figure.</p>
+modes), so each role has its own value.</p>
+<p class="sd-card-text" id="what-it-means-for-a-default-machine">A conductance held by the leaving approach is not quite proportional to the
+capacity: small machines get more outdoor conductance per watt than large ones
+because their rated airflow per watt is larger (the airflow laws have an
+intercept). One LMTD therefore stands for a range:</p>
+<div class="table-wrapper colwidths-given docutils container" id="defaults-earlier-conductance">
+<table class="docutils align-default" id="defaults-earlier-conductance">
+<caption><span class="caption-text">The conductance of earlier releases as <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">UA</span></code> [K]</span><a class="headerlink" href="#defaults-earlier-conductance" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 52.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Exchanger and role</p></th>
+<th class="head number"><p>5 kW</p></th>
+<th class="head number"><p>16 kW</p></th>
+<th class="head number"><p>Default LMTD</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ASHP outdoor coil, condensing</p></td>
+<td class="number"><p>4.57</p></td>
+<td class="number"><p>4.97</p></td>
+<td class="number"><p>5.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASHP outdoor coil, evaporating</p></td>
+<td class="number"><p>5.68</p></td>
+<td class="number"><p>6.09</p></td>
+<td class="number"><p>6.5</p></td>
+</tr>
+<tr class="row-even"><td><p>ASHPB outdoor coil</p></td>
+<td class="number"><p>6.27</p></td>
+<td class="number"><p>6.93</p></td>
+<td class="number"><p>6.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASHP indoor coil (a fixed ratio to the capacity)</p></td>
+<td class="number"><p>6.25</p></td>
+<td class="number"><p>6.25</p></td>
+<td class="number"><p>6.5</p></td>
+</tr>
+<tr class="row-even"><td><p>GSHP indoor coil</p></td>
+<td class="number"><p>6.89</p></td>
+<td class="number"><p>7.94</p></td>
+<td class="number"><p>7.5</p></td>
+</tr>
+<tr class="row-odd"><td><p>Plate condenser</p></td>
+<td class="number"><p>4.00</p></td>
+<td class="number"><p>4.00</p></td>
+<td class="number"><p>4.0</p></td>
+</tr>
+<tr class="row-even"><td><p>GSHP source exchanger, condensing</p></td>
+<td class="number"><p>5.13</p></td>
+<td class="number"><p>5.13</p></td>
+<td class="number"><p>5.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>GSHP source exchanger, evaporating</p></td>
+<td class="number"><p>6.09</p></td>
+<td class="number"><p>6.09</p></td>
+<td class="number"><p>6.5</p></td>
+</tr>
+<tr class="row-even"><td><p>Source exchanger of GSHPB and WSHPB</p></td>
+<td class="number"><p>6.37</p></td>
+<td class="number"><p>6.37</p></td>
+<td class="number"><p>6.5</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="sd-card-text">Published rating-point LMTDs were not used to choose the values: they spread
+too widely to choose one temperature from them. The spread of the archive in
+<code class="docutils literal notranslate"><span class="pre">UA</span></code> per watt, and so in LMTD, carries the spread of airflow per watt as
+well, and is wider than the bars of the figure.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -734,7 +879,7 @@ hardly moves the steady COP, because the model turns the compressor a little
 faster or slower. It does move the smallest duty the machine can deliver, which
 displacement and <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> fix together. If you know the displacement, pass
 <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>.</p>
-<p>A GSHPB is rated at a high speed, 63.1 rev/⁠s in the table above and 71.8 with
+<p>A GSHPB is rated at a high speed, 63.2 rev/⁠s in the table above and 72.0 with
 R134a: its rating point, B0/W55, is harsher than the one catalogues use, so the
 compressor turns faster to deliver the nameplate. If you know the compressor of
 such a machine, pass <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p>
@@ -944,13 +1089,13 @@ dry, so the whole nameplate is sensible heat. The less air there is to carry
 it, the farther the refrigerant stands from the room air at nameplate
 capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to 21 K for
 the floor-standing units (a wall-mounted 15 kW unit condenses at 42 °C in a
-20 °C room and evaporates at 4.6 °C in a 27 °C one).</p>
+20 °C room and evaporates at 4.5 °C in a 27 °C one).</p>
 <p class="sd-card-text">That is why the approach-temperature search box of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>
 (<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to 30 K, the box the catalogue parity runs
 use. With it every default unit from 1.5 to 50 kW, of either indoor class
 and either rated duty, delivers its nameplate at both rating points. In
-mild weather the ceiling of the default 4 kW unit is 7.55 kW at
-7/20 °C, where a coil is at the edge of the search, and 6.62 kW at
+mild weather the ceiling of the default 4 kW unit is 7.47 kW at
+7/20 °C, where a coil is at the edge of the search, and 6.55 kW at
 35/27 °C, where the compressor sets it.</p>
 </div>
 </details></section>
@@ -998,7 +1143,7 @@ comparison that chose the axes</em>). The other folders under
 </section>
 <div class="moved-sections" hidden><a href="compressor-maps.html" tabindex="-1"><span class="moved-anchor" id="compressor-efficiency" data-hash=""></span><span class="moved-anchor" id="what-is-modelled-and-where-each-loss-sits" data-hash="what-is-modelled-and-where-each-loss-sits"></span><span class="moved-anchor" id="the-maps" data-hash="the-maps"></span><span class="moved-anchor" id="the-data" data-hash="the-data"></span><span class="moved-anchor" id="why-the-evaporating-temperature" data-hash="why-the-evaporating-temperature"></span><span class="moved-anchor" id="the-comparison-that-chose-the-axes" data-hash="the-comparison-that-chose-the-axes"></span><span class="moved-anchor" id="limits" data-hash="limits"></span><span class="moved-anchor" id="does-the-map-survive-both-tests" data-hash="does-the-map-survive-both-tests"></span><span class="moved-anchor" id="id8" data-hash="compressor-maps-fit"></span><span class="moved-anchor" id="id9" data-hash="compressor-maps-axis-candidates"></span><span class="moved-anchor" id="id10" data-hash="compressor-maps-en14825-verdict"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

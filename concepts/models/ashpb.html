@@ -37,7 +37,7 @@
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water), the class tmhp.AirSourceHeatPumpBoiler, takes heat from the outdoor air and gives it to a hot-water tank. In..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -300,10 +300,10 @@ expansion valve between other heat exchangers.</span><a class="headerlink" href=
 The larger the duty, the further above the tank the cycle has to condense: at the default circulation
 flow the plate carries 2,140 W for each kelvin between the two, so half the duty needs half the
 distance.</p>
-<figure aria-label="Temperatures along the plate at 7.5 and 15 kW with a 50 °C tank. At 7.5 kW the refrigerant condenses at 53.5 °C, 3.5 K above the tank, and the water returns at 52.5 °C. At 15 kW it condenses at 57.0 °C, 7.0 K above the tank, and the water returns at 55.0 °C." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/tank-plate.json?v=18464b2e" id="tank-plate-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The plate at a tank temperature of 50 °C</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The plate at a tank temperature of 50 °C"><table><thead><tr><th scope="col">Duty [kW]</th><th scope="col">Condensing [°C]</th><th scope="col">Above the tank [K]</th><th scope="col">Water back to the tank [°C]</th><th scope="col">Above the leaving water [K]</th></tr></thead><tbody><tr><td>7.5</td><td>53.5</td><td>3.5</td><td>52.5</td><td>1.0</td></tr><tr><td>15.0</td><td>57.0</td><td>7.0</td><td>55.0</td><td>2.0</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW unit at half and at full duty against a tank at 50 °C, with an outdoor coil that
+<figure aria-label="Temperatures along the plate at 7.5 and 15 kW with a 50 °C tank. At 7.5 kW the refrigerant condenses at 53.5 °C, 3.5 K above the tank, and the water returns at 52.5 °C. At 15 kW it condenses at 57.0 °C, 7.0 K above the tank, and the water returns at 55.0 °C." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/tank-plate.json?v=a3e8a990" id="tank-plate-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The plate at a tank temperature of 50 °C</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The plate at a tank temperature of 50 °C"><table><thead><tr><th scope="col">Duty [kW]</th><th scope="col">Condensing [°C]</th><th scope="col">Above the tank [K]</th><th scope="col">Water back to the tank [°C]</th><th scope="col">Above the leaving water [K]</th></tr></thead><tbody><tr><td>7.5</td><td>53.5</td><td>3.5</td><td>52.5</td><td>1.0</td></tr><tr><td>15.0</td><td>57.0</td><td>7.0</td><td>55.0</td><td>2.0</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW unit at half and at full duty against a tank at 50 °C, with an outdoor coil that
 does not frost.</p>
 </figcaption></figure>
-<p>Three quantities set that distance. Give a flow or a conductance to describe another plate.</p>
+<p>Three quantities set that distance. Give a flow or a rating-point LMTD to describe another plate.</p>
 <div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
 <table class="stack-narrow stack-term docutils align-default">
 <colgroup>
@@ -324,14 +324,14 @@ does not frost.</p>
 0.717 kg/⁠s for the 15 kW default. <code class="docutils literal notranslate"><span class="pre">analyze_<wbr class="in-cell"/>steady(...,</span>
 <span class="pre">m_dot_w=...)</span></code> solves one call at another flow. <code class="docutils literal notranslate"><span class="pre">0</span></code> selects a coil
 without circulating water, working against the tank temperature,
-whose <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> you give.</p></td>
+whose <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code> you give.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
-<td><p>3,749 W/⁠K for the 15 kW default</p></td>
-<td><p>Conductance of the plate at the rated circulation flow. The default
-leaves 2.01 K between the condensing refrigerant and the leaving
-water, as the plate condensers of air-to-water units do
-(<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>).</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>4.0 K</p></td>
+<td><p>Rating-point LMTD of the plate at the rated circulation flow, where
+it carries the nameplate (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>). Its
+conductance is <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code>,
+3,750 W/⁠K for the 15 kW default. A smaller LMTD is a larger plate.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> (property)</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">−</span> <span class="pre">exp(−UA_tank_hx</span> <span class="pre">/</span> <span class="pre">C_w))</span></code>, <code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">=</span> <span class="pre">m_dot_w_rated</span> <span class="pre">·</span> <span class="pre">c_w</span></code></p></td>
@@ -354,9 +354,9 @@ it by <code class="docutils literal notranslate"><span class="pre">dT_ref_tank</
 call’s circulation flow. That heat is the frost-free cycle’s, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank_frost_free</span> <span class="pre">[W]</span></code>,
 which is <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> where nothing frosts; the conductance is <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> at
 <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> and is recomputed for a call that gives <code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code>. The default unit
-delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,516 W, 4.45 K above the
+delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,500 W, 4.44 K above the
 tank water over 2,140 W/⁠K (8 kW alone would give 3.74 K); with <code class="docutils literal notranslate"><span class="pre">m_dot_w=0.2</span></code> kg/⁠s it condenses
-9,471 W over 828 W/⁠K, 11.44 K above.</p>
+9,456 W over 828 W/⁠K, 11.42 K above.</p>
 </div>
 </details></section>
 <section id="tank">
@@ -433,8 +433,8 @@ operating points of a small request (the coil turned down to its smallest airflo
 <p class="sd-card-text">Among the operating points of a request the ranking is the least <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, at any tank
 temperature: a request that the most efficient floor approach delivers runs there. Just above
 the least floor delivery the only operating points are such turned-down coils, and the COP
-falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45 °C tank: the least floor delivery is 3.94 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
-fan at 0.27 m³/⁠s, against 3.68 at 4.4 kW with the fan at 0.78 m³/⁠s.</p>
+falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45 °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
+fan at 0.26 m³/⁠s, against 3.69 at 4.4 kW with the fan at 0.78 m³/⁠s.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -444,7 +444,7 @@ fan at 0.27 m³/⁠s, against 3.68 at 4.4 kW with the fan at 0.78 m³/⁠s.</
 discharge temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even with the
 discharge-temperature control used up. The default 15 kW unit with R32 against a 55 °C tank at
 −24 °C outdoors runs down to about 1.7 kW (15.7 rev/⁠s, suction quality 0.90 at the 150 °C limit)
-and no further; the pressure-ratio ceiling caps it at about 2.9 kW. A request refused from below
+and no further; the pressure-ratio ceiling caps it at about 3.0 kW. A request refused from below
 has no operating point and is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temp_above_max&quot;</span></code>; no
 larger duty is run in its place.</p>
 <p class="sd-card-text">Where the limits that refuse the duty from above (the pressure ratio, the outdoor coil, the
@@ -470,18 +470,18 @@ and evaporating temperature; the machine runs from 15 to 120 rev/⁠s and up to
 Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (29 rev/⁠s) and at its
 nameplate 15 kW in −15 °C air (115 rev/⁠s). There the maps are followed as
 they are, and a steady row says <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>. Without calibration the defaults come
-close to the air-to-water catalogues of <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> on average (COP bias +1.2 %: low
+close to the air-to-water catalogues of <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> on average (COP bias +1.3 %: low
 where the coil frosts, high in warm, humid air).</p>
 </div>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The rating points with 55 °C water, with R32</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">With R32 the default 15 kW unit runs at pressure ratios 7.40 and 9.68 in the A−7/W55 and
+<p class="sd-card-text">With R32 the default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55 and
 A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the EN 14511 water boundary: water entering at 47 °C and
 leaving at 55 °C at the nameplate duty), and without the control (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
-discharges at 160 and 191 °C there. The discharge-temperature control holds <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (150 °C) by lowering the suction superheat and then letting the suction go wet down to
+discharges at 160 and 190 °C there. The discharge-temperature control holds <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (150 °C) by lowering the suction superheat and then letting the suction go wet down to
 <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> (by default 0.9 for every refrigerant): at those two rows with a suction
-quality of 0.994 and 0.936.</p>
+quality of 0.996 and 0.938.</p>
 <p class="sd-card-text">A request it cannot hold runs at the largest smaller duty that it can (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
 <span class="pre">&quot;max&quot;</span></code>), or is refused when there is none (see <a class="reference internal" href="../shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>).</p>
 </div>
@@ -496,12 +496,14 @@ air, and a cubic metre of cold air is heavier than one of warm air (<a class="re
 <span class="sd-summary-text">Fan power and coil conductance</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">Fan electrical power follows the single-zone VAV part-load curve of PNNL-26917 (PRM Reference
 Manual, Table 50): a cubic in the ratio of the airflow to the rated airflow, with an electrical
-floor of 10 % of the rated fan power. The coil’s <code class="docutils literal notranslate"><span class="pre">UA</span></code> follows the airflow (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span> <span class="pre">·</span>
-<span class="pre">(dV_ou_a</span> <span class="pre">/</span> <span class="pre">dV_fan_a_ref)</span> <span class="pre">**</span> <span class="pre">n_ou</span></code>, <code class="docutils literal notranslate"><span class="pre">n_ou</span></code> 0.65), and its ε follows from that <code class="docutils literal notranslate"><span class="pre">UA</span></code> and the
-heat capacity rate of the airflow the operating-point search chooses. The rated fan power
-<code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> is the rated flow times <code class="docutils literal notranslate"><span class="pre">dP_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_fan_rated</span></code> (60 Pa and 0.6),
-or a catalogue fan power given as <code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> itself (the two ways together are refused). At
-the rated flow the default curve draws 0.998 of it.</p>
+floor of 10 % of the rated fan power. The rated fan power <code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> is the rated flow times
+<code class="docutils literal notranslate"><span class="pre">dP_fan_rated</span></code> over <code class="docutils literal notranslate"><span class="pre">eta_fan_rated</span></code> (60 Pa and 0.6), or a catalogue fan power given as
+<code class="docutils literal notranslate"><span class="pre">E_fan_rated</span></code> itself (the two ways together are refused). At the rated flow the default curve
+draws 0.998 of it.</p>
+<p class="sd-card-text">The conductance of the coil at its rated airflow is <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_ou_rated</span></code>,
+from the rating-point LMTD of the coil (<code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code>, 6.5 K by default). It follows the
+airflow as <code class="docutils literal notranslate"><span class="pre">(dV_ou_a</span> <span class="pre">/</span> <span class="pre">dV_fan_a_ref)</span> <span class="pre">**</span> <span class="pre">n_ou</span></code> with <code class="docutils literal notranslate"><span class="pre">n_ou</span></code> 0.65, and the ε of the coil follows
+from it and the heat capacity rate of the airflow the operating-point search chooses.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -529,8 +531,8 @@ smaller airflow. Here that is worth 4 % of the electricity:</p>
 </span><span data-line="6">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;Wet&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">wet</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;Dry&#39;</span><span class="si">}</span><span class="s2"> coil: </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">&#39;Q_ou_latent [W]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> W latent, COP </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">&#39;cop_sys [-]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Wet coil: 989 W latent, COP 2.88
-</span><span data-line="2">Dry coil: 0 W latent, COP 2.76
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Wet coil: 967 W latent, COP 2.89
+</span><span data-line="2">Dry coil: 0 W latent, COP 2.78
 </span></pre></div>
 </div>
 <p>The humidity is that of the frost correction: <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> of the call or <code class="docutils literal notranslate"><span class="pre">RH_out_schedule</span></code> of the run,
@@ -541,8 +543,8 @@ destruction, because the air side carries only the temperature change.</p>
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The wet and the dry coil side by side</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and defrost (each coil
-frosts at its own evaporating temperature, so the multipliers differ: capacity 0.843 dry and
-0.852 wet, power 0.919 and 0.928):</p>
+frosts at its own evaporating temperature, so the multipliers differ: capacity 0.844 dry and
+0.853 wet, power 0.921 and 0.930):</p>
 <div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
 <table class="stack-narrow stack-term docutils align-default">
 <colgroup>
@@ -558,28 +560,28 @@ frosts at its own evaporating temperature, so the multipliers differ: capacity 0
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code></p></td>
-<td><p>−2.32</p></td>
-<td><p>−1.74</p></td>
+<td><p>−2.20</p></td>
+<td><p>−1.67</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
-<td><p>1.117</p></td>
-<td><p>0.976</p></td>
+<td><p>1.114</p></td>
+<td><p>0.972</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
-<td><p>109.9</p></td>
-<td><p>71.4</p></td>
+<td><p>108.1</p></td>
+<td><p>70.2</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code></p></td>
-<td><p>2,173</p></td>
-<td><p>2,083</p></td>
+<td><p>2,161</p></td>
+<td><p>2,075</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
-<td><p>2.761</p></td>
-<td><p>2.881</p></td>
+<td><p>2.777</p></td>
+<td><p>2.891</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code></p></td>
-<td><p>4,241 / 0</p></td>
-<td><p>3,296 / 989</p></td>
+<td><p>4,250 / 0</p></td>
+<td><p>3,323 / 967</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> → <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[g/kg]</span></code></p></td>
 <td><p>3.68 → 3.68</p></td>
@@ -620,7 +622,7 @@ scored.</p>
 </section>
 <div class="moved-sections" hidden><a href="../../tutorials/solar-preheat.html" tabindex="-1"><span class="moved-anchor" id="solar-preheat-example" data-hash=""></span></a><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashpb-frost" data-hash="ashpb-frost"></span><span class="moved-anchor" id="ashpb-frost-example" data-hash="ashpb-frost-example"></span></a><a href="../shared/subsystems.html" tabindex="-1"><span class="moved-anchor" id="ashpb-solar-inputs" data-hash="ashpb-solar-inputs"></span><span class="moved-anchor" id="solar-inputs-and-the-collector-model" data-hash="solar-inputs-and-the-collector-model"></span><span class="moved-anchor" id="ashpb-stc-preheat" data-hash="ashpb-stc-preheat"></span><span class="moved-anchor" id="stc-preheat" data-hash="stc-preheat"></span><span class="moved-anchor" id="the-solar-preheat-circuit" data-hash="the-solar-preheat-circuit"></span><span class="moved-anchor" id="stc-tank-loop" data-hash="stc-tank-loop"></span><span class="moved-anchor" id="the-solar-tank-loop" data-hash="the-solar-tank-loop"></span><span class="moved-anchor" id="uv-lamp" data-hash="uv-lamp"></span><span class="moved-anchor" id="pv-ess" data-hash="pv-ess"></span><span class="moved-anchor" id="solar-power-and-a-battery" data-hash="solar-power-and-a-battery"></span><span class="moved-anchor" id="ashpb-pv-ess-balance" data-hash="ashpb-pv-ess-balance"></span></a><a href="../../tutorials/calibrate-compressor.html" tabindex="-1"><span class="moved-anchor" id="ashpb-compressor-calibration" data-hash="ashpb-compressor-calibration"></span><span class="moved-anchor" id="calibrating-the-compressor-to-a-catalogue" data-hash=""></span></a><a href="../shared/condensing-limit-charging.html" tabindex="-1"><span class="moved-anchor" id="id1" data-hash="charging-verdicts-dry-coil"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

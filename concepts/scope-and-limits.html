@@ -36,7 +36,7 @@
 <meta name="description" content="TMHP computes a heat pump from its nameplate ( Size your machine). It does not reproduce one machine from its drawings, and it leaves some things out. This page is for the moment when you have a re..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -325,13 +325,13 @@ ground- and water-source models have the same cycle, but no unit data has been c
 <tbody>
 <tr class="row-even"><td><p>ASHPB (air-to-water)</p></td>
 <td><p>10</p></td>
-<td><p>+1.2 %</p></td>
-<td><p>6.4 %</p></td>
+<td><p>+1.3 %</p></td>
+<td><p>6.5 %</p></td>
 </tr>
 <tr class="row-odd"><td><p>ASHP (air-to-air)</p></td>
 <td><p>5</p></td>
-<td><p>−9.3 %</p></td>
-<td><p>10.1 %</p></td>
+<td><p>−11.5 %</p></td>
+<td><p>12.1 %</p></td>
 </tr>
 <tr class="row-even"><td><p>GSHP, GSHPB, WSHPB</p></td>
 <td><p>none</p></td>
@@ -347,8 +347,8 @@ ground- and water-source models have the same cycle, but no unit data has been c
 <section id="high-lift-hot-water-in-cold-weather">
 <span id="high-lift-deficit"></span><h3>High lift: hot water in cold weather<a class="headerlink" href="#high-lift-hot-water-in-cold-weather" title="Link to this heading">#</a></h3>
 <p>At outdoor temperatures below about 2 °C and leaving water at 55 °C or more, the model gives three
-machines with a single-stage compressor a COP 1 to 6 % below their catalogues. It has no vapour
-injection: a machine with injection runs from 15 % below its catalogue (9 kW) to within 1 % of it
+machines with a single-stage compressor a COP 1 to 7 % below their catalogues. It has no vapour
+injection: a machine with injection runs from 16 % below its catalogue (9 kW) to 1.1 % above it
 (16 kW) at these points.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -378,21 +378,21 @@ are within it:</p>
 <tbody>
 <tr class="row-even"><td><p>WH-UQ09HE8 (R410A, 9 kW)</p></td>
 <td class="number"><p>2.02</p></td>
-<td class="number"><p>1.896</p></td>
-<td class="number"><p>−6.2 %</p></td>
-<td><p>pressure ratio 6.9, 65 rev/⁠s, overall efficiency 0.578</p></td>
+<td class="number"><p>1.885</p></td>
+<td class="number"><p>−6.7 %</p></td>
+<td><p>pressure ratio 7.0, 65 rev/⁠s, overall efficiency 0.577</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-UQ12HE8 (R410A, 12 kW)</p></td>
 <td class="number"><p>1.92</p></td>
-<td class="number"><p>1.892</p></td>
-<td class="number"><p>−1.5 %</p></td>
-<td><p>pressure ratio 7.1, 87 rev/⁠s, overall efficiency 0.579</p></td>
+<td class="number"><p>1.896</p></td>
+<td class="number"><p>−1.2 %</p></td>
+<td><p>pressure ratio 7.1, 87 rev/⁠s, overall efficiency 0.580</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-UQ16HE8 (R410A, 16 kW)</p></td>
 <td class="number"><p>1.86</p></td>
-<td class="number"><p>1.818</p></td>
-<td class="number"><p>−2.3 %</p></td>
-<td><p>pressure ratio 7.5, 81 rev/⁠s, overall efficiency 0.571</p></td>
+<td class="number"><p>1.844</p></td>
+<td class="number"><p>−0.8 %</p></td>
+<td><p>pressure ratio 7.4, 79 rev/⁠s, overall efficiency 0.574</p></td>
 </tr>
 </tbody>
 </table>
@@ -404,17 +404,17 @@ and the latent heat it gives up raises the evaporating temperature (<a class="re
 <p class="sd-card-text">All three points are solved inside the data of the maps (pressure ratio, speed and evaporating
 temperature; <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> is false at each), which reach a pressure ratio of 12.67 at an
 evaporating temperature of −30 °C. Of the machines without injection, the six rotaries of the parity
-set, the 18 points evaluated at −7 °C run +0.1 % on average.</p>
+set, the 18 points evaluated at −7 °C run +0.4 % on average.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The machines with vapour injection</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The Panasonic T-CAP M units (WH-WXG09/12/16, R290) are sold with an injection scroll. A single-stage
 cycle cannot hold their efficiency or their discharge temperature at these pressure ratios. Their
-A−7/W55 and A−7/W65 points (−15.0 and −11.1 % at 9 kW, −7.2 and −4.8 % at 12 kW, +0.4 and +0.9 % at
+A−7/W55 and A−7/W65 points (−15.7 and −11.7 % at 9 kW, −7.4 and −5.0 % at 12 kW, +0.6 and +1.1 % at
 16 kW) are therefore reported beside the gate, not part of it. They stay in the parity results of
 <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>, where the four injection machines (with the Samsung flash-injection unit) run
-−1.1 % on average and the six without injection +2.4 %.</p>
+−1.3 % on average and the six without injection +2.7 %.</p>
 </div>
 </details></section>
 </section>
@@ -436,8 +436,8 @@ machine, scale the maps to it (<code class="docutils literal notranslate"><span 
 that of the measured scroll, and a scale of the efficiency leaves it alone. <code class="docutils literal notranslate"><span class="pre">T_ref_cmp_out</span> <span class="pre">[°C]</span></code>
 therefore follows the discharge temperatures of that compressor, not those of your machine.</p></li>
 <li><p><strong>Wet suction without an efficiency penalty.</strong> The discharge control may let liquid into the suction
-gas, and the maps were fitted to dry gas. The 15 scored air-to-water points with wet suction average
-+3.4 % COP bias against the catalogues. The 128 scored points without discharge control average +1.0 %.
+gas, and the maps were fitted to dry gas. The 13 scored air-to-water points with wet suction average
++3.3 % COP bias against the catalogues. The 129 scored points without discharge control average +1.1 %.
 Take the largest duty at this limit as an upper estimate
 (<a class="reference internal" href="shared/discharge-limit.html#discharge-control-against-catalogues"><span class="std std-ref">discharge control against the catalogues</span></a>).</p></li>
 <li><p><strong>No pressure drop.</strong> Heat exchangers and lines are isobaric, so <code class="docutils literal notranslate"><span class="pre">P_ref_cmp_out</span> <span class="pre">[Pa]</span></code> equals the
@@ -445,8 +445,8 @@ condensing pressure. Superheat and subcooling are values you set (<code class="d
 not the work of a valve or a charge.</p></li>
 <li><p><strong>One conductance for each heat exchanger.</strong> A coil is one ε-NTU exchanger against the saturation
 temperature, with a <code class="docutils literal notranslate"><span class="pre">UA</span></code> that follows the flow. Desuperheating, fins and the distribution of the
-refrigerant are not resolved. Give your own <code class="docutils literal notranslate"><span class="pre">UA</span></code> where you know it; <a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a> shows
-the spread of the default.</p></li>
+refrigerant are not resolved. Give the rating-point LMTD of your exchanger where you know it;
+<a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a> shows the spread of the default.</p></li>
 <li><p><strong>A steady cycle in every step.</strong> Heat is stored in the tank and the borehole only. A start costs
 nothing: <code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code> counts the starts, so that you can add a loss for each.</p></li>
 <li><p><strong>No standby power.</strong> <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is 0 in an off row. Crankcase heater, controls and an idling pump
@@ -470,7 +470,7 @@ capacity where the air is humid. A request stated as the room’s sensible load 
 takes one with <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code> (<a class="reference internal" href="models/ashp.html#ashp-sensible-request"><span class="std std-ref">A request on the room’s sensible load</span></a>).</p></li>
 <li><p><strong>Fans at the flow of least power.</strong> Each operating point is the one of least total input that the fan
 limits allow, which is the favourable end of what a controller does. With the indoor flow of the default
-4 kW ASHP held at half of its largest, the COP is 12 to 16 % lower at half load and 25 to 34 % lower at
+4 kW ASHP held at half of its largest, the COP is 12 to 16 % lower at half load and 25 to 33 % lower at
 nameplate load, which the unit then falls 1 to 3 % short of (<a class="reference internal" href="models/ashp.html#ashp-fan-control"><span class="std std-ref">Fan flows: the point of least power</span></a>). Equal limits hold
 a fan at one flow, for example <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code>
 (<a class="reference internal" href="shared/fans.html"><span class="doc">Fans</span></a>).</p></li>
@@ -492,8 +492,8 @@ seasonal wave from the surface, no gradient with depth and no groundwater flow
 <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> is calculated back from the load and can lie above <code class="docutils literal notranslate"><span class="pre">Ts</span></code> while heat is
 extracted. Use <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> for the ground.</p></li>
 <li><p><strong>A loop liquid with constant properties.</strong> The properties are those at 0 °C and stay constant in a
-run. <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> is not reduced for the poorer heat transfer of a glycol; give a smaller value if you
-know it.</p></li>
+run. The conductance of the loop exchanger is not reduced for the poorer heat transfer of a glycol; give
+a larger rating-point LMTD if you know it.</p></li>
 <li><p><strong>Parts of the ground model that assume water.</strong> With a glycol loop, the hydraulic pump model gives too
 little pump power, and loop temperatures differ by about 0.1 K. A model whose <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> you
 chose says so in a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> (<a class="reference internal" href="shared/loop-liquid.html#source-fluid"><span class="std std-ref">Loop liquid</span></a>).</p></li>
@@ -530,9 +530,9 @@ whose critical temperature is not above the temperature it has to deliver (<a cl
 (<a class="reference internal" href="refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>). Predefined blends such as R410A work.</p></li>
 <li><p><strong>Two-stage compression, injection and economisers.</strong> The cycle is single-stage. Where a real unit needs
 them, the duty is reduced, the point is off (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>), or it
-runs with the COP of a single stage: the injection machines of the validation set run up to 15 % below
-their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below and the 16 kW one within 1 %
-(<a class="reference internal" href="#high-lift-deficit"><span class="std std-ref">High lift: hot water in cold weather</span></a>).</p></li>
+runs with the COP of a single stage: the injection machines of the validation set run up to 16 % below
+their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below and the 16 kW one up to 1.1 %
+above (<a class="reference internal" href="#high-lift-deficit"><span class="std std-ref">High lift: hot water in cold weather</span></a>).</p></li>
 <li><p><strong>Operation beyond the compressor envelope.</strong> Condensing above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, discharge above
 <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> or a pressure ratio above 11 gives a reduced duty or the off state
 (<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>).</p></li>
@@ -550,7 +550,7 @@ a schedule of the wrong length raises <code class="docutils literal notranslate"
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

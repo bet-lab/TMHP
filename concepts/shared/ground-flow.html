@@ -37,7 +37,7 @@
 <meta name="description" content="GSHP and GSHPB run the ground loop at a constant flow by default. ground_flow_control=&quot;optimal_power&quot; makes the model choose, at every operating point, the loop flow that needs the least ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -273,10 +273,10 @@ flow than the load needs. A loop at the default rated flow gains about 1 %.</p>
 <h2>When to let the model choose<a class="headerlink" href="#when-to-let-the-model-choose" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Worth it</strong> for a loop with a generous rated flow, above all at part load. With 80 L/⁠min for an
-8 kW GSHP, the model chooses 40 L/⁠min at a load of 4 kW and saves 9.4 % of the electricity; at 8 kW
-it chooses 57 L/⁠min and saves 1.8 %.</p></li>
+8 kW GSHP, the model chooses 42 L/⁠min at a load of 4 kW and saves 8.5 % of the electricity; at 8 kW
+it chooses 60 L/⁠min and saves 1.4 %.</p></li>
 <li><p><strong>Little to gain</strong> at the default rated flow (<a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">Defaults that follow the capacity</span></a>), 28.7 L/⁠min for the same
-machine: 0.5 % at 4 kW and 1.3 % at 8 kW. The choice there is the upper search limit, 1.2 times the
+machine: 0.5 % at 4 kW and 1.4 % at 8 kW. The choice there is the upper search limit, 1.2 times the
 rated flow, and a larger constant flow does the same.</p></li>
 <li><p><strong>Slower.</strong> Each operating point is solved for about 20 flows instead of one.</p></li>
 <li><p><strong>Not available</strong> for a field attached from <a class="reference internal" href="bore-fields.html"><span class="doc">Bore fields and pipe configurations</span></a>, whose resistance holds for one
@@ -285,11 +285,11 @@ flow.</p></li>
 </section>
 <section id="power-against-flow">
 <h2>Power against flow<a class="headerlink" href="#power-against-flow" title="Link to this heading">#</a></h2>
-<figure aria-label="Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 40, 45 and 57 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/ground-flow-power.json?v=fbe39f66" id="ground-flow-power-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Rated flow against the flow the model chooses</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Rated flow against the flow the model chooses"><table><thead><tr><th scope="col">Case</th><th scope="col">Rated flow [L/⁠min]</th><th scope="col">Chosen [L/⁠min]</th><th scope="col">At rated flow [W]</th><th scope="col">At chosen flow [W]</th><th scope="col">Saved [%]</th></tr></thead><tbody><tr><td>4 kW, 80 L/min rated flow</td><td>80</td><td>40</td><td>616</td><td>558</td><td>9.4</td></tr><tr><td>4 kW, default rated flow</td><td>29</td><td>34</td><td>551</td><td>548</td><td>0.5</td></tr><tr><td>5 kW, 80 L/min rated flow</td><td>80</td><td>45</td><td>786</td><td>737</td><td>6.2</td></tr><tr><td>8 kW, 80 L/min rated flow</td><td>80</td><td>57</td><td>1,410</td><td>1,384</td><td>1.8</td></tr><tr><td>8 kW, default rated flow</td><td>29</td><td>34</td><td>1,388</td><td>1,370</td><td>1.3</td></tr></tbody></table></div></details><figcaption><p>The machine of the example below, with a rated flow of 80 L/⁠min. The axis ends at the search
+<figure aria-label="Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 42, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/ground-flow-power.json?v=d9531315" id="ground-flow-power-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Rated flow against the flow the model chooses</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Rated flow against the flow the model chooses"><table><thead><tr><th scope="col">Case</th><th scope="col">Rated flow [L/⁠min]</th><th scope="col">Chosen [L/⁠min]</th><th scope="col">At rated flow [W]</th><th scope="col">At chosen flow [W]</th><th scope="col">Saved [%]</th></tr></thead><tbody><tr><td>4 kW, 80 L/min rated flow</td><td>80</td><td>42</td><td>634</td><td>580</td><td>8.5</td></tr><tr><td>4 kW, default rated flow</td><td>29</td><td>34</td><td>556</td><td>553</td><td>0.5</td></tr><tr><td>5 kW, 80 L/min rated flow</td><td>80</td><td>47</td><td>810</td><td>766</td><td>5.5</td></tr><tr><td>8 kW, 80 L/min rated flow</td><td>80</td><td>60</td><td>1,462</td><td>1,442</td><td>1.4</td></tr><tr><td>8 kW, default rated flow</td><td>29</td><td>34</td><td>1,404</td><td>1,385</td><td>1.4</td></tr></tbody></table></div></details><figcaption><p>The machine of the example below, with a rated flow of 80 L/⁠min. The axis ends at the search
 limits, 0.2 and 1.2 times that flow; the dotted line is the flow the model chooses. The total
 includes the indoor fan, whose power changes by less than 1 W.</p>
 </figcaption></figure>
-<p>The minimum is flat: at 5 kW every flow between 34 and 56 L/⁠min needs at most 1 % more than the best
+<p>The minimum is flat: at 5 kW every flow between 40 and 56 L/⁠min needs at most 1 % more than the best
 one. A larger load moves it to a higher flow, and makes too little flow expensive. Below about
 22 L/⁠min the four pipes turn laminar, and the borehole resistance reaches 0.28 m·K/⁠W at 16 L/⁠min
 against 0.17 at 40.</p>
@@ -402,8 +402,8 @@ the capacity ratio NaN.</p></li>
 </span><span data-line="9">    <span class="n">variable_Rb</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">variable_ground_hx_UA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span data-line="10"><span class="p">)</span>
 </span><span data-line="11"><span class="n">row</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">5000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
-</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;ground_flow_ratio&quot;</span><span class="p">])</span>        <span class="c1"># 0.56 of the rated flow</span>
-</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">])</span>              <span class="c1"># 6.86</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;ground_flow_ratio&quot;</span><span class="p">])</span>        <span class="c1"># 0.58 of the rated flow</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">])</span>              <span class="c1"># 6.60</span>
 </span></pre></div>
 </div>
 </section>
@@ -412,20 +412,19 @@ the capacity ratio NaN.</p></li>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ground-exchanger-size">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">How the ground exchanger is sized</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">GSHP sizes the ground exchanger from the leaving-end approach of the coaxial
-exchangers of water-to-air units at the rated loop flow
-(<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>): one value as a
-condenser (<code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>, cooling, 4.06 K) and one as an evaporator
-(<code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>, heating, 3.47 K), 1559 and 1314 W/⁠K for an 8 kW
-unit with the default loop. <code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> by default, which keeps
-this sizing. A value selects <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span> <span class="pre">=</span> <span class="pre">ground_hx_ua_per_capacity</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> for
-both roles (0.18 K^-1 gives 1440 W/⁠K at 8 kW). An explicit <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>
-overrides either; given without <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> it serves both roles.
-The indoor coil (<code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>) has the
-2.79 K leaving-end approach of water-to-air units at the rated indoor
-airflow, 1082 W/⁠K at 8 kW. The other defaults that follow the capacity are on the
-<a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP page</span></a>.</p>
-<p class="sd-card-text">A proportional coefficient is an engineering rule, not an empirical correlation. With
+<p class="sd-card-text">GSHP sizes each exchanger from its rating-point LMTD, the mean temperature difference that
+carries the nameplate duty: its conductance is <code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD</span></code>
+(<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>). At the rated loop flow the ground
+exchanger has one value as a condenser (<code class="docutils literal notranslate"><span class="pre">LMTD_ground_cond_rated</span></code>, cooling, 5.0 K) and one as
+an evaporator (<code class="docutils literal notranslate"><span class="pre">LMTD_ground_evap_rated</span></code>, heating, 6.5 K), 1600 and 1231 W/⁠K for an 8 kW
+unit. A value given for one role alone serves both. The indoor coil has its own
+<code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code>, 7.5 K at the rated indoor airflow, 1067 W/⁠K at 8 kW. The other defaults that
+follow the capacity are on the <a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP page</span></a>.</p>
+<p class="sd-card-text">The deprecated <code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code>, <code class="docutils literal notranslate"><span class="pre">None</span></code> by default, sizes both roles in
+proportion to the capacity, <code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">ground_hx_ua_per_capacity</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code>, which is an LMTD of
+one over the coefficient (0.18 K^-1 gives 1440 W/⁠K at 8 kW). <code class="docutils literal notranslate"><span class="pre">LMTD_ground_cond_rated</span></code> beside it
+is refused (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>); <code class="docutils literal notranslate"><span class="pre">LMTD_ground_evap_rated</span></code> beside it sets the evaporating role.</p>
+<p class="sd-card-text">The proportional coefficient is an engineering rule, not an empirical correlation. With
 3 L/⁠min of water per kW, 1.2 times the rated capacity as exchanger duty and a 4 K leaving approach,
 <code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">Cw</span> <span class="pre">*</span> <span class="pre">ln(1</span> <span class="pre">+</span> <span class="pre">Qhx</span> <span class="pre">/</span> <span class="pre">(Cw</span> <span class="pre">*</span> <span class="pre">approach))</span></code> is about 0.186 times the
 rated capacity; a coefficient near 0.18 therefore needs calibration for the
@@ -484,9 +483,12 @@ it computes the convection inside the pipe with the density, viscosity and
 thermal conductivity of the loop liquid. A liquid other than water given with
 <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> issues a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>.</p>
 <p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">variable_<wbr/>ground_<wbr/>flow=<wbr/>True</span></code> is a short form of <code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-text"/>flow_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;optimal_<wbr class="in-text"/>power&quot;</span></code>.
-<code class="docutils literal notranslate"><span class="pre">UA_cond</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_evap</span></code> are deprecated inputs that keep their role in the cycle; the physical
-inputs take precedence. For resistance units and flow conventions, see the
+For resistance units and flow conventions, see the
 <a class="reference external" href="https://pygfunction.readthedocs.io/en/stable/modules/pipes.html">pygfunction pipe documentation</a>.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">UA_cond</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_evap</span></code> are deprecated inputs that keep their role in the cycle. An LMTD given
+beside them is refused (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>). A deprecated <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> or <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> given
+beside them takes precedence for its exchanger; <code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> without <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>, then have no effect on the cycle.</p>
 </div>
 </details></section>
 <section id="flow-inputs">
@@ -530,7 +532,7 @@ heat capacity of the loop liquid. With the default loop liquid, 25 % ethylene g
 default 8 kW GSHPB (14.3 and 28.7 L/⁠min with water); see <a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP capacity defaults</span></a>.</p>
 <p>A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/⁠min and
 lets the model choose between 9.6 and 36 L/⁠min, the conductance of the exchanger at 36 L/⁠min is above
-the rated one if it follows the flow: 753 against 659 W/⁠K for the default GSHP with water.</p>
+the rated one if it follows the flow: 625 against 547 W/⁠K for the default GSHP with water.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="two-controls-at-one-flow">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Two controls at one flow</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -592,7 +594,7 @@ the rated flow nor the conductance of the exchanger nor the performance map of t
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

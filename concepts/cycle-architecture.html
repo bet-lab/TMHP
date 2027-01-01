@@ -39,7 +39,7 @@
 <meta name="description" content="Air-, ground- and water-source heat pumps share a refrigerant loop. The source supplies heat to the evaporator. The condenser delivers heat to the sink. The two boundary models determine which temp..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -359,7 +359,8 @@ running cycle before averaging over frost and defrost.</p>
     <div data-panel="condenser" hidden>
       <strong>Condenser · 2 → 3</strong>
       <div>Condensing vapour heats the tank. <code>_calc_state</code> uses ε-NTU with
-        circulating water and <code>UA_tank_hx</code> without flow.</div>
+        circulating water and the conductance itself without flow, both with
+        <code>UA_tank_hx = hp_capacity / LMTD_tank_hx_rated</code>.</div>
       <div class="cy-equations">
         <code>Q_ref_tank [W] = m_dot_ref × (h₂ − h₃)</code>
         <code>dT_ref_tank [K] = Q_ref_tank / K_tank_hx</code>
@@ -493,7 +494,7 @@ source/sink boundary are matched.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -36,7 +36,7 @@
 <meta name="description" content="The heats a hot-water tank with heat from boreholes. Its capacity and its refrigerant set the size of every other part. The ground answers each load with a lower temperature, so the source is a res..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -307,17 +307,19 @@ glycol (30.8 L/⁠min at 8 kW), 3.58 with water. The boreholes share it evenly
 full in <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> and warms the liquid on its way to the evaporator. <code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code>
 replaces it with a pump model.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code></p></td>
-<td><p>The evaporator that leaves 3.47 K between the outgoing liquid and the evaporating refrigerant, at
-the rated loop flow (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>).</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>6.5 K, the rating-point LMTD of the evaporator at the rated loop flow
+(<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>). Its conductance is
+<code class="docutils literal notranslate"><span class="pre">UA_ground</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code>, 1,231 W/⁠K at 8 kW.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
 <td><p>The water flow through the plate condenser that the nameplate heat warms by 5 K
-(<code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code>). <code class="docutils literal notranslate"><span class="pre">0</span></code> selects a coil without circulating water; give its <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>.</p></td>
+(<code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code>). <code class="docutils literal notranslate"><span class="pre">0</span></code> selects a coil without circulating water; give its
+<code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
-<td><p>The plate condenser that leaves 2.01 K between the condensing refrigerant and the outgoing water, at
-that water flow.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code></p></td>
+<td><p>4.0 K, the rating-point LMTD of the plate condenser at that water flow. Its conductance is
+<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">LMTD_<wbr class="in-cell"/>tank_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>rated</span></code>, 2,000 W/⁠K at 8 kW.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
 <td><p>The compressor speed that delivers the nameplate at <a class="reference internal" href="../shared/compressor.html"><span class="doc">B0/W55</span></a>,
@@ -326,8 +328,8 @@ with water at 50 °C entering the condenser and at 55 °C leaving it.</p></td>
 </tbody>
 </table>
 </div>
-<p>At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
-condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.6 °C.</p>
+<p>At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.03: the
+condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.7 °C.</p>
 <p>The default refrigerant is R290, because the machine then charges its tank to the default upper set
 point of 65 °C at full capacity. It ends that charge condensing at 72.0 °C, 3.0 K inside the 75 °C
 limit of R290. A refrigerant with a lower <a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a> stops earlier, and
@@ -543,7 +545,7 @@ loop is locked, and neither side is served until the collector has cooled.</p></
 </section>
 <div class="moved-sections" hidden><a href="../shared/tank.html" tabindex="-1"><span class="moved-anchor" id="gshpb-tank-backends" data-hash="gshpb-tank-backends"></span><span class="moved-anchor" id="tank-backends" data-hash="gshpb-tank-backends"></span></a><a href="../shared/loop-liquid.html" tabindex="-1"><span class="moved-anchor" id="source-fluid" data-hash="source-fluid"></span><span class="moved-anchor" id="ground-loop-liquid-and-its-freezing-limit" data-hash=""></span></a><a href="../shared/subsystems.html" tabindex="-1"><span class="moved-anchor" id="stc-preheat" data-hash="stc-preheat"></span><span class="moved-anchor" id="the-solar-preheat-circuit" data-hash="the-solar-preheat-circuit"></span><span class="moved-anchor" id="stc-tank-loop" data-hash="stc-tank-loop"></span><span class="moved-anchor" id="the-solar-tank-loop" data-hash="the-solar-tank-loop"></span><span class="moved-anchor" id="pv-ess" data-hash="pv-ess"></span><span class="moved-anchor" id="solar-power-and-a-battery" data-hash="solar-power-and-a-battery"></span></a><a href="../shared/bore-fields.html" tabindex="-1"><span class="moved-anchor" id="gshpb-g-function-figure" data-hash="ground-fields-chart"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -37,7 +37,7 @@
 <meta name="description" content="Run a unit through a year of hourly loads, then sum its heating and cooling electricity and work out its COP over the year. This page reuses run_hours and the imports from Heat and cool a room over..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -317,17 +317,17 @@ different figure: it weights a light hour like a heavy one. A mode that
 used no electricity in the year, such as cooling in a building that is
 only heated, has no COP. Check <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> first; hours the unit fell
 short count with what it delivered.</p>
-<figure aria-label="Electricity of the default ASHP in each month of the example file. Heating takes 859 kWh in January, 121 kWh in April and none from May to September. Cooling takes 88 kWh in July." class="tmhp-chart" data-chart="bar-chart" data-src="../_static/data/figures/annual-months.json?v=74460aee" id="annual-months" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Totals of the year</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Totals of the year"><table><thead><tr><th scope="col">Mode</th><th scope="col">Heat to or from the room [kWh]</th><th scope="col">Electricity [kWh]</th><th scope="col">COP over the year</th></tr></thead><tbody><tr><td>Heating</td><td>11,807</td><td>3,179</td><td>3.71</td></tr><tr><td>Cooling</td><td>1,148</td><td>208</td><td>5.52</td></tr></tbody></table></div></details><figcaption><p>The default ASHP on the example file above. One day stands for each month:
+<figure aria-label="Electricity of the default ASHP in each month of the example file. Heating takes 880 kWh in January, 122 kWh in April and none from May to September. Cooling takes 89 kWh in July." class="tmhp-chart" data-chart="bar-chart" data-src="../_static/data/figures/annual-months.json?v=df82c8cd" id="annual-months" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Totals of the year</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Totals of the year"><table><thead><tr><th scope="col">Mode</th><th scope="col">Heat to or from the room [kWh]</th><th scope="col">Electricity [kWh]</th><th scope="col">COP over the year</th></tr></thead><tbody><tr><td>Heating</td><td>11,807</td><td>3,247</td><td>3.64</td></tr><tr><td>Cooling</td><td>1,148</td><td>209</td><td>5.48</td></tr></tbody></table></div></details><figcaption><p>The default ASHP on the example file above. One day stands for each month:
 the 15th, times the days of the month.</p>
 </figcaption></figure>
-<p>These twelve days give a heating COP of 3.71. The mean of <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> over
-the heating hours is 4.27: the unit is most efficient in the mild hours, which
+<p>These twelve days give a heating COP of 3.64. The mean of <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> over
+the heating hours is 4.20: the unit is most efficient in the mild hours, which
 carry the smallest loads.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

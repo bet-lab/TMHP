@@ -37,7 +37,7 @@
 <meta name="description" content="A capacity and a refrigerant are enough to build a machine. The constructor takes the displacement a compressor of that capacity usually has and finds the speed at which it delivers the capacity at..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T01:48:10+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -267,7 +267,7 @@ data-aria-dark="Switch to auto color mode">
 takes the displacement a compressor of that capacity usually has and finds the
 speed at which it delivers the capacity at the rating condition: the <em>rated
 speed</em>. The speed limits then give the smallest and the largest duty.</p>
-<figure aria-label="Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 58 rev/s, 4.4 kW at 15 rev/s and 27.4 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 44 rev/s." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/compressor-sizing.json?v=d29f9f5c" id="compressor-sizing-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>What the capacity fixes in the default machines</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="What the capacity fixes in the default machines"><table><thead><tr><th scope="col">Machine</th><th scope="col">Rated capacity [kW]</th><th scope="col">Displacement [cm³/⁠rev]</th><th scope="col">Rated speed [rev/⁠s]</th><th scope="col">Refrigerant flow [g/⁠s]</th><th scope="col">COP</th><th scope="col">Duty at the speed limits [kW]</th></tr></thead><tbody><tr><td>ASHP (air-to-air)</td><td>4</td><td>12.1</td><td>46.5</td><td>16.5</td><td>4.38</td><td>1.7 to 6.6</td></tr><tr><td>GSHP</td><td>4</td><td>12.1</td><td>38.1</td><td>14.7</td><td>7.03</td><td>1.9 to 7.8</td></tr><tr><td>ASHPB (air-to-water)</td><td>15</td><td>84.3</td><td>57.7</td><td>44.7</td><td>3.07</td><td>4.4 to 27.4</td></tr><tr><td>GSHPB</td><td>8</td><td>45.0</td><td>66.7</td><td>24.1</td><td>2.72</td><td>2.0 to 13.4</td></tr><tr><td>WSHPB</td><td>8</td><td>45.0</td><td>50.6</td><td>24.3</td><td>3.42</td><td>2.6 to 16.4</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW ASHPB (air-to-water) at its rating condition, 7 °C outdoor air
+<figure aria-label="Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 57 rev/s, 4.4 kW at 15 rev/s and 27.6 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 43 rev/s." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/compressor-sizing.json?v=57deec33" id="compressor-sizing-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>What the capacity fixes in the default machines</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="What the capacity fixes in the default machines"><table><thead><tr><th scope="col">Machine</th><th scope="col">Rated capacity [kW]</th><th scope="col">Displacement [cm³/⁠rev]</th><th scope="col">Rated speed [rev/⁠s]</th><th scope="col">Refrigerant flow [g/⁠s]</th><th scope="col">COP</th><th scope="col">Duty at the speed limits [kW]</th></tr></thead><tbody><tr><td>ASHP (air-to-air)</td><td>4</td><td>12.1</td><td>47.0</td><td>16.6</td><td>4.28</td><td>1.7 to 6.5</td></tr><tr><td>GSHP</td><td>4</td><td>12.1</td><td>39.0</td><td>14.7</td><td>6.86</td><td>1.9 to 7.6</td></tr><tr><td>ASHPB (air-to-water)</td><td>15</td><td>84.3</td><td>57.3</td><td>44.8</td><td>3.09</td><td>4.4 to 27.6</td></tr><tr><td>GSHPB</td><td>8</td><td>45.0</td><td>66.8</td><td>24.1</td><td>2.71</td><td>2.0 to 13.4</td></tr><tr><td>WSHPB</td><td>8</td><td>45.0</td><td>50.8</td><td>24.3</td><td>3.42</td><td>2.6 to 16.3</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW ASHPB (air-to-water) at its rating condition, 7 °C outdoor air
 and water leaving at 55 °C, with its own displacement of 84 cm³ per revolution
 and with a quarter less and a third more. A point is the rated speed. The
 curves run from <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> to <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p>
@@ -275,7 +275,7 @@ curves run from <code class="docutils literal notranslate"><span class="pre">rps
 <p>A larger displacement delivers the same capacity at a lower speed. It raises
 both ends of the range: more duty at the ceiling, and a larger duty at the floor,
 below which the unit is off. With the default displacement the machine of the
-chart runs from 4.4 to 27.4 kW. At other temperatures the range is another one,
+chart runs from 4.4 to 27.6 kW. At other temperatures the range is another one,
 and other limits than the speed can end it: <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a> shows
 it for the five default machines.</p>
 <section id="from-the-capacity-to-the-machine">
@@ -297,9 +297,9 @@ gives is a representative one: a capacity does not identify a product.</p>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">hp</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">(</span><span class="n">hp_capacity</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>
 </span><span data-line="4"><span class="nb">print</span><span class="p">(</span><span class="n">hp</span><span class="o">.</span><span class="n">V_cmp_ref</span> <span class="o">*</span> <span class="mf">1e6</span><span class="p">)</span>  <span class="c1"># 24.1 cm³</span>
-</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">hp</span><span class="o">.</span><span class="n">rps_rated</span><span class="p">)</span>  <span class="c1"># 41.3 rev/s</span>
+</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">hp</span><span class="o">.</span><span class="n">rps_rated</span><span class="p">)</span>  <span class="c1"># 41.4 rev/s</span>
 </span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="n">hp</span><span class="o">.</span><span class="n">m_dot_ref_rated</span><span class="p">)</span>  <span class="c1"># 0.0295 kg/s</span>
-</span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="n">hp</span><span class="o">.</span><span class="n">reference_state</span><span class="o">.</span><span class="n">cop</span><span class="p">)</span>  <span class="c1"># 6.36</span>
+</span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="n">hp</span><span class="o">.</span><span class="n">reference_state</span><span class="o">.</span><span class="n">cop</span><span class="p">)</span>  <span class="c1"># 6.37</span>
 </span></pre></div>
 </div>
 <p>The COP of the reference state is the load duty over the input of the compressor alone.</p>
@@ -351,9 +351,9 @@ out is solved.</p>
 speed that delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating condition is searched for,
 and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> is the mass flow at that speed. <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> stays as
 given and does not enter that solve, so the derived mass flow does not depend
-on it: the default <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> solves 57.69 rev/⁠s and
-0.04471 kg/⁠s, and with <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> 40 or 80 rev/⁠s its <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>
-is the same 0.04471 kg/⁠s. Where that state cannot be solved,
+on it: the default <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> solves 57.32 rev/⁠s and
+0.04476 kg/⁠s, and with <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> 40 or 80 rev/⁠s its <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>
+is the same 0.04476 kg/⁠s. Where that state cannot be solved,
 <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> stays <code class="docutils literal notranslate"><span class="pre">None</span></code> and a <code class="docutils literal notranslate"><span class="pre">RuntimeWarning</span></code> says why.</p>
 </div>
 </details></section>
@@ -491,8 +491,8 @@ a catalogue by <a class="reference internal" href="../../api/support/refrigerant
 <a class="reference internal" href="../../tutorials/calibrate-compressor.html"><span class="doc">Calibrate the compressor to a catalogue</span></a> shows how.</p>
 <p>The maps take the speed in rev/⁠s and not as a share of <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code>. Two
 compressors that deliver the same duty at different speeds therefore differ in
-efficiency: the three of the chart deliver their 15 kW with a COP of 3.10, 3.07
-and 3.00, the smallest one with the highest.
+efficiency: the three of the chart deliver their 15 kW with a COP of 3.12, 3.08
+and 3.02, the smallest one with the highest.
 <a class="reference internal" href="../compressor-efficiency.html"><span class="doc">How the compressor efficiency maps work</span></a> explains the form of the maps and lets
 you explore them, and <a class="reference internal" href="../../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a> says what they were
 fitted to and where they are weak.</p>
@@ -573,14 +573,15 @@ machine whose discharge gas gets too hot has two more steps before that:
 <p class="sd-card-text"><strong>Displacement.</strong> R600a has a low pressure and needs a large
 displacement. On the 45 cm³ of
 an R32 machine, <code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Boiler(<wbr class="in-text"/>ref=<wbr class="in-text"/>&quot;R600a&quot;,</span> <span class="pre">V_cmp_ref=45e-6)</span></code> delivers at most
-9,359 W of its 15 kW at the speeds the search samples from <code class="docutils literal notranslate"><span class="pre">rps_min</span></code>,
+9,395 W of its 15 kW at the speeds the search samples from <code class="docutils literal notranslate"><span class="pre">rps_min</span></code>,
 15 rev/⁠s, to 150 rev/⁠s. With <code class="docutils literal notranslate"><span class="pre">rps_max=250</span></code> it reaches 15 kW at
-205.4 rev/⁠s and builds. The default displacement follows the refrigerant: a machine
+205.2 rev/⁠s and builds. The default displacement follows the refrigerant: a machine
 with 203 cm³/⁠rev for R600a builds too.</p>
-<p class="sd-card-text"><strong>Condenser.</strong> An 8 kW R410A boiler with a condenser of 500 W/⁠K (<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>) condenses at
-68.7 °C at W55, above the 65 °C limit of R410A. The error names the
-condensing temperature and the limit. Enlarge the condenser, give
-the <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> of the actual compressor, or pass <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>.</p>
+<p class="sd-card-text"><strong>Condenser.</strong> An 8 kW R410A boiler with a rating-point LMTD of 16 K in the
+condenser (<code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code>, 500 W/⁠K) condenses at 68.7 °C at W55, above
+the 65 °C limit of R410A. The error names the condensing temperature and the
+limit. Enlarge the condenser, give the <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> of the actual compressor,
+or pass <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>.</p>
 <p class="sd-card-text"><strong>CO₂.</strong> Boilers check the delivery set point before the reference state. For example,
 <code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Boiler(<wbr class="in-text"/>ref=<wbr class="in-text"/>&quot;R744&quot;)</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> because the default
 delivery temperature of 40 °C lies above the critical temperature of CO₂, about
@@ -624,7 +625,7 @@ with the smallest or the largest duty sampled.</p>
 </section>
 <div class="moved-sections" hidden><a href="discharge-limit.html" tabindex="-1"><span class="moved-anchor" id="discharge-control" data-hash="discharge-control"></span><span class="moved-anchor" id="discharge-temperature-control" data-hash="discharge-temperature-control"></span><span class="moved-anchor" id="discharge-control-against-catalogues" data-hash="discharge-control-against-catalogues"></span><span class="moved-anchor" id="the-control-against-the-catalogues" data-hash="the-control-against-the-catalogues"></span><span class="moved-anchor" id="operating-point-search" data-hash="operating-point-search"></span><span class="moved-anchor" id="answering-a-point-outside-the-envelope" data-hash="answering-a-point-outside-the-envelope"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

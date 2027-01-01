@@ -36,7 +36,7 @@
 <meta name="description" content="Run an ASHPB (air-to-water) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts four times. Why does it sometimes reduce its out..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -297,7 +297,7 @@ reduce its output even though every draw is met?</p>
 <div id="day-error" role="status" hidden></div>
 <script src="../_static/js/widgets/day-explorer.js" defer></script>
 <figure class="day-static align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="Two draw peaks at 07:00 and 19:00, four bursts of heating between 53 and 58 °C, and cumulative system COP ending at 2.38." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="Two draw peaks at 07:00 and 19:00, four bursts of heating between 53 and 58 °C, and cumulative system COP ending at 2.39." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">The R32 ASHPB uses its default controls, including frost and defrost.
@@ -307,7 +307,7 @@ midnight.</span><a class="headerlink" href="#id1" title="Link to this image">#</
 </figcaption>
 </figure>
 <p>At <strong>06:15</strong> the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.92 kW and the tank continues to warm.
+The boiler still delivers 14.86 kW and the tank continues to warm.
 At <strong>07:00</strong> the morning draw peaks, but the tank can supply it with
 the compressor off. The first evening start is at <strong>18:11</strong>. The warmer
 outdoor air lets the boiler deliver similar heat with less electricity.</p>
@@ -391,7 +391,7 @@ into pandas / Excel without re-running the simulation.</p>
 </span></pre></div>
 </div>
 <p>The 100 L day delivers <strong>3.65 kWh</strong> to the tank and uses <strong>1.53 kWh</strong>
-of electricity for a <strong>system COP of 2.38</strong>. Each heat and power value
+of electricity for a <strong>system COP of 2.39</strong>. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row’s <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is defined
 only while the compressor runs. The cumulative ratio stays constant
@@ -416,7 +416,7 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

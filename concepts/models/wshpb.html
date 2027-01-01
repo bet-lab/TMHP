@@ -36,7 +36,7 @@
 <meta name="description" content="The heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or the loop of another simulation. It is the ground-source boiler with water in place of the ground, and ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -304,8 +304,8 @@ that begin with <code class="docutils literal notranslate"><span class="pre">T_b
 <td><p>3.84 L/⁠min per kW</p></td>
 </tr>
 <tr class="row-odd"><td><p>Evaporator</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code>, the same size</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>water_<wbr class="in-cell"/>rated</span></code>, 6.5 K</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code>, 6.5 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Rating point</p></td>
 <td><p>W10/W55</p></td>
@@ -334,7 +334,7 @@ the rated source heat (<code class="docutils literal notranslate"><span class="p
 <li><p><strong>Flow.</strong> <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> is the flow that the rated source heat cools by 3 K.</p></li>
 <li><p><strong>Compressor.</strong> Its speed is solved at <a class="reference internal" href="../shared/compressor.html"><span class="doc">W10/W55</span></a>, with water at
 50 °C entering the condenser and at 55 °C leaving it. At W10/W35 the default machine has a cycle COP
-of 5.25.</p></li>
+of 5.23.</p></li>
 </ul>
 </section>
 <section id="where-the-machine-runs">
@@ -395,7 +395,7 @@ its balance, the hot water a run reports and a tank whose level varies.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

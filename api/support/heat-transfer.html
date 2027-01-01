@@ -36,7 +36,7 @@
 <meta name="description" content="ε-NTU heat exchanger calculations, the air-side fan + heat-exchanger model used by ASHP/ASHPB, and the borehole g-function and coupling abstractions used by GSHP/GSHPB. ε-NTU heat exchanger: tmhp.h..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -235,6 +235,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.heat_exchanger.calc_phase_change_hx_capacity"><code class="docutils literal notranslate"><span class="pre">calc_<wbr />phase_<wbr />change_<wbr />hx_<wbr />capacity()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_exchanger.calc_tank_hx_conductance"><code class="docutils literal notranslate"><span class="pre">calc_<wbr />tank_<wbr />hx_<wbr />conductance()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_exchanger.tank_hx_rating_side"><code class="docutils literal notranslate"><span class="pre">tank_<wbr />hx_<wbr />rating_<wbr />side()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.heat_exchanger.tank_hx_input"><code class="docutils literal notranslate"><span class="pre">tank_<wbr />hx_<wbr />input()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_exchanger.resolve_fan_flow_limits"><code class="docutils literal notranslate"><span class="pre">resolve_<wbr />fan_<wbr />flow_<wbr />limits()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_exchanger.DEFAULT_FAN_PRESSURE_PA"><code class="docutils literal notranslate"><span class="pre">DEFAULT_<wbr />FAN_<wbr />PRESSURE_PA</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.heat_exchanger.DEFAULT_FAN_EFFICIENCY"><code class="docutils literal notranslate"><span class="pre">DEFAULT_<wbr />FAN_<wbr />EFFICIENCY</span></code></a></li>
@@ -1035,6 +1036,32 @@ no-flow form (<code class="docutils literal notranslate"><span class="pre">m_dot
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="refrigerant-thermo.html#tmhp.reference_state.HXSide" title="tmhp.reference_state.HXSide"><code class="xref py py-class docutils literal notranslate"><span class="pre">HXSide</span></code></a></span></p>
+</dd>
+</dl>
+</details>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.heat_exchanger.tank_hx_input">
+<span class="sig-name descname"><span class="pre">tank_<wbr/>hx_<wbr/>input</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">LMTD_rated</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_w_rated</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/heat_exchanger.html#tank_hx_input"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.heat_exchanger.tank_hx_input" title="Link to this definition">#</a></dt>
+<dd><p>A boiler’s tank heat exchanger as its constructor received it (<code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code>, #311).</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
+<p><code class="docutils literal notranslate"><span class="pre">LMTD_<wbr/>rated</span></code> [K] is the <code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code> argument and <code class="docutils literal notranslate"><span class="pre">UA</span></code> [W/⁠K]
+the deprecated <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code>: not given). With circulating
+water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> [kg/⁠s] &gt; 0) the plate condenser’s default stands
+in when neither is given; the no-flow coil (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">0</span></code>) has
+none, because its LMTD (condensing minus tank temperature at the nameplate)
+depends on the installation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>LMTD_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
+<li><p><strong>UA</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
+<li><p><strong>m_dot_w_rated</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Exchanger<wbr/>Input</span></code></span></p>
 </dd>
 </dl>
 </details>
@@ -4642,13 +4669,14 @@ liquid in the loop: in heating the liquid leaving the heat pump
 (<code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code>). Two things set the margin.</p>
 <ul class="simple">
 <li><p>The evaporator surface is colder than the liquid leaving it. The default
-source heat exchanger holds the leaving-end approach real brine-to-refrigerant
-evaporators print (3.5 K at their duty, <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>hx_<wbr class="in-text"/>UA()</span></code>);
-with the default flow (3 K loop temperature difference at the rated source
-heat) the refrigerant evaporates 3.4 K below the leaving liquid at the rated
-duty (effectiveness 0.47: <code class="docutils literal notranslate"><span class="pre">3</span> <span class="pre">K</span> <span class="pre">/</span> <span class="pre">0.47</span> <span class="pre">-</span> <span class="pre">3</span> <span class="pre">K</span></code>). A 3 K margin therefore keeps
-the refrigerant within about 0.4 K of the freezing point at that duty (the
-earlier <code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">0.18</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> evaporated 2.9 K below the leaving
+source heat exchanger has a rating-point LMTD of 6.5 K per watt of heating
+nameplate (<code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">6.5</span></code>,
+<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>rated_<wbr class="in-text"/>LMTD()</span></code>); with the default flow (3 K
+loop temperature difference at the rated source heat, <code class="docutils literal notranslate"><span class="pre">C</span> <span class="pre">=</span> <span class="pre">0.25</span>
+<span class="pre">hp_capacity</span></code>) the refrigerant evaporates 3.5 K below the leaving liquid at
+that duty (effectiveness 0.46: <code class="docutils literal notranslate"><span class="pre">3</span> <span class="pre">K</span> <span class="pre">/</span> <span class="pre">0.46</span> <span class="pre">-</span> <span class="pre">3</span> <span class="pre">K</span></code>). A 3 K margin therefore
+keeps the refrigerant within about 0.5 K of the freezing point at that duty
+(the earlier <code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">0.18</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> evaporated 2.9 K below the leaving
 liquid, inside the margin).</p></li>
 <li><p>Manufacturers of water-to-water and water-to-air units ask for antifreeze
 whenever the loop may enter the unit below 40-⁠45 °F (4.4-⁠7.2 °C), and for a
@@ -5285,7 +5313,7 @@ parallel boreholes.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 28, 2026
+  Last updated Jan 01, 2027
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

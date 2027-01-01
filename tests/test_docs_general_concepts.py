@@ -55,7 +55,12 @@ SYMBOLS = {
     "rst": {"eta_v": r"η\ :sub:`v`", "eta_ov": r"η\ :sub:`ov`", "f_loss": r"f\ :sub:`loss`"},
 }
 #: The words the pages use for each argument of the map functions of compressor_efficiency.
-MAP_INPUTS = dict(pressure_ratio="pressure ratio", rps="shaft speed", T_evap_C="evaporating temperature")
+MAP_INPUTS = dict(
+    pressure_ratio="pressure ratio",
+    rps="shaft speed",
+    work="isentropic compression work per m³ of suction gas",
+    P_discharge="discharge pressure",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -105,14 +110,14 @@ def test_the_compressor_is_described_by_its_three_maps() -> None:
     assert ce.QUANTITIES == ("eta_v", "eta_ov", "f_loss")
     assert "electrical input at the **inverter input**" in module
     names = _map_names()
-    assert _map_inputs("eta_v") == _map_inputs("eta_ov")  # the pages give the two one list of inputs
+    assert _map_inputs("eta_v") == _map_inputs("f_loss")  # the pages give the two one list of inputs
     for text, style in ((_readme(), "md"), (_page("concepts/why-physics-based.rst"), "rst")):
         s = SYMBOLS[style]
         expected = (
             f"Three measured maps — {names['eta_v']} {s['eta_v']}, {names['eta_ov']} {s['eta_ov']} "
             f"(at the inverter input) and {names['f_loss']} {s['f_loss']} — fitted to {points} measured points "
-            f"of one {volume} cm³ R290 scroll compressor. {s['eta_v']} and {s['eta_ov']} are evaluated at "
-            f"{_map_inputs('eta_v')}, {s['f_loss']} at {_map_inputs('f_loss')}. No isentropic or "
+            f"of one {volume} cm³ R290 scroll compressor. {s['eta_v']} and {s['f_loss']} are evaluated at "
+            f"{_map_inputs('eta_v')}, {s['eta_ov']} at {_map_inputs('eta_ov')}. No isentropic or "
             "electromechanical efficiency is defined."
         )
         assert expected in text, style

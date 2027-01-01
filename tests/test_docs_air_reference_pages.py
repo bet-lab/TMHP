@@ -97,8 +97,11 @@ def test_a_model_takes_no_compressor_efficiency_of_its_own(model) -> None:
 INPUT_NAMES = dict(
     pressure_ratio=("the pressure ratio", "the pressure ratio"),
     rps=("the shaft speed in rev/s", "the shaft speed"),
-    T_evap_C=("the evaporating temperature", "the evaporating temperature"),
+    work=("the isentropic compression work of 1 {m3} of suction gas",) * 2,
+    P_discharge=("the discharge pressure",) * 2,
 )
+#: The argument each symbol of the maps' terms is computed from (``p_c/n``: the discharge pressure and the speed).
+SYMBOL_INPUTS = {"PR": "pressure_ratio", "n": "rps", "w": "work", "p_c": "P_discharge"}
 #: The archive of the default maps: the measured points and the compressor they were measured on.
 ARCHIVE = Path(__file__).resolve().parents[1] / "validation" / "coefficients" / COEFFICIENT_VERSION
 
@@ -111,17 +114,18 @@ def _inputs(function, again: bool = False) -> str:
     return _listed([INPUT_NAMES[name][again] for name in inspect.signature(function).parameters])
 
 
-def _map_sentence() -> str:
+def _map_sentence(cubic_metre: str) -> str:
     """The sentence the pages give the maps' inputs in, written from the map functions themselves."""
     for quantity, function in (("eta_v", map_eta_v), ("eta_ov", map_eta_ov), ("f_loss", map_f_loss)):
-        # The evaporating temperature is an argument exactly where it is a term of the fit.
-        assert ("T_e" in MAP_TERMS[quantity]) == ("T_evap_C" in inspect.signature(function).parameters), quantity
-    assert _inputs(map_eta_v) == _inputs(map_eta_ov)
+        # A map takes exactly the inputs that its fitted terms are made of.
+        symbols = set(re.findall(r"[A-Za-z]\w*", " ".join(MAP_TERMS[quantity])))
+        assert {SYMBOL_INPUTS[symbol] for symbol in symbols} == set(inspect.signature(function).parameters), quantity
+    assert _inputs(map_eta_v) == _inputs(map_f_loss)
     return (
-        "the volumetric efficiency ``eta_v`` and the overall efficiency ``eta_ov`` (electrical input at the "
-        f"inverter), each a function of {_inputs(map_eta_v)}, and the heat-loss share ``f_loss``, a function of "
-        f"{_inputs(map_f_loss, again=True)} only."
-    )
+        "the volumetric efficiency ``eta_v`` and the heat-loss share ``f_loss``, each a function of "
+        f"{_inputs(map_eta_v)}, and the overall efficiency ``eta_ov`` (electrical input at the inverter), a function "
+        f"of {_inputs(map_eta_ov, again=True)}, so that it depends on the refrigerant too."
+    ).replace("{m3}", cubic_metre)
 
 
 #: Where the maps are described: the count of maps, the points and the compressor they were fitted to.
@@ -135,6 +139,8 @@ MAPS = {
         "points of one {} cm3 {w} scroll:"
     ),
 }
+#: How each of the two writes the cubic metre.
+CUBIC_METRE = {"shared/compressor.rst": "m³", "AirSourceHeatPumpBoiler docstring": "m3"}
 #: Where the scaling is named: no efficiency of a model's own, the argument, its class, and the function that
 #: fits a scale to a catalogue.
 SCALING = {
@@ -158,7 +164,8 @@ def _text(where: str, reference_page: str) -> str:
 @pytest.mark.parametrize("where", list(MAPS))
 def test_each_map_is_a_function_of_what_the_page_says(reference_page: str, where: str) -> None:
     # The sentence whole: the maps and the compressor, then each map's inputs as the map functions take them.
-    count, points, displacement, ref = _read(_text(where, reference_page), MAPS[where] + " " + _map_sentence())
+    sentence = MAPS[where] + " " + _map_sentence(CUBIC_METRE[where])
+    count, points, displacement, ref = _read(_text(where, reference_page), sentence)
     # The maps the module defines are the quantities it fits, and the page counts them.
     defined = [
         name

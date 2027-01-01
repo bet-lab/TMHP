@@ -646,7 +646,7 @@ def test_a_committed_calibration_is_what_the_fit_gives() -> None:
     cal = calibrate_compressor(model, table, adapter=adapter)
     assert cal.passes == committed.passes and cal.k_ov == committed.k_ov, HINT
     assert cal.cycle_evaluations == committed.cycle_evaluations, HINT
-    assert [(e["row"], e["reason"]) for e in cal.excluded] == [(e["row"], e["reason"]) for e in committed.excluded]
+    assert cal.excluded == committed.excluded, HINT
     for column in ("cop_cal", "error_held_out"):
         np.testing.assert_allclose(cal.points[column], committed.points[column], rtol=1e-4, atol=1e-6, err_msg=HINT)
     assert {lost["k_ov"] for lost in committed.excluded} == {1.0, committed.passes[1]}

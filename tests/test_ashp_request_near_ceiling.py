@@ -70,3 +70,36 @@ def test_request_a_little_under_the_ceiling_is_met(mode, capacity, outdoor, room
     for under, _, row in rows:
         if under >= 1e-4:
             assert row["capacity_clamped"] is None, under
+
+
+#: The largest indoor airflow of the default 4 kW unit, held.
+ONE_AIRFLOW = {f"dV_iu_fan_a_{end}": AirSourceHeatPump().dV_iu_fan_a_max for end in ("min", "max")}
+
+#: (mode, unit, outdoor [degC], room [degC], room humidity).
+SENSIBLE_CONDITIONS = [
+    ("cooling", {"hp_capacity": 2000.0}, 20.0, 20.0, None),
+    ("cooling", {}, 35.0, 27.0, None),
+    ("cooling", {}, 35.0, 27.0, 0.1),  # too dry to condense
+    ("cooling", {}, 35.0, 27.0, 0.5),
+    ("cooling", ONE_AIRFLOW, 8.0, 35.0, None),  # ordinary rows of neighbouring duties are the same
+    ("heating", {}, 2.0, 20.0, None),
+    ("heating", {}, -7.0, 20.0, None),
+]
+
+
+@pytest.mark.parametrize(("mode", "unit", "outdoor", "room", "humidity"), SENSIBLE_CONDITIONS)
+def test_room_heat_a_little_under_the_most_is_met(mode, unit, outdoor, room, humidity):
+    """On the room's net sensible heat too: coil duties just under the ceiling can all give the ceiling's row."""
+    unit = AirSourceHeatPump(**unit)
+    most = unit.max_capacity(outdoor, room, mode=mode, RH_room=humidity)["Q_room_sensible_at_Q_max [W]"]
+    sign = -1.0 if mode == "heating" else 1.0
+    for under in UNDER:
+        request = most * (1.0 - under)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            row = unit.analyze_steady(
+                sign * request, outdoor, room, RH_room=humidity, request_basis="sensible", postprocess=False
+            )
+        assert row["hp_is_on"] and row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0, under
+        # The search matches a request to 1e-4 at the loosest.
+        assert -1e-4 * request <= row["Q_room_sensible [W]"] - request <= 1e-3 * most, under

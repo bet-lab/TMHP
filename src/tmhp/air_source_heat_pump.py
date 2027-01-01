@@ -4077,7 +4077,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         short of it flat out, although the ceiling search has verified an
         operating point there. Measured on default units, the requests
         missed that way reach under the ceiling by up to 3.3e-5 of it in
-        heating (30 conditions, -15 to 12 degC outdoor at 60 to 100 %),
+        heating (4 kW at 30 conditions, -15 to 12 degC outdoor at 60 to
+        100 %; 7e-5 at 15 kW, -9 degC),
         5.1e-5 in cooling without a room humidity (36 conditions, 20 to
         46 degC outdoor) and 6.4e-5 with one (180 conditions, 20 to 46 degC
         outdoor, room 20 to 32 degC at 30 to 80 %). Such a request runs at
@@ -4468,7 +4469,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ceiling's state also answers a request the search does not
             deliver that is under the ceiling by no more than the 0.1 % the
             ceiling is searched to, which is up to that 0.1 % more than was
-            asked (measured on default units: 0.006 %). A request the
+            asked (measured on default units: 0.007 %). A request the
             search delivers is an ordinary row at any distance from the
             ceiling.
 
@@ -4857,7 +4858,13 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         over the request), where
         :attr:`_ROOM_SENSIBLE_MAX_SOLVES` are used up, or where the search
         ends on one of the two trials above, no duty tried has the
-        requested net sensible heat. The answer is then the trial that comes
+        requested net sensible heat. A trial a little over the request is
+        then the answer, nothing unmet: by no more than
+        :attr:`_ROOM_SENSIBLE_LOOSE_RTOL`, or, at the ceiling, than the
+        ceiling is searched to (:attr:`_CEILING_REL_TOL`). Coil duties just
+        under the ceiling all give the ceiling's row
+        (:meth:`_capacity_limited_operating_point`), and the search ends on
+        two of them. Otherwise the answer is the trial that comes
         closest to the request from below, so that what is missing shows as
         ``Q_unmet [W]``; where every trial delivers more than the request,
         the one that delivers least. This is where the total-basis rows of
@@ -5032,10 +5039,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         else:
             # No trial has the requested net sensible heat (or the last is
             # the unit off or at its ceiling, which an earlier trial may beat
-            # where the net sensible heat falls with the duty): the closest
+            # where the net sensible heat falls with the duty): the least over
+            # the request within the tolerance of its row, then the closest
             # from below, else the least of those above.
+            def just_over(trial: tuple[float, float, dict]) -> bool:
+                at_ceiling = trial[2].get("capacity_clamped") == CAPACITY_CLAMPED_MAX
+                margin = self._CEILING_REL_TOL if at_ceiling else self._ROOM_SENSIBLE_LOOSE_RTOL
+                return trial[1] * (1.0 - margin) <= request <= trial[1]
+
+            over = [t for t in trials if just_over(t)]
             below = [t for t in trials if t[1] < request]
-            _, sensible, result = max(below, key=lambda t: t[1]) if below else min(trials, key=lambda t: t[1])
+            if below and not over:
+                _, sensible, result = max(below, key=lambda t: t[1])
+            else:
+                _, sensible, result = min(over or trials, key=lambda t: t[1])
 
         result["Q_request [W]"] = float(Q_r_iu)
         unmet = request - sensible

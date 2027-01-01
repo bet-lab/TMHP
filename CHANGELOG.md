@@ -219,7 +219,9 @@ The measurements behind a change are in its issue or pull request, not here.
   to 0.012 % short at 22 of 36 states in cooling. A request that the search
   misses within 0.1 % under the largest heat now runs at the largest heat, with
   `capacity_clamped="max"` and nothing unmet, as it did in cooling with
-  `RH_room`. Other results do not change.
+  `RH_room`. The same holds with `request_basis="sensible"`, where a request
+  just under the largest room heat could be off in heating and up to 0.7 %
+  short in cooling. Other results do not change.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

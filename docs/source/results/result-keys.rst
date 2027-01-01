@@ -134,7 +134,8 @@ point you asked for, a reduced one, a time average or an off row.
 
         all models
       - Which end of the machine's range stopped it short of the request. ``"max"``: more was asked than it can
-        deliver. ``"min"``: less was asked than the compressor delivers at its minimum speed, so the unit stays off
+        deliver, or, on an ASHP, so little less than its largest duty that it runs at that duty
+        (:ref:`ashp-part-load`). ``"min"``: less was asked than the compressor delivers at its minimum speed, so the unit stays off
         (``failure_reason == "compressor_min_speed"``, ``Q_min [W]``). ``None``: the request is met, or the unit is off for
         another reason.
     * - ``capacity_binding``

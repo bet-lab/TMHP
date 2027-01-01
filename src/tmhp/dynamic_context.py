@@ -1531,7 +1531,9 @@ tank temperatures this close around the step; the run is colder than it."""
 #: Cycle solves that bring a cycle and the mean of its run together, at most.
 _RUN_MEAN_PASSES: int = 12
 #: Trials of the step that bring its run and its source together, at most.
-_RUN_TIME_PASSES: int = 12
+_RUN_TIME_PASSES: int = 20
+#: ... and how many of them may run longer, all of them, than they were solved for, or all shorter.
+_RUN_TIME_ONE_SIDED: int = 6
 #: Run time [part of the step] below which a source is not told from that of a step without a run.
 _RUN_TIME_MIN: float = 1e-4
 #: A duty limit no tank reaches: the events of a compressor with one duty that stops at ``T_limit_C``.
@@ -2172,10 +2174,11 @@ def match_run_time(
     the step with a little less. The trial of the longer run is then taken, so
     that the source is never warmer in the cycle than the run leaves it. Under
     less heat than in the step before a borehole recovers, and a longer run
-    leaves it warmer: there it is the trial of the shorter run. Where
-    no cycle runs for the longer one it is the shorter, unless the source's
-    freezing limit refuses the longer, or holds the cycle of the shorter or is
-    nearer to it (``above_freezing_K``) than its run cools the source: the
+    can leave it warmer: of two trials that both cool their source it is the
+    one that stays above the source's freezing limit (``above_freezing_K``), or
+    the one that cools it less. Where no cycle runs for the longer one it is
+    the shorter, unless the freezing limit refuses the longer, or holds the
+    cycle of the shorter or is nearer to it than its run cools the source: the
     source then carries no run of this step, and the compressor stays off.
 
     The trial returned need not be the last one solved.
@@ -2200,6 +2203,10 @@ def match_run_time(
         assert trial.cycle is not None
         return source_drop_K(trial.cycle, f, trial.runs_for, trial.as_first_resolved)
 
+    def below_limit(trial: SourceTrial, f: float) -> float:
+        """How far [K] the run takes the source below its freezing limit (0: not)."""
+        return max(0.0, colder_by(trial, f) - spare(trial))
+
     def agrees(trial: SourceTrial, f: float) -> bool:
         """Whether the run leaves the source the cycle was solved for."""
         if not trial.runs:
@@ -2223,7 +2230,9 @@ def match_run_time(
             (a, more, trial_a), (b, less, trial_b) = longer, shorter
             assert trial_a.cycle is not None
             width = abs(source_drop_K(trial_a.cycle, a, b, False))
-            if b - a <= _RUN_TIME_MIN or width <= min(tolerance(trial_a), tolerance(trial_b)):
+            too_long = not (trial_b.runs or freezing(trial_a) or freezing(trial_b))
+            too_long = too_long and below_limit(trial_a, a) > FREEZE_MATCH_TOL_K  # a run a little shorter may do
+            if b - a <= _RUN_TIME_MIN or (width <= min(tolerance(trial_a), tolerance(trial_b)) and not too_long):
                 break  # the run time jumps past its own source between the two
             # The secant between them, or half-way where the last trial did not bring the two at least half as
             # close. Where the shorter side does not run at all it is on to the run time of the longer one.
@@ -2236,6 +2245,8 @@ def match_run_time(
             # From one side so far: on to the run it gives, and from the second trial on to where the secant ends.
             slope = 0.0 if before is None or f == before[0] else (miss - before[1]) / (f - before[0])
             following = f - miss / slope if slope < 0.0 else trial.runs_for
+            if left <= _RUN_TIME_PASSES - _RUN_TIME_ONE_SIDED:
+                following = 1.0 if miss > 0.0 else _RUN_TIME_MIN  # no run is longer, or shorter: the other side
         if not left:
             break
         before = (f, miss)
@@ -2245,9 +2256,11 @@ def match_run_time(
         return trial
     (a, _, trial_a), (b, _, trial_b) = longer, shorter
     if trial_b.runs:
-        drop = colder_by(trial_b, b)
-        return trial_a if drop > 0.0 and colder_by(trial_a, a) < drop else trial_b
-    too_cold = freezing(trial_b) or freezing(trial_a) or colder_by(trial_a, a) > spare(trial_a)
+        if colder_by(trial_b, b) <= 0.0:
+            return trial_b
+        # Of a source that recovers: the trial that stays above the freezing limit, or the one that cools it less.
+        return min((trial_b, b), (trial_a, a), key=lambda of: (below_limit(*of), colder_by(*of)))[0]
+    too_cold = freezing(trial_b) or freezing(trial_a) or below_limit(trial_a, a) > FREEZE_MATCH_TOL_K
     return trial_b if too_cold else trial_a
 
 

@@ -1424,11 +1424,12 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         from scipy.optimize import brentq
 
         self._opt_evals = 0
-        evaluable = False
+        evaluable = above_ceiling = False
 
         def _objective(dT_water):
-            nonlocal evaluable
+            nonlocal evaluable, above_ceiling
             self._opt_evals += 1
+            above_ceiling, earlier = False, self._last_pr_event
             perf = self._calc_state(
                 dT_ref_water=dT_water,
                 T_tank_w=T_tank_w,
@@ -1438,6 +1439,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 source_temperature_K=source_temperature_K,
             )
             if perf is None:
+                # Of this approach only: one without a state to compress leaves the event of the solve before it.
+                own = self._last_pr_event is not earlier
+                above_ceiling = own and self._infeasible_cycle_reason() == "pr_above_max"
                 raise ValueError(f"Cycle impossible at dT_water={dT_water}")
 
             err = perf.get("source_hx_residual [W]", np.nan)
@@ -1455,7 +1459,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             bracket = approach_bracket(
                 _objective,
                 evaporator_approach_min(self, APPROACH_MIN_K),
-                lambda: self._infeasible_cycle_reason() == "pr_above_max",
+                lambda: above_ceiling,
             )
         except ValueError:
             # A cycle existed at some approach but none balances the

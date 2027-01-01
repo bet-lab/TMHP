@@ -104,8 +104,8 @@ def _minutes_at_reduced_duty(df: pd.DataFrame, model: AirSourceHeatPumpBoiler) -
 
 
 def test_the_minutes_at_reduced_duty_of_a_morning_the_discharge_limit_holds() -> None:
-    """Three hours from −9 to 0 °C with a draw of 0.3 L/min: the discharge limit holds the duty of some steps, stops
-    the unit in others and withholds the charge at the condensing limit, which it does nowhere in the tutorial's day."""
+    """Three hours from −9 to 0 °C with a draw of 0.3 L/min: the discharge limit holds the duty of some steps, ends
+    the charge in others and withholds it at the condensing limit, which it does nowhere in the tutorial's day."""
     steps = 180
     boiler = AirSourceHeatPumpBoiler(ref="R32")
     df = boiler.analyze_dynamic(
@@ -113,11 +113,11 @@ def test_the_minutes_at_reduced_duty_of_a_morning_the_discharge_limit_holds() ->
     ).reset_index(drop=True)
     minutes = _minutes_at_reduced_duty(df, boiler)
     limits = df.attrs["operating_limits"]
-    assert limits["limited_steps [-]"] == 110 and limits["off_steps [-]"] == 70
-    assert minutes == pytest.approx(22.44, abs=0.01)
+    assert limits["limited_steps [-]"] == 180 and limits["off_steps [-]"] == 0
+    assert minutes == pytest.approx(22.53, abs=0.01)
     held = (df["capacity_clamped"] == "max") & (df["reduced_duty_fraction [-]"] == 0.0)
     assert set(df["capacity_binding"][held]) == {"condensing_temperature", "discharge_temperature"}
-    assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}
+    assert set(df["hp_stop_reason"].dropna()) == {"condensing_limit", "discharge_limit"}
 
 
 def test_the_page_tells_the_day_the_code_runs(tutorial: dict) -> None:

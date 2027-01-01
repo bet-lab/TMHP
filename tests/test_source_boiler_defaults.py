@@ -354,6 +354,18 @@ def test_approach_bracket_decides_without_scanning():
     assert 5.5 <= lo < 10.0 <= hi or lo <= 10.0 < hi
 
 
+def test_a_point_is_solved_alike_after_one_the_ratio_ceiling_refused():
+    """The smallest approach gives no cycle at 84 degC of source water, and not for its pressure ratio.
+
+    Read as refused by the ceiling, as the point before was, it kept every larger approach from being tried.
+    """
+    ceiling = dict(T_cond_max=None, PR_cycle_min=1.05, PR_cycle_max=4.0)
+    m = _quiet(WaterSourceHeatPumpBoiler, ref="R32", UA_water=470.0, rps_min=3.0, **ceiling)
+    first, refused, again = (_quiet(m.analyze_steady, *point) for point in ((67, 84, 8e3), (60, 5, 8e3), (67, 84, 8e3)))
+    assert refused["failure_reason"] == "pr_above_max"
+    assert repr(again) == repr(first) and again["Q_ref_tank [W]"] == pytest.approx(8e3)
+
+
 @pytest.mark.parametrize(("balance", "ceiling", "evaluated"), [(10.0, 5.0, 1), (10.0, 9.0, 300), (7.0, 9.0, 4)])
 def test_an_approach_beyond_one_the_ratio_ceiling_refuses_is_not_evaluated(balance, ceiling, evaluated):
     """Each refused cycle cost 1025 evaluations, of an hour that asks for hundreds of them. The bracket is the same."""

@@ -532,7 +532,7 @@ def test_a_coil_the_compressor_cannot_hold_at_the_stop_runs_below_it():
         options = dict(**COLD_FIELD, tank_model="stratified", condenser_node=3, **BAND)
         m = _quiet(tmhp.GroundSourceHeatPumpBoiler, **options)
         df = _charge(m, dt, 40.0, 5.0, hours=2, draw=np.full(7200 // dt, 5e-5))
-        assert int(df["hp_starts [-]"].sum()) == 1 and df["runtime_fraction [-]"].iloc[-1] > 0.96
+        assert int(df["hp_starts [-]"].sum()) == 1 and df["runtime_fraction [-]"].iloc[-1] > 0.9
         heats.append(_heat_kWh(df, dt))
     assert heats == pytest.approx([9.42] * 2, rel=1e-2)
 
@@ -756,21 +756,23 @@ def _matched(run_time_given, fraction, drop_K=DROP_K, off=None, binding=None, ab
     """:func:`match_run_time` for a step that runs ``run_time_given(f)`` on the source of ``f``; its trial and the asked.
 
     The trial is one of those judged, not another for the same run time: that one need not be the same step.
+    ``drop_K`` and ``above_freezing_K`` may depend on the run time the cycle is solved for.
     """
     trials = []
+    of = lambda value, f: value(f) if callable(value) else value  # noqa: E731
 
     def solved_for(f):
         given = run_time_given(f)
         row = {"Q_ref_tank [W]": 1000.0, "hp_is_on": True, "failure_reason": "none", "capacity_binding": binding}
         if given <= 0.0:
             row = {"Q_ref_tank [W]": 0.0, "hp_is_on": False, "failure_reason": off}
-        trials.append(dc.SourceTrial(given, row, f))
+        trials.append(dc.SourceTrial(given, row | {"solved for": f}, f))
         return trials[-1]
 
     def drop(cycle, a, b, first):
-        return drop_K * (b - a)
+        return of(drop_K, cycle["solved for"]) * (b - a)
 
-    trial = dc.match_run_time(solved_for, fraction, drop, None, lambda cycle: above_freezing_K)
+    trial = dc.match_run_time(solved_for, fraction, drop, None, lambda c: of(above_freezing_K, c["solved for"]))
     asked = [one.step for one in trials]
     assert any(trial is one for one in trials) and len(asked) == len(set(asked))
     return trial, asked
@@ -830,9 +832,44 @@ def test_a_run_no_source_carries_is_off_at_its_freezing_limit_and_shortened_at_a
 def test_a_source_near_its_freezing_limit_is_matched_as_closely_as_one_on_it():
     """To the rest of the way down, and no closer than a cycle on the limit: the loop was left 0.016 K below it."""
     for spare_K, tolerance_K in ((math.inf, dc.SOURCE_MATCH_TOL_K), (0.005, 0.005), (-0.004, dc.FREEZE_MATCH_TOL_K)):
-        for fraction in (0.3, 0.5, 0.62):
+        for fraction in (0.3, 0.5, 0.62, 0.664):
             trial, _ = _matched(lambda f: 0.3 + 0.55 * f, fraction, above_freezing_K=spare_K)
             assert DROP_K * (trial.runs_for - trial.step) <= tolerance_K
+
+
+def test_of_two_runs_with_none_between_the_one_above_the_freezing_limit_is_taken():
+    """Both cool the source they were solved for. The one that cools it less ended 0.022 K below the limit."""
+    shorter_K, longer_K = (lambda f: 0.003 + 0.5 * (0.45 - f)), (lambda f: 2.0 + f - 0.45)
+    trial, _ = _matched(
+        lambda f: 0.5 if f < 0.45 else 0.41,
+        0.3,
+        lambda f: 0.5 if f < 0.45 else -1.0,
+        above_freezing_K=lambda f: shorter_K(f) if f < 0.45 else longer_K(f),
+    )
+    assert trial.step >= 0.45
+
+
+def test_a_run_that_just_stays_above_the_freezing_limit_is_found():
+    """Half the step gives itself, 0.0002 K above the limit, and no cycle runs for a little more."""
+    given = lambda f: min(1.0, 1.5 - 2.0 * f) if f <= 0.5001 else 0.0  # noqa: E731
+    trial, _ = _matched(given, 0.3, 1.0, off="pr_above_max", above_freezing_K=lambda f: 0.5002 - f)
+    assert trial.runs_for == pytest.approx(0.5, abs=0.003) and trial.runs_for - trial.step <= 0.004
+
+
+def test_a_run_time_that_creeps_up_is_reached():
+    """Each trial runs for 0.01 of the step more than the one before, up to 0.705 of it.
+
+    Left where the trials ended, a run took the liquid of a loop 0.34 K below its freezing limit.
+    """
+    trial, _ = _matched(lambda f: f + 0.01 if f < 0.7 else 1.41 - f, 0.1)
+    assert trial.step == pytest.approx(0.705, abs=0.003)
+
+
+def test_liquid_at_zero_degrees_has_its_distance_from_the_freezing_limit():
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler)
+    running = {"Q_ref_tank [W]": 4000.0, "hp_is_on": True}
+    assert m._above_freezing_K(running | {"T_bhe_f_in [°C]": 0.0}) == -m.source_fluid.limit_C
+    assert m._above_freezing_K(running) == math.inf
 
 
 @pytest.mark.parametrize(

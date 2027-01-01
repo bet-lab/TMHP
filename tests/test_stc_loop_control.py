@@ -161,41 +161,33 @@ def test_a_collector_below_the_freeze_limit_is_drained_and_says_so(winter_mornin
     assert m._stc.T_stc_freeze == 4.0
 
 
-@pytest.mark.parametrize(("a1", "a2"), [(0.0, 0.015), (0.0, 0.0), (3.6, 0.0), (3.6, 0.015)])
+@pytest.mark.parametrize(("a1", "a2"), [(0.0, 0.015), (3.6, 0.0), (3.6, 0.015)])
 def test_a_collector_without_sun_idles_at_the_outdoor_temperature(a1, a2):
-    """Whatever its loss coefficients: 0/0 for a1 = 0, and inf for a collector without losses, came out instead."""
+    """Whatever its loss coefficients: 0/0 came out instead for a1 = 0."""
     stc = SolarThermalCollector(a1_stc=a1, a2_stc=a2, start_time="2026-01-15")
     night = stc.plane_irradiance(0.0, 0.0, 0.0)
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         assert stc.stagnation_temperature_K(night, 263.15) == 263.15
-    if a1 or a2:  # the limit of weak sun
-        weak = [stc.stagnation_temperature_K({**night, "sky": sky}, 263.15) for sky in (1e-6, 1e-9, 1e-12)]
-        assert weak == sorted(weak, reverse=True) and weak[-1] == pytest.approx(263.15, abs=1e-4)
+    # The limit of weak sun.
+    weak = [stc.stagnation_temperature_K({**night, "sky": sky}, 263.15) for sky in (1e-6, 1e-9, 1e-12)]
+    assert weak == sorted(weak, reverse=True) and weak[-1] == pytest.approx(263.15, abs=1e-4)
 
 
 @pytest.mark.parametrize("name", ["ASHPB_STC_preheat", "ASHPB_STC_tank"])
-@pytest.mark.parametrize("a2", [0.015, 0.0])
-def test_a_collector_without_linear_loss_is_drained_on_a_cold_night(name, a2):
-    stc = SolarThermalCollector(A_stc=4.0, a1_stc=0.0, a2_stc=a2, start_time="2026-01-15")
+def test_a_collector_without_linear_loss_is_drained_on_a_cold_night(name):
+    stc = SolarThermalCollector(A_stc=4.0, a1_stc=0.0, a2_stc=0.015, start_time="2026-01-15")
     df = _run(_model(name, stc), 6, 40.0, T0=-10.0)
     assert df["stc_freeze_protected [-]"].all() and not df["stc_active [-]"].any()
     np.testing.assert_allclose(df["T_stc_stag [°C]"], -10.0, atol=1e-9)
 
 
-def test_the_lockout_of_a_collector_without_losses_ends_at_night():
-    """Held off by its daily window in the evening sun, the loop runs again the next morning."""
-    stc = SolarThermalCollector(
-        A_stc=4.0, a1_stc=0.0, a2_stc=0.0, start_time="2026-06-21 17:00", preheat_start_hour=14.0, preheat_end_hour=15.0
-    )
-    n = 96  # 17:00 to 09:00; the boiler counts its window from the first step, so it opens at 07:00
-    hod = (17.0 + np.arange(n) * DT / 3600.0) % 24.0
-    sun = (hod >= 7.5) & (hod < 19.0)
-    df = _run(_model("GSHPB_STC_ground", stc, hours=16.0), n, 50.0, T0=20.0, I_DN=600.0 * sun, I_dH=80.0 * sun)
-    locked, on = (df[f"{key} [-]"].to_numpy(dtype=bool) for key in ("stc_stagnation_lockout", "stc_active"))
-    assert locked[sun & (hod > 17.0)].all() and not locked[~sun].any()
-    morning = (hod >= 7.5) & (hod < 8.0)  # sun and window
-    assert on[morning].any() and not on[~morning].any()
+def test_a_collector_without_heat_loss_is_refused():
+    """It has no stagnation temperature: infinite in any sun, it locked the loop until the next night."""
+    with pytest.raises(ValueError, match="a1_stc and a2_stc are both 0"):
+        SolarThermalCollector(a1_stc=0.0, a2_stc=0.0)
+    with pytest.raises(ValueError, match="a1_stc and a2_stc are both 0"):
+        dataclasses.replace(SolarThermalCollector(a1_stc=3.6, a2_stc=0.0), a1_stc=0.0)
 
 
 def test_freeze_protection_blocks_a_loop_that_would_otherwise_run():

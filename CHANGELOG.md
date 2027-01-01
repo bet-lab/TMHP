@@ -43,6 +43,12 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- `SolarThermalCollector` raises `ValueError` when `a1_stc` and `a2_stc` are
+  both 0 ([#364](https://github.com/bet-lab/TMHP/issues/364)). A collector
+  without heat loss has an infinite stagnation temperature as soon as it
+  absorbs anything, and a pumped loop that the stagnation lock-out had once held
+  off never ran again in that run. Give the coefficients of the collector's
+  datasheet, or a small `a1_stc` for a nearly ideal collector.
 - The default results of dynamic runs that reach the condensing limit change:
   ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
   nameplate cut-out at a reduced duty
@@ -211,12 +217,8 @@ The measurements behind a change are in its issue or pull request, not here.
 
 - A solar collector with `a1_stc=0` idles at the outdoor temperature while it
   absorbs nothing ([#364](https://github.com/bet-lab/TMHP/issues/364)). Its
-  stagnation temperature came out as NaN with `a2_stc` above 0, and as infinity
-  without losses (`a2_stc=0` too). On a cold night `T_stc_stag [°C]` was empty
-  and `stc_freeze_protected [-]` stayed `False`; with `a2_stc` above 0 nothing
-  else changes. Without losses, a pumped loop that the stagnation lock-out had
-  once held off never ran again in that run; the lock-out now ends at night like
-  that of any other collector.
+  stagnation temperature came out as NaN, so on a cold night `T_stc_stag [°C]`
+  was empty and `stc_freeze_protected [-]` stayed `False`; nothing else changes.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

@@ -297,7 +297,9 @@ class SolarThermalCollector(_SunFacingSurface):
     a1_stc : float
         First-order heat-loss coefficient [W/(m²·K)].
     a2_stc : float
-        Second-order heat-loss coefficient [W/(m²·K²)].
+        Second-order heat-loss coefficient [W/(m²·K²)]. ``a1_stc`` and
+        ``a2_stc`` cannot both be 0 (``ValueError``): the stagnation
+        temperature of a collector without loss is infinite.
     b0_stc : float
         ASHRAE incidence-angle-modifier coefficient [-].
     K_d_stc : float | None
@@ -394,6 +396,12 @@ class SolarThermalCollector(_SunFacingSurface):
         self._check_site()
         self._check_protection()
         self._apply_legacy_parameters()
+        if self.a1_stc == 0.0 and self.a2_stc == 0.0:
+            raise ValueError(
+                "a1_stc and a2_stc are both 0: a collector without heat loss has no stagnation temperature, which the "
+                "controller and the stagnation lock-out need. Give the loss coefficients of the collector's datasheet, "
+                "or a small a1_stc for a nearly ideal collector."
+            )
 
     def _check_protection(self) -> None:
         """Freeze limit in the environment range, lock-out above the boiling protection."""
@@ -489,18 +497,15 @@ class SolarThermalCollector(_SunFacingSurface):
         """Absorber temperature with no flow [K]: all absorbed heat is lost.
 
         The outdoor temperature while nothing is absorbed, whatever the loss
-        coefficients; infinite as soon as a collector without losses
-        (``a1_stc = a2_stc = 0``) absorbs anything.
+        coefficients.
         """
         S = self.absorbed_irradiance(plane)
         if S == 0.0:
             y = 0.0
         elif self.a2_stc > 0:
             y = 2.0 * S / (self.a1_stc + np.sqrt(self.a1_stc**2 + 4.0 * self.a2_stc * S))
-        elif self.a1_stc > 0:
-            y = S / self.a1_stc
         else:
-            y = np.inf
+            y = S / self.a1_stc
         return float(T0_K + y)
 
     def _resolve_plane(self, I_DN: float, I_dH: float, time_s: float | None, plane: dict | None) -> dict:

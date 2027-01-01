@@ -222,12 +222,15 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     assert shown["**Heat to the water**"][1] == f"**{heat_0} + {heat_1}** ``k_ov``"
     assert shown["**Electricity**"][1] == f"**{power_0} + {power_1}** ``k_ov``"
 
-    # "They move a little with k_ov: here the evaporating temperature rises from 0.9 to 1.3 °C between 0.7 and 1.3."
-    coldest, warmest, low, high = sentence(
-        page, "the evaporating temperature rises from {} to {} °C between {} and {}."
+    # What the equation takes as fixed, in the full cycles at two values of k_ov.
+    coldest, warmest, low, high, fastest, slowest = sentence(
+        page,
+        "the evaporating temperature rises from {} to {} °C between {} and {}, and the speed falls from {} to {} rev/s.",
     )
-    for temperature, k_ov in ((coldest, low), (warmest, high)):
-        quotes(temperature, _calibration_example(7, float(k_ov))["T_ref_evap_sat [°C]"], f"evaporating at {k_ov}")
+    for temperature, speed, k_ov in ((coldest, fastest, low), (warmest, slowest, high)):
+        cycle = _calibration_example(7, float(k_ov))
+        quotes(temperature, cycle["T_ref_evap_sat [°C]"], f"evaporating at {k_ov}")
+        quotes(speed, cycle["cmp_rpm [rpm]"] / 60.0, f"speed at {k_ov}")
 
     # The efficiency of this cycle, in the words of "What the factor changes".
     efficiency, inverse, ratio, additional = sentence(

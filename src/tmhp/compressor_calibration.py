@@ -41,8 +41,9 @@ COP as a function of ``k_ov``
 
         COP = COP(k0) (1 + heat_share z) / (1 + power_share z),    z = k_ov / k0 - 1
 
-    This takes the temperatures of the cycle as fixed. They move a little with
-    ``k_ov``, so the fit solves the full cycle again at the ``k_ov`` it finds.
+    This takes the temperatures of the cycle and the compressor speed as fixed.
+    They move a little with ``k_ov``, so the fit solves the full cycle again at
+    the ``k_ov`` it finds.
 
 The fit
     1. Solve every row with the full cycle at ``k_ov`` = 1, the default maps.

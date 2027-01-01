@@ -104,9 +104,10 @@ sums are straight lines in ``k_ov``, and the COP is one divided by the other:
 
 All four numbers come from the cycle at ``k_ov`` = 1. The equation takes the
 temperatures of the cycle as fixed, and with them the heat that 1 kg takes from the
-outdoor air. They move a little with ``k_ov``: here the evaporating temperature
-rises from 0.9 to 1.3 °C between 0.7 and 1.3. So the curve is close to the full
-cycle, but not equal to it.
+outdoor air. It also takes the compressor speed as fixed, at which the maps are
+read. Both move a little with ``k_ov``: here the evaporating temperature rises from
+0.9 to 1.3 °C between 0.7 and 1.3, and the speed falls from 34.0 to 32.1 rev/s. So
+the curve is close to the full cycle, but not equal to it.
 
 .. chart:: xy-chart
    :data: cop-by-k-ov

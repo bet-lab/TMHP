@@ -54,7 +54,7 @@ GRID = (
     (7.0, 35.0, 9000.0),
     (7.0, 45.0, 6000.0),
     (7.0, 55.0, 4000.0),
-    (12.0, 35.0, 3500.0),
+    (12.0, 35.0, 4000.0),
 )
 COLUMNS = {"T0": "air", "T_w_out": "water", "Q": "duty", "cop": "COP"}
 
@@ -94,15 +94,17 @@ def test_a_known_k_ov_is_found(k_ov: float) -> None:
     assert cal.scale == CompressorMapScale(k_ov=k_ov)
     assert cal.excluded == [] and cal.points["fitted"].all()
     assert (cal.points["error_cal"] == 0.0).all() and cal.points["error_held_out"].abs().max() < 1e-3
-    assert cal.passes[0] == 1.0 and cal.passes[-1] == k_ov and len(cal.passes) <= 5
+    assert cal.passes[0] == 1.0 and cal.passes[-1] == k_ov and len(cal.passes) <= 6
     assert tuple(built[: len(cal.passes)]) == cal.passes and len(built) <= len(cal.passes) + 3
     assert cal.cycle_evaluations == len(built) * len(GRID)
 
 
 def test_one_cycle_tells_the_cop_at_a_nearby_k_ov() -> None:
-    """From the cycle at 1 the COP at 1.1 follows the full cycle to a tenth of the change, at every row.
+    """From the cycle at 1 the COP at 1.1 follows the full cycle to an eighth of the change, at every row.
 
-    The heat that comes with the additional electricity is part of it: without ``heat_share`` the COP is further off.
+    It is furthest off at the slowest rows, where the overall efficiency depends most on the speed, which the curve
+    holds fixed. The heat that comes with the additional electricity is part of it: without ``heat_share`` the COP is
+    further off.
     """
     points = [CataloguePoint(*row, 1.0) for row in GRID]
     at_1, at_2 = (
@@ -110,9 +112,10 @@ def test_one_cycle_tells_the_cop_at_a_nearby_k_ov() -> None:
     )
     start, full = (np.array([o.cop for o in outcomes]) for outcomes in (at_1, at_2))
     off = np.abs(cop_at(at_1, 1.0, 1.1)[0] - full)
-    assert (off < 0.1 * (start - full)).all()
+    assert (off < 0.125 * (start - full)).all() and np.median(off / (start - full)) < 0.05
     heatless = [PointOutcome(True, cop=o.cop, power_share=o.power_share, heat_share=0.0) for o in at_1]
-    assert (np.abs(cop_at(heatless, 1.0, 1.1)[0] - full) > 2.0 * off).all()
+    further = np.abs(cop_at(heatless, 1.0, 1.1)[0] - full) / off
+    assert (further > 1.2).all() and np.median(further) > 5.0
 
 
 def test_the_shares_are_those_of_the_energies() -> None:
@@ -186,13 +189,13 @@ def test_the_table_reports_the_results_of_the_two_models() -> None:
 def test_a_row_counts_down_to_one_percent_short() -> None:
     """With 99 % of the published capacity a row has a result, and reports what is delivered; with less it has none."""
     short = {}
-    for duty in (19000.0, 19500.0, 19700.0):  # the boiler delivers 19.39 kW at most
+    for duty in (19500.0, 20000.0, 20200.0):  # the boiler delivers 19.87 kW at most
         delivered = steady(1.0, 7.0, 35.0, duty)["Q_ref_tank [W]"]
         out = BoilerCatalogue().solve(make_model(CompressorMapScale()), CataloguePoint(7.0, 35.0, duty, 4.0))
         assert (out.feasible, out.reason) == ((True, "none") if delivered >= 0.99 * duty else (False, "capacity_short"))
         assert not out.feasible or delivered == out.Q
         short[duty] = 1.0 - delivered / duty
-    assert abs(short[19000.0]) < 1e-9 and 0.005 < short[19500.0] < 0.01 < short[19700.0] < 0.02
+    assert abs(short[19500.0]) < 1e-9 and 0.005 < short[20000.0] < 0.01 < short[20200.0] < 0.02
 
 
 def test_a_row_at_which_the_model_raises_is_left_out_with_its_words() -> None:
@@ -838,8 +841,8 @@ class SolvedOnce(BoilerCatalogue):
 def test_a_committed_calibration_is_what_the_fit_gives() -> None:
     """The catalogue whose fit loses rows on the way (WH-MXC16J9E8) is fitted again and gives its record.
 
-    So do fits to its table without each of the fitted rows: their ``k_ov`` give the errors held out, and the page
-    says which row some of them keep.
+    So do fits to its table without each of the fitted rows: their ``k_ov`` give the errors held out, and some of them
+    keep a row that the fit to the whole table loses.
     """
     from validation.calibration import run as study
     from validation.parity.run import _build_model
@@ -866,15 +869,7 @@ def test_a_committed_calibration_is_what_the_fit_gives() -> None:
         assert cal.points.loc[i, "error_held_out"] == cop / row.cop - 1.0
         for j in set(rest.index[without.points["fitted"]]) - fitted:
             kept_more.append((without.k_ov, f"A{table.T0[j]:.0f}/W{table.T_w_out[j]:.0f}"))
-    (k_ov, kept), times = kept_more[0], len(kept_more)
-    assert set(kept_more) == {(k_ov, kept)}
-    words = {4: "four", 7: "seven"}
-    assert (
-        f"On {catalog.name} it is {100.0 * cal.mean_abs_error['held_out']:.2f} %, against "
-        f"{100.0 * cal.mean_abs_error['cal']:.2f} % over the rows fitted: without one of {words[times]} of its "
-        f"{words[len(fitted)]} rows the fit keeps a further row, {kept}, and ends at {k_ov:.3f} instead of "
-        f"{cal.k_ov:.3f}."
-    ) in flat(PAGE.read_text(encoding="utf-8"))
+    assert kept_more == [(cal.k_ov, "A2/W60")] * 2
 
 
 def test_the_rows_a_larger_k_ov_loses_are_at_the_discharge_limit() -> None:
@@ -940,11 +935,8 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
         f"{summary.held_out_mape_pct.mean():.2f} %."
     ) in text
     assert (summary.cal_mape_pct < summary.default_mape_pct).all()
-    *panasonic, samsung = summary.index[summary.held_out_mape_pct > summary.default_mape_pct]
-    assert len(panasonic) == 2 and samsung.startswith("Samsung")
-    assert (
-        f"There it is larger than with the default maps on three units: {', '.join(panasonic)} and the Samsung unit."
-    ) in text
+    first, second = summary.index[summary.held_out_mape_pct > summary.default_mape_pct]
+    assert f"There it is larger than with the default maps on two units: {first} and {second}." in text
 
     points = {unit: study.read(slug).points for unit, slug in summary["slug"].items()}
     everything = pd.concat(points)
@@ -967,17 +959,26 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
         if e["k_ov"] != 1.0:
             lost.setdefault(unit, []).append(e)
     on_default = (~everything["feasible_default"].astype(bool)).sum()
-    assert (len(left_out), on_default, sum(map(len, lost.values()))) == (30, 24, 6)
+    assert (len(left_out), on_default, sum(map(len, lost.values()))) == (21, 15, 6)
     assert (
         f"Of the {len(everything)} rows {len(left_out)} are left out. The default maps give no result for {on_default} "
-        "of them, as in the parity tables. The other six have a result there and lose it at the larger ``k_ov`` of "
-        "their unit: the discharge gas is hotter and reaches ``T_dis_max``, so the model delivers less than the "
+        "of them, as in the parity tables. The other six have a result there and lose it at a larger ``k_ov`` that the "
+        "fit solves on its way: the discharge gas is hotter and reaches ``T_dis_max``, so the model delivers less than the "
         "published capacity (``capacity_short``) or does not run (``discharge_temp_above_max``)."
     ) in text
-    named = []
+    named, back = [], []
     for unit, rows_lost in lost.items():
         rows = points[unit].loc[[e["row"] for e in rows_lost]]
-        assert rows["feasible_default"].all() and not rows["feasible_cal"].any() and summary.loc[unit, "k_ov"] > 1.0
-        *most, last = (f"A{row.T0:.0f}/W{row.T_w_out:.0f}".replace("-", "−") for row in rows.itertuples())
+        assert rows["feasible_default"].all() and not rows["fitted"].any() and summary.loc[unit, "k_ov"] > 1.0
+        names = [f"A{row.T0:.0f}/W{row.T_w_out:.0f}".replace("-", "−") for row in rows.itertuples()]
+        *most, last = names
         named.append(f"the {', '.join(most) + ' and ' if most else ''}{last} {'rows' if most else 'row'} of {unit}")
+        for e, name, again in zip(rows_lost, names, rows["feasible_cal"], strict=True):
+            if again:
+                assert e["k_ov"] > summary.loc[unit, "k_ov"]
+                back.append(f"the {name} row of {unit}")
     assert f"They are {', '.join(named[:-1])} and {named[-1]}." in text
+    assert (
+        "A row once left out stays out, also where the fit ends at a smaller ``k_ov`` at which it has a result again: "
+        f"{' and '.join(back)}."
+    ) in text

@@ -40,10 +40,10 @@ its limit. The morning draw peaks at **07:00**, and the tank supplies it.
 
 From **07:08** the boiler runs a minute at a time as the air warms, and from
 07:38 it holds the tank at 58.0 °C. At **09:01** the air is at 1.0 °C, charging
-at a reduced duty resumes, and the tank follows the rising end of the charge to
-the upper bound at 10:19. The evening start is at **18:01**. In the warmer
-outdoor air the boiler heats the tank with less electricity and holds it near
-the upper bound until 22:03.
+above 58.0 °C at a reduced duty resumes, and the tank follows the rising end of
+the charge to the upper bound at 10:19. The evening start is at **18:01**. In
+the warmer outdoor air the boiler heats the tank with less electricity and holds
+it near the upper bound until 22:03.
 
 The dashed band ends below the default 65 °C. R32 condenses at 65 °C at most,
 and the smallest duty the compressor runs at needs 1.8 K of that across the

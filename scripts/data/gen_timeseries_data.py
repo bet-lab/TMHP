@@ -84,11 +84,13 @@ def daily_totals(df: pd.DataFrame) -> dict:
 def reduced_duty_minutes(df: pd.DataFrame) -> float:
     """Minutes the compressor runs below the duty asked for, whichever limit holds it.
 
-    A step on the condensing limit starts at the full duty and gives the part run on the limit. A step another
-    limit holds runs at one duty, so its whole run counts.
+    A step that charges on at the condensing limit starts at the full duty and gives the part run on the limit.
+    Every other step a limit holds runs at one duty, so its whole run counts. That includes a step on the
+    condensing limit whose charge at a reduced duty is withheld.
     """
-    other = (df["capacity_clamped"] == "max") & (df["capacity_binding"] != "condensing_temperature")
-    fraction = df["reduced_duty_fraction [-]"].sum() + df["runtime_fraction [-]"].where(other).sum()
+    part = df["reduced_duty_fraction [-]"]
+    one_duty = (df["capacity_clamped"] == "max") & (part == 0.0)
+    fraction = part.sum() + df["runtime_fraction [-]"].where(one_duty).sum()
     return float(fraction) * DT_S / 60
 
 

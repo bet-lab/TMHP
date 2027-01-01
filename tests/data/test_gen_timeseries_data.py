@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from scripts.data.gen_timeseries_data import main, running_cop
+from scripts.data.gen_timeseries_data import main, reduced_duty_minutes, running_cop
 
 from tests._docs_figures import NUMBER, flat
 from tests._expected_warnings import DYNAMIC_BELOW_DUTY, DYNAMIC_OFF_AND_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
@@ -73,16 +73,24 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     # The default charges on at the condensing limit; in the cold morning the discharge limit holds the duty or
     # stops the unit.
     assert df.attrs["operating_limits"]["limited_steps [-]"] == 419
-    # The time at reduced duty is not the number of steps with one. A step on the condensing limit starts at the
-    # full duty and counts for its part on the limit; a step the discharge limit holds counts for its whole run.
+    # The time at reduced duty is not the number of steps with one. A step that charges on at the condensing limit
+    # starts at the full duty and counts for its part on the limit; a step at one duty counts for its whole run.
+    # Most of those are held by the discharge limit, and some by the condensing limit with the charge withheld.
     run, clamped = df["runtime_fraction [-]"], df["capacity_clamped"] == "max"
-    on_limit = clamped & (df["capacity_binding"] == "condensing_temperature")
-    part, held = df["reduced_duty_fraction [-]"], clamped & ~on_limit
-    assert (part[~on_limit] == 0.0).all() and (part[on_limit] <= run[on_limit] + 1e-12).all()
-    assert part[on_limit].sum() < run[on_limit].sum() - 1.0  # minutes at the full duty before the limit
+    condensing = df["capacity_binding"] == "condensing_temperature"
+    part = df["reduced_duty_fraction [-]"]
+    on_limit = clamped & (part > 0.0)
+    held = clamped & ~on_limit
+    assert not (part[~clamped] > 0.0).any() and condensing[on_limit].all()
+    assert (part[on_limit] <= run[on_limit] + 1e-12).all()
+    withheld = held & condensing
+    assert withheld.any() and set(df["reduced_duty_withheld"][withheld]) == {"discharge_temperature"}
+    assert part[on_limit].sum() < run[on_limit].sum() - 0.9  # the first minute is at the full duty, before the limit
     duty = df["Q_ref_tank [W]"][held] / run[held]
     assert (duty < 0.9 * tutorial["ashpb"].hp_capacity).all()
-    assert payload["limited_min"] == pytest.approx(part[on_limit].sum() + run[held].sum(), abs=0.051)
+    minutes = part[on_limit].sum() + run[held].sum()
+    assert reduced_duty_minutes(df) == pytest.approx(minutes, rel=1e-9)
+    assert payload["limited_min"] == pytest.approx(minutes, abs=0.051)
     assert set(df["capacity_binding"].dropna()) == {"condensing_temperature", "discharge_temperature"}
     assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 42
     assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}

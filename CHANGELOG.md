@@ -56,6 +56,28 @@ The measurements behind a change are in its issue or pull request, not here.
   condensing limit. `hp_stop_reason` has two new values, `"discharge_limit"`
   and `"pressure_ratio_limit"`. Runs that reach neither limit are unchanged. A
   run that reaches one solves more cycles.
+- `calibrate_compressor` fits one factor, the level `k_ov` of the overall
+  efficiency, and always applies it
+  ([#441](https://github.com/bet-lab/TMHP/issues/441),
+  [#272](https://github.com/bet-lab/TMHP/issues/272), merged 2027-01-01). It
+  had fitted factors in stages and kept a stage only under an adoption rule:
+  most of the ten validated air-to-water units stayed on the default maps. The
+  fit now solves a few values of the factor with the full cycle (two to five on
+  these units) and takes the one with the smallest mean absolute COP error, so
+  a catalogue of 15 rows takes a second or two. A calibration gives another
+  scale than before. A table with a cell that holds no number raises
+  `ValueError`, as does a `make_model` that ignores its `scale`. The arguments
+  `table`, `stages`, `rule`, `bounds` and `discharge_scale_K` and the columns
+  `T_dis` and `rps` are removed, with `AdoptionRule`, `FactorEstimate`,
+  `StageRecord` and the constants of that fit and, of the result,
+  `adopted_stage`, `factors`, `stages`, `rule`, `table`, `trace`,
+  `stage_scores` and `plot_stages`. The result has `k_ov`, `mean_abs_error`,
+  `passes`, `at_limit` and `cycle_evaluations`. The `solve` of a catalogue
+  adapter takes the model and the point only, and the adapter has no
+  `f_loss_identifiable` any more. The outcome also gives the two shares of the
+  energy that the factor scales (`power_share` and `heat_share`). A record
+  saved by 0.1.0 is refused; fit the catalogue again. Results of a model
+  without a calibrated scale do not change.
 - The default results of dynamic runs that reach the condensing limit change:
   ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
   nameplate cut-out at a reduced duty

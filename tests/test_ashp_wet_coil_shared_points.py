@@ -598,11 +598,10 @@ def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, 
 
 
 @pytest.mark.parametrize("humidity", [None, 0.0])
-def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(humidity, monkeypatch):
-    # Without a room humidity, and with dry room air, a request at the ceiling is answered by the
-    # dry model's own rule, not the wet coil's band under the ceiling (issue #205): the ceiling is
-    # taken for a request not under it, the one equal to it included (#311: a search under it could
-    # refuse that request for the limit that sets the ceiling), so no duty under it is searched for.
+def test_dry_request_at_its_ceiling_starts_no_search_under_it(humidity, monkeypatch):
+    # Without a room humidity, and with dry room air, a request equal to the ceiling is answered
+    # with the ceiling (#311: a search under it could refuse that request for the limit that sets
+    # the ceiling), so no duty under it is searched for, and both give the same row.
     unit = _build(hp_capacity=2000.0)
     ceiling = unit.max_capacity(20.0, 20.0, mode="cooling", RH_room=humidity)
     top = ceiling["Q_max [W]"]

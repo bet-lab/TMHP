@@ -2775,12 +2775,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _CEILING_LADDER: tuple[float, ...] = (0.8, 0.6, 0.45, 0.3, 0.2, 0.12, 0.06)
     #: Relative width at which the bisection for a refused request stops.
     _REDUCTION_REL_TOL = 1e-3
-    #: Relative width the ceiling a wet cooling request is answered from is
-    #: searched to: the ``rel_tol`` of :meth:`max_capacity` (its default). The
-    #: search does not tell duties that close apart, so a request the unit
-    #: does not deliver that is under the ceiling by no more than this is the
-    #: ceiling's (:meth:`_capacity_limited_operating_point`). A search step,
-    #: not a physical constant.
+    #: Relative width the ceiling a request is answered from is searched to:
+    #: the ``rel_tol`` of :meth:`max_capacity` (its default). The search does
+    #: not tell duties that close apart, so a request the unit does not
+    #: deliver that is under the ceiling by no more than this is the ceiling's
+    #: (:meth:`_capacity_limited_operating_point`). A search step, not a
+    #: physical constant.
     _CEILING_REL_TOL = 1e-3
 
     def _largest_airflow_approaches(
@@ -4066,34 +4066,27 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ``capacity_binding``. ``None`` when the request needs no such state
         or none exists.
 
-        A cooling request solved with a room humidity is also the ceiling's
-        where it is under the ceiling by no more than the ceiling is searched
-        to (:attr:`_CEILING_REL_TOL`, 0.1 %) -- the request equal to it
-        first of all. The caller comes here with a request the ordinary
-        search did not deliver, and that search starts from the request's
-        least-lift point solved to a looser tolerance than the ceiling's
-        (:attr:`_LEAST_LIFT_SEED_RTOL`, with a step into the fans' flow range
-        of 1e-4 of the approaches). Close under the ceiling it reads the
-        request as beyond the limit that sets the ceiling, or as short of it
-        flat out, although the ceiling search has verified an operating
-        point there. Measured on default units of 2 to 10 kW at 180
-        conditions (20 to 46 degC outdoor, room 20 to 32 degC at 30 to 80 %):
-        the request equal to the ceiling was answered with the unit off at 4
-        (the limit for the reason) and up to 0.012 % short at 143, and the
-        sliver of requests not delivered reached from 6.5e-6 to 6.4e-5 of
-        the ceiling under it (every request 1e-4 under was delivered) --
-        while a request one float step above the ceiling ran at it. Such a
-        request runs at the ceiling now: the state :meth:`max_capacity`
-        reported, re-solved at its approaches (:meth:`_delivering_state`),
-        with ``Q_ref_iu [W]`` its ``Q_max [W]`` to rounding and nothing
-        unmet.
-        That is more than was asked by at most the 0.1 % the ceiling is
-        known to (by the width of the sliver, in those conditions). A
-        request the ordinary search delivers never comes here. The dry
-        coil's requests, and heating's, run at the ceiling when they are
-        not under it -- the request equal to the ceiling included, which the
-        ordinary search can refuse for the limit that sets the ceiling -- and
-        a search below the request otherwise.
+        A request under the ceiling by no more than the ceiling is searched
+        to (:attr:`_CEILING_REL_TOL`, 0.1 %) is the ceiling's too -- the
+        request equal to it first of all. The caller comes here with a
+        request the ordinary search did not deliver, and that search starts
+        from the request's least-lift point solved to a looser tolerance than
+        the ceiling's (:attr:`_LEAST_LIFT_SEED_RTOL`, with a step into the
+        fans' flow range of 1e-4 of the approaches). Close under the ceiling
+        it reads the request as beyond the limit that sets the ceiling, or as
+        short of it flat out, although the ceiling search has verified an
+        operating point there. Measured on default units, the requests
+        missed that way reach under the ceiling by up to 3.3e-5 of it in
+        heating (30 conditions, -15 to 12 degC outdoor at 60 to 100 %),
+        5.1e-5 in cooling without a room humidity (36 conditions, 20 to
+        46 degC outdoor) and 6.4e-5 with one (180 conditions, 20 to 46 degC
+        outdoor, room 20 to 32 degC at 30 to 80 %). Such a request runs at
+        the ceiling: the state :meth:`max_capacity` reported, re-solved at
+        its approaches (:meth:`_delivering_state`), with ``Q_ref_iu [W]`` its
+        ``Q_max [W]`` to rounding and nothing unmet. That is more than was
+        asked by at most the 0.1 % the ceiling is known to (by the width of
+        the missed band, in those conditions). A request the ordinary search
+        delivers never comes here.
 
         ``ceiling`` is the ceiling of the condition where the caller has
         it in hand (the result of :meth:`max_capacity`); it is solved here
@@ -4101,7 +4094,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         mode = "cooling" if Q_r_iu > 0 else "heating"
         request = abs(Q_r_iu)
-        wet = self._coil_may_be_wet and Q_r_iu > 0
         if ceiling is not None:
             pass
         elif self._RH_room is None:
@@ -4119,10 +4111,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         q_ceiling = float(ceiling["Q_max [W]"])
         if not math.isfinite(q_ceiling) or not q_ceiling > 0:
             return None
-        # The request is the ceiling's: not under it, or -- a wet cooling
-        # request -- not under it by more than the ceiling is searched to.
-        at_ceiling = q_ceiling <= request or (wet and request >= q_ceiling * (1.0 - self._CEILING_REL_TOL))
-        if at_ceiling:
+        if request >= q_ceiling * (1.0 - self._CEILING_REL_TOL):
+            # Not under the ceiling by more than it is searched to.
             x = (ceiling["dT_ref_evap [K]"], ceiling["dT_ref_cond [K]"])
             binding = ceiling["binding"]
         else:
@@ -4469,7 +4459,18 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             and ``capacity_binding`` (``"compressor"``,
             ``"discharge_temperature"``, ``"condensing_temperature"``,
             ``"pressure_ratio"`` or ``"cycle"``; see
-            :meth:`max_capacity`).
+            :meth:`max_capacity`). A request equal to the ceiling is
+            delivered it, with ``Q_unmet [W]`` zero: as an ordinary row
+            (``capacity_clamped`` ``None``) where the search of the request
+            delivers that duty, and otherwise as the ceiling's own state
+            (``capacity_clamped == "max"``, ``Q_ref_iu [W]`` the
+            ``Q_max [W]`` :meth:`max_capacity` reports, to rounding). The
+            ceiling's state also answers a request the search does not
+            deliver that is under the ceiling by no more than the 0.1 % the
+            ceiling is searched to, which is up to that 0.1 % more than was
+            asked (measured on default units: 0.006 %). A request the
+            search delivers is an ordinary row at any distance from the
+            ceiling.
 
             Heating at and below the frost model's outdoor limit (5 degC)
             is the mean over frosting and defrost (:mod:`tmhp.defrost`),
@@ -4501,20 +4502,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``Q_iu_sensible + E_iu_fan``), the indoor fan's heat counted.
 
             With ``RH_room`` in cooling both ends of the range are the wet
-            coil's. A request above its ceiling runs there
-            (``capacity_clamped == "max"``; :meth:`max_capacity` with the
-            same ``RH_room``). A request equal to the ceiling is delivered
-            it, with ``Q_unmet [W]`` zero: as an ordinary row
-            (``capacity_clamped`` ``None``) where the search of the request
-            delivers that duty, and otherwise as the ceiling's own state
-            (``capacity_clamped == "max"``, ``Q_ref_iu [W]`` the
-            ``Q_max [W]`` :meth:`max_capacity` reports, to rounding). The
-            ceiling's state also answers a request the search does not
-            deliver that is under the ceiling by no more than the 0.1 % the
-            ceiling is searched to, which is up to that 0.1 % more than was
-            asked (measured on default units: 0.006 %). A request the
-            search delivers is an ordinary row at any distance from the
-            ceiling. In mild weather, on the pressure-ratio floor,
+            coil's; its ceiling is that of :meth:`max_capacity` with the
+            same ``RH_room``. In mild weather, on the pressure-ratio floor,
             the fans' smallest airflows leave no continuous operation below
             some duty; a smaller request is answered with the unit off
             (``failure_reason == "compressor_min_speed"``, that duty in

@@ -532,14 +532,24 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     assert not off["hp_is_on"] and off["failure_reason"] != "none"
 
 
-def test_a_cooling_request_just_under_the_ceiling_can_run_at_the_ceiling(page: str) -> None:
-    """With a room humidity, a cooling request a little under the ceiling can run at the ceiling, above the request:
-    at the hot-day condition the page quotes for a request at the ceiling, 0.001 % under its ceiling."""
-    text = _flat(page)
-    assert (
-        "A cooling request with a room humidity, just under the ceiling, can instead run at the ceiling, a little "
-        "above the request (*Requests near the ends of the range with a wet coil*, below)."
-    ) in text
+def test_a_request_just_under_the_ceiling_can_run_at_the_ceiling(page: str) -> None:
+    """A request a little under the ceiling can run at the ceiling, above the request: one part in 1e6 under it in
+    heating at 2/20 degC and, with a room humidity, 0.001 % under it at the hot-day condition the page quotes for a
+    request at the ceiling."""
+    within, above, label = _read(
+        page,
+        "A request just under the ceiling, by no more than the {} % to which the ceiling is searched, can instead run "
+        'at the ceiling, up to {} % above the request. Its row has ``capacity_clamped == "{w}"`` and '
+        "``Q_unmet [W] == 0``.",
+    )
+    assert _value(within) == _value(above) == 100.0 * AirSourceHeatPump._CEILING_REL_TOL
+    assert "A request a little under the ceiling can get this second answer too" in _flat(page)
+    unit = _unit()
+    ceiling = unit.max_capacity(2.0, 20.0, mode="heating")["Q_max [W]"]
+    request = ceiling * (1.0 - 1e-6)
+    row = unit.analyze_steady(-request, 2.0, 20.0, return_dict=True)
+    assert row["capacity_clamped"] == label
+    assert request < row["Q_ref_iu [W]"] == pytest.approx(ceiling, rel=1e-9) and row["Q_unmet [W]"] == 0.0
     clamped, capacity, T0, room, humidity, _, binding = _read(page, CEILING_STATE)
     unit = _unit(hp_capacity=1000.0 * _value(capacity))
     RH_room = _value(humidity) / 100.0

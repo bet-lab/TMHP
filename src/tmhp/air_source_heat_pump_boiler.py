@@ -89,6 +89,7 @@ from .air_properties import air_heat_capacity_rate
 from .compressor_efficiency import (
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -446,11 +447,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     **Compressor.** The compressor is described by the three maps of
     :mod:`tmhp.compressor_efficiency`, fitted to 134 measured points of one
-    46 cm3 R290 scroll: the volumetric efficiency ``eta_v`` and the overall
-    efficiency ``eta_ov`` (electrical input at the inverter), each a function
-    of the pressure ratio, the shaft speed in rev/s and the evaporating
-    temperature, and the heat-loss share ``f_loss``, a function of the
-    pressure ratio and the shaft speed only. No isentropic or electromechanical
+    46 cm3 R290 scroll: the volumetric efficiency ``eta_v`` and the heat-loss
+    share ``f_loss``, each a function of the pressure ratio and the shaft
+    speed, and the overall efficiency ``eta_ov`` (electrical input at the
+    inverter), a function of the discharge pressure, the isentropic
+    compression work of 1 m3 of suction gas and the shaft speed, so that it
+    depends on the refrigerant too. No isentropic or electromechanical
     efficiency is defined, and the model takes no efficiencies of its own: a
     target machine is matched by scaling the maps, with ``compressor_scale``
     (a :class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale
@@ -1572,9 +1574,11 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             h_exp_in = cs_i["h_ref_exp_in [J/kg]"]
 
             scale = self.compressor_scale
+            P_cond = cs_i["P_ref_cmp_out [Pa]"]
+            work = compression_work(cs_i["rho_ref_cmp_in [kg/m3]"], h_cmp_in, h_cmp_out_isen)
 
             def _residual_rps(rps):
-                eta_r = scale.evaluate(ratio, rps, T_ou_sat_K)
+                eta_r = scale.evaluate(ratio, rps, P_cond, work)
 
                 h_cmp_out = discharge_enthalpy(h_cmp_in, h_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
                 dh_cond_local = h_cmp_out - h_exp_in
@@ -1587,7 +1591,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             else:
                 rps_i, converged_i, clamped_i = rps_fixed, True, None
 
-            eta_i = scale.evaluate(ratio, rps_i, T_ou_sat_K)
+            eta_i = scale.evaluate(ratio, rps_i, P_cond, work)
 
             # Discharge state from the compressor's energy balance at the final speed
             cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_i.eta_ov, eta_i.f_loss, self.ref)

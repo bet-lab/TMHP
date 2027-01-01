@@ -103,6 +103,7 @@ from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -1705,9 +1706,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 return None
 
             scale = self.compressor_scale
+            work = compression_work(rho_cmp_in, h_cmp_in, h_cmp_out_isen)
 
             def _residual_rps(rps):
-                eta_r = scale.evaluate(ratio, rps, T_ground_sat_K)
+                eta_r = scale.evaluate(ratio, rps, P_cond, work)
                 h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
                 dh_cond_local = h_cmp_out_local - h_exp_in
                 m_dot = self.V_cmp_ref * rho_cmp_in * eta_r.eta_v * rps
@@ -1718,7 +1720,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             else:
                 rps_i, converged_i, clamped_i = rps_fixed, True, None
 
-            eta_i = scale.evaluate(ratio, rps_i, T_ground_sat_K)
+            eta_i = scale.evaluate(ratio, rps_i, P_cond, work)
 
             cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_i.eta_ov, eta_i.f_loss, self.ref)
             m_dot_i = self.V_cmp_ref * rho_cmp_in * eta_i.eta_v * rps_i

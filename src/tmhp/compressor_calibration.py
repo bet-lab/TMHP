@@ -350,7 +350,11 @@ class CompressorCalibration:
         return plot_cop_parity(df["cop"], df["cop_default"], df["cop_cal"], title=title)
 
     def plot_map(self, quantity: str = "eta_ov", **kwargs):
-        """:func:`tmhp.compressor_plots.plot_compressor_map`: the default maps before, :attr:`scale` after."""
+        """:func:`tmhp.compressor_plots.plot_compressor_map`: the default maps before, :attr:`scale` after.
+
+        The ``eta_ov`` map depends on the refrigerant: give the unit's
+        (``refrigerant="R32"``), or the map of R290 is drawn.
+        """
         from .compressor_plots import plot_compressor_map
 
         return plot_compressor_map(None, self.scale, quantity=quantity, **kwargs)

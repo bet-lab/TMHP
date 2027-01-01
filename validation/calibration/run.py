@@ -131,9 +131,10 @@ def draw_unit(slug: str, title: str) -> list[Path]:
 
     matplotlib.use("Agg")
     cal = read(slug)
+    (catalog,) = load_all(slug)
     return [
         _save(cal.plot_parity(title=title), f"{slug}_parity.png"),
-        _save(cal.plot_map("eta_ov", title=title), f"{slug}_eta_ov.png"),
+        _save(cal.plot_map("eta_ov", refrigerant=catalog.refrigerant, title=title), f"{slug}_eta_ov.png"),
     ]
 
 

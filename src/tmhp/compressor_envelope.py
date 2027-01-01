@@ -231,7 +231,7 @@ Efficiency domain
     range and (PR, T_e) hull, :mod:`tmhp.compressor_efficiency`); the
     envelope sets no limit on an efficiency. Steady results carry
     ``efficiency_extrapolated`` so a caller can see a point evaluated outside
-    the data of a map (the ``eta_ov`` map at its scaled coordinates).
+    the data of the maps.
 """
 
 from __future__ import annotations
@@ -1217,12 +1217,11 @@ def default_rps_max(rps_rated: float) -> float:
 
 
 def efficiency_extrapolated_at(scale: CompressorMapScale | None, result: Mapping[str, Any]) -> bool:
-    """Whether the (scaled) compressor maps are evaluated outside their data at this state.
+    """Whether the compressor maps are evaluated outside their data at this state.
 
     Pressure ratio, speed and evaporating temperature are read from the result
     row (``P_ref_cmp_out / P_ref_cmp_in``, ``cmp_rpm / 60`` and
-    ``T_ref_evap_sat``); the ``eta_ov`` map is checked at its transformed
-    coordinates (:meth:`~tmhp.compressor_efficiency.CompressorMapScale.extrapolated`).
+    ``T_ref_evap_sat``); see :meth:`~tmhp.compressor_efficiency.CompressorMapScale.extrapolated`.
     False for a state that does not run.
     """
     try:

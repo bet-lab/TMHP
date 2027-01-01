@@ -45,6 +45,7 @@ from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .compressor_efficiency import (
     CompressorMapScale,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -1781,9 +1782,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ratio_P_cmp = P_cond / P_evap if P_evap > 0 else self.PR_cycle_min
 
         scale = self.compressor_scale
+        work = compression_work(rho_in, h_cmp_in, h_ref_cmp_out_isen)
 
         def _residual_rps(rps):
-            eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+            eta_r = scale.evaluate(ratio_P_cmp, rps, P_cond, work)
             h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_ref_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
 
             dh_cond_local = h_cmp_out_local - h_exp_in
@@ -1797,7 +1799,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(_residual_rps, self.rps_min, self.rps_max)
 
-        eta = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
+        eta = scale.evaluate(ratio_P_cmp, cmp_rps, P_cond, work)
 
         cs = with_discharge_state(cs, h_ref_cmp_out_isen, eta.eta_ov, eta.f_loss, self.ref)
 

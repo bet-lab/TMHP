@@ -59,7 +59,7 @@ import CoolProp.CoolProp as CP
 import numpy as np
 from scipy.optimize import brentq, minimize_scalar
 
-from .compressor_efficiency import CompressorMapScale, discharge_enthalpy, resolve_scale
+from .compressor_efficiency import CompressorMapScale, compression_work, discharge_enthalpy, resolve_scale
 
 __all__ = [
     "solve_compressor_speed",
@@ -210,7 +210,7 @@ def refrigerant_aware_displacement(
     eta_v
         Volumetric efficiency at the rating point; ``None``: the default map
         (:mod:`tmhp.compressor_efficiency`) under ``compressor_scale`` at the
-        rating point's pressure ratio, speed and evaporating temperature.
+        rating point's pressure ratio and speed.
     compressor_scale
         Scale factors on the default maps (``None``: the maps as they are).
         A heating rating also takes ``eta_ov`` and ``f_loss`` from them, for
@@ -250,7 +250,8 @@ def refrigerant_aware_displacement(
     maps = None
     if eta_v is None or rated_point.duty == "heating":
         scale = resolve_scale(compressor_scale)
-        maps = scale.evaluate(p_cond / p_evap, rated_point.rps, T_evap_K)
+        work = compression_work(rho_suction, h_suction, h_discharge_isen)
+        maps = scale.evaluate(p_cond / p_evap, rated_point.rps, p_cond, work)
     volumetric = maps.eta_v if eta_v is None else float(eta_v)  # type: ignore[union-attr]
 
     if rated_point.duty == "cooling":

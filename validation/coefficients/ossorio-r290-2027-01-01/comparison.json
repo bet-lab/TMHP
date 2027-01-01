@@ -1,0 +1,168 @@
+{
+ "units": {
+  "rmse": "efficiency",
+  "left_out_rmse": "efficiency; one (T_evap, T_cond) test condition left out at a time",
+  "other_compressors": "% (eta_ov, eta_v: RMS of the ln error) or percentage points (f_loss: RMSE), one level factor fitted per compressor and refrigerant"
+ },
+ "other_compressors": {
+  "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 166,
+  "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 196,
+  "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 191,
+  "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 18,
+  "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 28,
+  "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 23,
+  "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 48,
+  "ossorio_2019_cnit: TPB306F, R290": 18,
+  "shao_2004: Hitachi SGZ20DB2-Y, R22": 126,
+  "shao_2004: Mitsubishi RHV207FEM, R22": 72,
+  "shao_2004: SANYO 80870080, R22": 126
+ },
+ "scores": {
+  "eta_ov": {
+   "before": {
+    "constants": 8,
+    "rmse": 0.020622593235280963,
+    "left_out_rmse": 0.025489638473405914,
+    "other_compressors_mean": 7.061766315618059,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 6.8016374996651034,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 8.225280640132258,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 2.250394135109768,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 2.9687555752220756,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 3.4990206705773907,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 8.419008141667966,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 13.276216968468313,
+     "ossorio_2019_cnit: TPB306F, R290": 2.0095437130822877,
+     "shao_2004: Hitachi SGZ20DB2-Y, R22": 11.906866438347652,
+     "shao_2004: Mitsubishi RHV207FEM, R22": 9.731282402421543,
+     "shao_2004: SANYO 80870080, R22": 8.59142328710431
+    }
+   },
+   "before, without T_evap": {
+    "constants": 7,
+    "rmse": 0.03346256843819214,
+    "left_out_rmse": 0.03754858343382366,
+    "other_compressors_mean": 6.3091375349147825,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 5.934293853962518,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 7.154994091086807,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 2.9903388252778362,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 1.912047418230753,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 1.9246961732213494,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 8.240118376497584,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 11.016281240066023,
+     "ossorio_2019_cnit: TPB306F, R290": 1.977841446360296,
+     "shao_2004: Hitachi SGZ20DB2-Y, R22": 11.825558665775288,
+     "shao_2004: Mitsubishi RHV207FEM, R22": 9.348346295169137,
+     "shao_2004: SANYO 80870080, R22": 7.075996498415016
+    }
+   },
+   "adopted": {
+    "constants": 4,
+    "rmse": 0.02355018563664414,
+    "left_out_rmse": 0.024503911594972467,
+    "other_compressors_mean": 5.639461631772925,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 6.080263646700191,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 6.784301483053379,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 1.9889402780490708,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 2.0960935550902797,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 1.923575166318456,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 8.30734736572062,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 9.276049955628178,
+     "ossorio_2019_cnit: TPB306F, R290": 3.152202056788928,
+     "shao_2004: Hitachi SGZ20DB2-Y, R22": 8.863403334497653,
+     "shao_2004: Mitsubishi RHV207FEM, R22": 6.622430064065429,
+     "shao_2004: SANYO 80870080, R22": 6.939471043590004
+    }
+   },
+   "adopted, with T_evap": {
+    "constants": 5,
+    "rmse": 0.023489631410390722,
+    "left_out_rmse": 0.025651547830079578,
+    "other_compressors_mean": 5.38446583599055,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 5.609458163783284,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 6.4093421653984475,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 1.8404837684340032,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 1.9584112553622908,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 1.8943024323357034,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 7.810255456555271,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 8.921333333426498,
+     "ossorio_2019_cnit: TPB306F, R290": 2.981581977908565,
+     "shao_2004: Hitachi SGZ20DB2-Y, R22": 8.455162123831562,
+     "shao_2004: Mitsubishi RHV207FEM, R22": 6.626165611050333,
+     "shao_2004: SANYO 80870080, R22": 6.722627907810103
+    }
+   }
+  },
+  "eta_v": {
+   "before": {
+    "constants": 7,
+    "rmse": 0.007441405271432914,
+    "left_out_rmse": 0.008202424555731412,
+    "other_compressors_mean": 4.648953424254228,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 3.506798365019575,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 3.3150334917125726,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 1.1589922984771592,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 2.033882248770059,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 2.726441098138036,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 4.295506247583778,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 3.3443507157063244,
+     "ossorio_2019_cnit: TPB306F, R290": 3.4686041617258314,
+     "shao_2004: Hitachi SGZ20DB2-Y, R22": 13.902001311739404,
+     "shao_2004: Mitsubishi RHV207FEM, R22": 7.263668484733622,
+     "shao_2004: SANYO 80870080, R22": 6.123209243190147
+    }
+   },
+   "adopted": {
+    "constants": 3,
+    "rmse": 0.01583666467831046,
+    "left_out_rmse": 0.01712015031944225,
+    "other_compressors_mean": 4.672776953217059,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 3.6023886378291827,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 3.408754454281689,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 0.7811316007913712,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R32": 1.9135252342920739,
+     "arep_rpt26_hitachi2013: Shanghai Hitachi hermetic rotary 28.0 cc (R-410A design, ASH280*), R410A": 2.445305487264494,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 5.068274089442712,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 3.1216969713687712,
+     "ossorio_2019_cnit: TPB306F, R290": 3.3370875141041667,
+     "shao_2004: Hitachi SGZ20DB2-Y, R22": 14.146534616848754,
+     "shao_2004: Mitsubishi RHV207FEM, R22": 7.414840160234698,
+     "shao_2004: SANYO 80870080, R22": 6.161007718929739
+    }
+   }
+  },
+  "f_loss": {
+   "before": {
+    "constants": 6,
+    "rmse": 0.012227992968885753,
+    "left_out_rmse": 0.013085440363732445,
+    "other_compressors_mean": 2.6208488538171517,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 3.0397163640413067,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 2.8029578684273426,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 1.9493104964009633,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 3.202429938106472,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 2.109829602109676
+    }
+   },
+   "adopted": {
+    "constants": 3,
+    "rmse": 0.01184264972346204,
+    "left_out_rmse": 0.012334569799056859,
+    "other_compressors_mean": 2.68201591127582,
+    "other_compressors": {
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R32": 3.122671471245051,
+     "arep_rpt11_ornl2013: Copeland ZP21K5E-PFV, R410A": 2.873027622401598,
+     "arep_rpt21_ornl2013: Copeland scroll 3.11 in3/rev (PFV, 7/8 in suction), R404A": 1.9476985512007567,
+     "arep_rpt39_emerson2014: Copeland ZP31K5E-PFV, R32": 3.3737294102050037,
+     "cuevas_lebrun_2009: hermetic scroll 54.25 cm3 R134a, R134a": 2.092952501326688
+    }
+   }
+  }
+ }
+}

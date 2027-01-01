@@ -1,23 +1,28 @@
-"""Calibrate the default compressor maps to each adopted air-to-water catalogue (#189).
+"""Fit ``k_ov`` of the default compressor maps to each adopted air-to-water catalogue (#189, #441).
 
-    PYTHONPATH=. uv run python -m validation.calibration.run [--unit SLUG ...] [--jobs 4]
+    PYTHONPATH=. uv run python -m validation.calibration.run [--jobs 4]
 
-For every adopted ``ASHPB`` catalogue of the parity set this fits the scale
-factors with :func:`tmhp.calibrate_compressor` (default stages and the
-provisional adoption rule of #272) on the model the parity harness builds
+For every adopted ``ASHPB`` catalogue of the parity set this runs
+:func:`tmhp.calibrate_compressor` on the model the parity harness builds
 (:func:`validation.parity.run._build_model`, ``compressor_scale`` its only
 override), and writes to ``validation/results/calibration/``:
 
 ``<slug>.json``
     The calibration record (:meth:`tmhp.CompressorCalibration.to_dict`).
 ``summary.csv``
-    Per unit: rows, rows fitted, adopted stage, the seven factors and their
-    status, COP MAPE / bias / ln-RMSE of the default maps and of the
-    calibration on the fitted rows, the cross-validated ln-RMSE of each, the
-    number of candidates and cycle evaluations, and the seconds the fit took.
+    Per unit: rows, rows fitted, the rows left out (``row:reason at k_ov``) and
+    the fitted ``k_ov``. Over the fitted rows, the COP errors [%] of the default
+    maps (``default``) and of the fitted ones (``cal``): mean absolute
+    (``mape``), mean (``bias``) and largest (``max``); ``held_out_mape_pct`` is
+    the mean absolute error of the rows, each at the ``k_ov`` of a fit to all
+    others. Then how many of them ended closer to the catalogue and how many
+    further off, at how many the fitted model discharges below the isentropic
+    state or reads the maps outside their data, how many values of ``k_ov`` the
+    fit solved (``passes``), how many full cycles with those for the rows held
+    out, and the seconds of both.
 ``figures/``
-    The fixed figures of :mod:`tmhp.compressor_plots`: the pooled COP parity
-    before/after, and per unit the stage scores and the ``eta_ov`` map.
+    The fixed figures of :mod:`tmhp.compressor_plots`: per unit the COP parity
+    and the ``eta_ov`` map before and after the fit, and the parity of all units.
 ``provenance.json``
     What produced the folder (:mod:`validation.study_provenance`).
 
@@ -33,8 +38,8 @@ import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from tmhp import CompressorCalibration, calibrate_compressor
@@ -46,13 +51,13 @@ OUT = Path(__file__).resolve().parents[1] / "results" / "calibration"
 FIGURES = OUT / "figures"
 
 
-def catalogues(slugs: list[str] | None = None) -> list[Catalog]:
-    cats = [c for c in load_all(include_hold=False) if c.model_class == "ASHPB"]
-    return [c for c in cats if not slugs or c.slug in slugs]
+def catalogues() -> list[Catalog]:
+    """The adopted air-to-water catalogues."""
+    return [c for c in load_all(include_hold=False) if c.model_class == "ASHPB"]
 
 
 def table(catalog: Catalog) -> pd.DataFrame:
-    """The catalogue rows as ``calibrate_compressor`` reads them (heating duty in W)."""
+    """The catalogue rows as ``calibrate_compressor`` reads them (heating capacity in W)."""
     return pd.DataFrame(
         [
             {"T0": p.t_source_C, "T_w_out": p.t_sink_C, "Q": p.q_kW * 1000.0, "cop": p.target_cop(), "point_id": p.id}
@@ -61,109 +66,116 @@ def table(catalog: Catalog) -> pd.DataFrame:
     )
 
 
-def _scores(cop: np.ndarray, ref: np.ndarray) -> dict[str, float]:
-    ok = np.isfinite(cop) & (cop > 0)
-    rel = cop[ok] / ref[ok] - 1.0
+def read(slug: str) -> CompressorCalibration:
+    """The committed calibration of one catalogue."""
+    return CompressorCalibration.from_dict(json.loads((OUT / f"{slug}.json").read_text(encoding="utf-8")))
+
+
+def _left_out(row: dict[str, Any]) -> str:
+    """One left-out row as ``summary.csv`` names it: ``row:reason at k_ov``."""
+    return f"{row['row']}:{row['reason']} at {row['k_ov']:.3f}"
+
+
+def summarise(catalog: Catalog, cal: CompressorCalibration) -> dict[str, Any]:
+    """The row of ``summary.csv`` for one calibration, without the seconds it took."""
+    fitted = cal.points[cal.points["fitted"].astype(bool)]
+    before, after = (100.0 * fitted[f"error_{which}"] for which in ("default", "cal"))
     return {
-        "mape_pct": float(np.mean(np.abs(rel)) * 100.0),
-        "bias_pct": float(np.mean(rel) * 100.0),
-        "ln_rmse": float(np.sqrt(np.mean(np.log(cop[ok] / ref[ok]) ** 2))),
-        "solved": int(ok.sum()),
-    }
-
-
-def run_unit(slug: str) -> dict:
-    warnings.simplefilter("ignore")
-    catalog = catalogues([slug])[0]
-    t0 = time.time()
-
-    def make_model(scale):
-        return _build_model(catalog, {"compressor_scale": scale})
-
-    cal = calibrate_compressor(make_model, table(catalog))
-    seconds = time.time() - t0
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / f"{slug}.json").write_text(json.dumps(cal.to_dict(), indent=1) + "\n", encoding="utf-8")
-    pts = cal.points[cal.points["fitted"]]
-    ref = pts["cop"].to_numpy()
-    before, after = _scores(pts["cop_default"].to_numpy(), ref), _scores(pts["cop_cal"].to_numpy(), ref)
-    default_stage = cal.stages[0]
-    chosen = next(s for s in reversed(cal.stages) if s.adopted)
-    row = {
-        "slug": slug,
+        "slug": catalog.slug,
         "unit": catalog.name,
         "refrigerant": catalog.refrigerant,
         "rows": len(cal.points),
-        "fitted": int(cal.points["fitted"].sum()),
-        "excluded": "; ".join(f"{e['row']}:{e['reason']}" for e in cal.excluded),
-        "adopted_stage": cal.adopted_stage,
-        **{k: v.value for k, v in cal.factors.items()},
-        **{f"{k}_status": v.status for k, v in cal.factors.items()},
-        **{f"default_{k}": v for k, v in before.items()},
-        **{f"cal_{k}": v for k, v in after.items()},
-        "default_cv_ln_rmse": default_stage.rmse_cv,
-        "cal_cv_ln_rmse": chosen.rmse_cv,
-        "stages": " | ".join(
-            f"{s.label}:{'A' if s.adopted else '-'}:{s.reason.split(';')[0][:60]}" for s in cal.stages[1:]
-        ),
-        "below_isentropic_rows": int(cal.points["below_isentropic"].sum()),
-        "extrapolated_rows": int(cal.points["extrapolated"].sum()),
-        "candidates": cal.trace["candidates"],
-        "cycle_evaluations": cal.trace["cycle_evaluations"],
-        "seconds": round(seconds, 1),
+        "fitted": len(fitted),
+        "excluded": "; ".join(_left_out(e) for e in cal.excluded),
+        "k_ov": cal.k_ov,
+        "default_mape_pct": before.abs().mean(),
+        "cal_mape_pct": after.abs().mean(),
+        "held_out_mape_pct": 100.0 * cal.mean_abs_error["held_out"],
+        "default_bias_pct": before.mean(),
+        "cal_bias_pct": after.mean(),
+        "default_max_pct": before.abs().max(),
+        "cal_max_pct": after.abs().max(),
+        "rows_closer": int((after.abs() < before.abs()).sum()),
+        "rows_further": int((after.abs() > before.abs()).sum()),
+        "below_isentropic_rows": int(fitted["below_isentropic"].sum()),
+        "extrapolated_rows": int(fitted["extrapolated"].sum()),
+        "passes": len(cal.passes),
+        "cycle_evaluations": cal.cycle_evaluations,
     }
-    return row
 
 
-def figures(rows: list[dict]) -> list[Path]:
+def run_unit(slug: str) -> dict[str, Any]:
+    """Fit one catalogue, write its record and return its row of ``summary.csv``."""
+    warnings.simplefilter("ignore")
+    (catalog,) = load_all(slug)
+    start = time.perf_counter()
+    cal = calibrate_compressor(lambda scale: _build_model(catalog, {"compressor_scale": scale}), table(catalog))
+    seconds = time.perf_counter() - start
+    (OUT / f"{slug}.json").write_text(json.dumps(cal.to_dict(), indent=1) + "\n", encoding="utf-8")
+    return {**summarise(catalog, cal), "seconds": round(seconds, 1)}
+
+
+def _save(fig: Any, name: str) -> Path:
+    """Write one figure into ``figures/``, close it and return its path."""
+    import matplotlib.pyplot as plt
+
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIGURES / name, dpi=150)
+    plt.close(fig)
+    return FIGURES / name
+
+
+def draw_unit(slug: str, title: str) -> list[Path]:
+    """The COP parity and the ``eta_ov`` map of one unit, from its record; the files written."""
     import matplotlib
 
     matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    cal = read(slug)
+    return [
+        _save(cal.plot_parity(title=title), f"{slug}_parity.png"),
+        _save(cal.plot_map("eta_ov", title=title), f"{slug}_eta_ov.png"),
+    ]
 
+
+def draw_all(slugs: list[str]) -> Path:
+    """The COP parity of the fitted rows of all units, from their records; the file written."""
+    import matplotlib
+
+    matplotlib.use("Agg")
     from tmhp.compressor_plots import plot_cop_parity
 
-    FIGURES.mkdir(parents=True, exist_ok=True)
-    written = []
-    cat, before, after = [], [], []
-    for row in rows:
-        cal = CompressorCalibration.from_dict(json.loads((OUT / f"{row['slug']}.json").read_text(encoding="utf-8")))
-        pts = cal.points[cal.points["fitted"]]
-        cat += list(pts["cop"])
-        before += list(pts["cop_default"])
-        after += list(pts["cop_cal"])
-        for name, fig in (
-            (f"{row['slug']}_stages.png", cal.plot_stages(title=row["unit"])),
-            (f"{row['slug']}_eta_ov.png", cal.plot_map("eta_ov", title=row["unit"])),
-        ):
-            fig.savefig(FIGURES / name, dpi=150)
-            plt.close(fig)
-            written.append(FIGURES / name)
-    fig = plot_cop_parity(cat, before, after, mode=["heating"] * len(cat), title="Air-to-water catalogues (10 units)")
-    fig.savefig(FIGURES / "parity_air_to_water.png", dpi=150)
-    plt.close(fig)
-    written.append(FIGURES / "parity_air_to_water.png")
-    return written
+    points = pd.concat([read(slug).points for slug in slugs])
+    rows = points[points["fitted"].astype(bool)]
+    fig = plot_cop_parity(
+        rows["cop"],
+        rows["cop_default"],
+        rows["cop_cal"],
+        mode=["heating"] * len(rows),
+        title=f"Air-to-water catalogues ({len(slugs)} units)",
+    )
+    return _save(fig, "parity_air_to_water.png")
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Fit the catalogues and write the folder."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--unit", nargs="*")
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args(argv)
-    slugs = [c.slug for c in catalogues(a.unit)]
-    t0 = time.time()
-    with ProcessPoolExecutor(max_workers=max(1, min(a.jobs, 4))) as pool:
+    slugs = [c.slug for c in catalogues()]
+    start = time.perf_counter()
+    OUT.mkdir(parents=True, exist_ok=True)
+    with ProcessPoolExecutor(max_workers=max(1, a.jobs)) as pool:
         rows = list(pool.map(run_unit, slugs))
+        drawn = pool.map(draw_unit, slugs, [r["unit"] for r in rows])
+        figures = [draw_all(slugs), *(path for paths in drawn for path in paths)]
     for r in rows:
         print(
-            f"{r['slug']}: {r['adopted_stage']} k_ov={r['k_ov']:.3f} MAPE {r['default_mape_pct']:.2f} -> "
-            f"{r['cal_mape_pct']:.2f} % ({r['seconds']:.0f} s)",
+            f"{r['slug']}: k_ov {r['k_ov']:.3f}, mean |COP error| {r['default_mape_pct']:.2f} -> "
+            f"{r['cal_mape_pct']:.2f} % ({r['held_out_mape_pct']:.2f} % held out), {r['seconds']:.1f} s",
             flush=True,
         )
-    summary = pd.DataFrame(rows)
-    summary.to_csv(OUT / "summary.csv", index=False, float_format="%.6g")
-    written = [OUT / f"{s}.json" for s in slugs] + [OUT / "summary.csv"] + figures(rows)
+    pd.DataFrame(rows).to_csv(OUT / "summary.csv", index=False, float_format="%.6g")
+    written = [*(OUT / f"{slug}.json" for slug in slugs), OUT / "summary.csv", *figures]
     from validation import study_provenance
 
     study_provenance.write(
@@ -172,15 +184,15 @@ def main(argv: list[str] | None = None) -> None:
         written,
         {
             "model": "validation.parity.run._build_model(catalog, {'compressor_scale': scale}): the parity construction",
-            "fit": "tmhp.calibrate_compressor(make_model, table) with its defaults: table='duty', BoilerCatalogue "
-            "(EN 14511 water boundary), DEFAULT_STAGES, AdoptionRule() (provisional, #272), DEFAULT_BOUNDS",
+            "fit": "tmhp.calibrate_compressor(make_model, table) with its defaults: k_ov alone, BoilerCatalogue "
+            "(EN 14511 water boundary)",
             "catalogues": slugs,
         },
-        "calibrated parity of the adopted air-to-water catalogues with the library fit (#189)",
-        command="PYTHONPATH=. python -m validation.calibration.run --jobs 4",
-        extra={"wall_seconds": round(time.time() - t0, 1)},
+        "How far does one factor k_ov take the default maps towards each adopted air-to-water catalogue? (#189, #441)",
+        command=f"PYTHONPATH=. python -m validation.calibration.run --jobs {a.jobs}",
+        extra={"wall_seconds": round(time.perf_counter() - start, 1)},
     )
-    print(f"wrote {OUT} in {time.time() - t0:.0f} s")
+    print(f"wrote {OUT} in {time.perf_counter() - start:.0f} s")
 
 
 if __name__ == "__main__":

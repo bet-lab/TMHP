@@ -1,0 +1,61 @@
+{
+ "script": "validation/calibration/method.py",
+ "command": "PYTHONPATH=. python -m validation.calibration.method --jobs 8",
+ "question": "Does the fit find the k_ov that the full cycle alone gives, and which error should it make small? (#441)",
+ "model_settings": {
+  "model": "validation.parity.run._build_model(catalog, {'compressor_scale': CompressorMapScale(k_ov=k)})",
+  "row": "tmhp.compressor_calibration.BoilerCatalogue: the published capacity at the EN 14511 water boundary",
+  "catalogues": [
+   "panasonic_wh_mxc09j3e8",
+   "panasonic_wh_mxc12j9e8",
+   "panasonic_wh_mxc16j9e8",
+   "panasonic_wh_uq09he8",
+   "panasonic_wh_uq12he8",
+   "panasonic_wh_uq16he8",
+   "panasonic_wh_wxg09me8",
+   "panasonic_wh_wxg12me8",
+   "panasonic_wh_wxg16me8",
+   "samsung_ehs_mono_ht_r32_14kw"
+  ],
+  "k_ov": [
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   1.0,
+   1.1,
+   1.2,
+   1.3,
+   1.4,
+   1.5,
+   1.6,
+   1.7,
+   1.8,
+   1.9,
+   2.0
+  ],
+  "rows of error_measures.csv": "those fitted in validation/results/calibration/"
+ },
+ "outputs": [
+  "validation/results/calibration_method/cop_by_k_ov.csv",
+  "validation/results/calibration_method/error_measures.csv"
+ ],
+ "coefficient_version": "ossorio-r290-2026-11-30",
+ "git_head": "ee4f2d7406c147447e82e088bcfa906b18c4c868",
+ "dirty": false,
+ "dirty_digest": null,
+ "dirty_scope": [
+  "src/tmhp",
+  "validation/parity",
+  "validation/catalogs",
+  "pyproject.toml",
+  "uv.lock"
+ ],
+ "src_tmhp_tree": "0a227f8a0725fece3bfadd6f166fe055d377f627",
+ "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
+ "python": "3.12.3",
+ "coolprop": "7.2.0",
+ "platform": "Linux-x86_64",
+ "run_at": "2027-01-01T09:57:37+00:00"
+}

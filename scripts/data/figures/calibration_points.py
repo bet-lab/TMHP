@@ -1,4 +1,4 @@
-"""Model COP against the catalogue before and after calibration, for the units whose scale the rule adopted."""
+"""Model COP against the catalogue before and after calibration, for one unit of each refrigerant."""
 
 from __future__ import annotations
 
@@ -9,20 +9,19 @@ from typing import Any
 from scripts.data._common import REPO_ROOT, rounded
 
 RESULTS = "validation/results/calibration"
-#: The adopted units: record, name in the switch.
+#: The units: record, name in the switch.
 UNITS = (
-    ("panasonic_wh_uq09he8", "R410A, 9 kW"),
+    ("panasonic_wh_mxc09j3e8", "R32, 9 kW"),
+    ("panasonic_wh_uq16he8", "R410A, 16 kW"),
     ("panasonic_wh_wxg16me8", "R290, 16 kW"),
 )
 INPUTS = (f"{RESULTS}/summary.csv", *(f"{RESULTS}/{unit}.json" for unit, _ in UNITS))
 
 
 def build() -> dict[str, Any]:
+    """The payload of the chart (see ``xy-chart.js``)."""
     with (REPO_ROOT / RESULTS / "summary.csv").open(encoding="utf-8", newline="") as file:
         summary = {row["slug"]: row for row in csv.DictReader(file)}
-    adopted = {slug for slug, row in summary.items() if row["adopted_stage"] != "default"}
-    if adopted != {unit for unit, _ in UNITS}:
-        raise ValueError(f"the rule adopts a scale for {sorted(adopted)}")
     series, rows = [], []
     for option, (unit, name) in enumerate(UNITS):
         points = json.loads((REPO_ROOT / RESULTS / f"{unit}.json").read_text(encoding="utf-8"))["points"]

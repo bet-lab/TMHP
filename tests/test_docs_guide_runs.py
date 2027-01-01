@@ -5,12 +5,13 @@ from __future__ import annotations
 import csv
 import json
 import re
+from itertools import product
 from typing import Any
 
 import pytest
 from scripts.data._common import run_page
 
-from ._docs_figures import flat, quotes, sentence
+from ._docs_figures import flat, quotes, sentence, table
 from .test_docs_examples import REPO_ROOT
 
 DOCS = REPO_ROOT / "docs/source"
@@ -133,31 +134,166 @@ def test_the_six_steps_of_the_configured_boiler_are_the_ones_described(capsys: p
 
 
 def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
+    """The mean and the mean absolute deviations of the three units drawn are those of the committed summary."""
+    from scripts.data.figures.calibration_points import UNITS
+
     page = _page("calibrate-compressor")
     with (REPO_ROOT / "validation/results/calibration/summary.csv").open(encoding="utf-8", newline="") as file:
-        rows = list(csv.DictReader(file))
-    adopted = {row["unit"]: row for row in rows if row["adopted_stage"] != "default"}
-    assert list(adopted) == ["WH-UQ09HE8", "WH-WXG16ME8"]
-    assert [row["refrigerant"] for row in adopted.values()] == ["R410A", "R290"]
-    assert len(rows) - len(adopted) == 8 and "the other eight of the" in page
+        summary = {row["slug"]: row for row in csv.DictReader(file)}
+    rows = [summary[unit] for unit, _ in UNITS]
+    assert [row["refrigerant"] for row in rows] == ["R32", "R410A", "R290"]
+    assert len(summary) - len(rows) == 7 and "has these and seven other units" in flat(page)
     bias = sentence(
         _alt(page, "calibration-points"),
-        "The mean deviation goes from {} to {} % for the 9 kW R410A unit and from {} to {} % for the 16 kW R290 unit.",
+        "The mean deviation goes from {} to {} % for the R32 unit, from {} to {} % for the R410A unit and from {} to {} "
+        "% for the R290 unit.",
     )
     spread = sentence(
         page,
-        "the mean absolute deviation of the R410A unit goes from {} to {} % and of the R290 unit from {} to {} %.",
+        "the mean absolute deviation of the R32 unit goes from {} to {} %, of the R410A unit from {} to {} % and of the "
+        "R290 unit from {} to {} %.",
     )
     for figures, column in ((bias, "bias"), (spread, "mape")):
-        model = [float(row[f"{kind}_{column}_pct"]) for row in adopted.values() for kind in ("default", "cal")]
+        model = [float(row[f"{kind}_{column}_pct"]) for row in rows for kind in ("default", "cal")]
         for figure, number in zip(figures, model, strict=True):
             quotes(figure, number, column)
     # The drawn points are the ones those means are taken over.
     drawn = _chart("calibration-points")["series"]
-    for row, before, after in zip(adopted.values(), drawn[::2], drawn[1::2], strict=True):
+    for row, before, after in zip(rows, drawn[::2], drawn[1::2], strict=True):
         for points, kind in ((before, "default"), (after, "cal")):
             assert len(points["y"]) == int(row["fitted"])
             assert sum(points["y"]) / len(points["y"]) == pytest.approx(float(row[f"{kind}_bias_pct"]), abs=0.06)
+    seconds = [float(row["seconds"]) for row in summary.values() if row["rows"] == "15"]
+    assert "A catalogue of 15 rows takes a second or two." in flat(page) and sum(seconds) / len(seconds) < 2.0
+
+
+def _calibration_example(outdoor: float, k_ov: float) -> dict[str, Any]:
+    """The unit of the guide's example at 45 °C water, its published capacity and a factor ``k_ov``: one full cycle."""
+    from validation.parity.run import _build_model
+    from validation.parity.spec import load_all
+
+    from tmhp import CompressorMapScale
+    from tmhp.standard_conditions import en14511_condenser_water
+
+    (catalog,) = load_all("panasonic_wh_mxc09j3e8")
+    (point,) = (p for p in catalog.points if (p.t_source_C, p.t_sink_C) == (outdoor, 45))
+    capacity = point.q_kW * 1000.0
+    water, flow = en14511_condenser_water(45.0, capacity)
+    model = _build_model(catalog, {"compressor_scale": CompressorMapScale(k_ov=k_ov)})
+    return model.analyze_steady(T_tank_w=water, T0=outdoor, Q_ref_tank=capacity, m_dot_w=flow, return_dict=True)
+
+
+@pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
+def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
+    """What the guide says 1 kg of refrigerant takes and gives is the model's result at that operating point."""
+    page = _page("calibrate-compressor")
+    result = _calibration_example(7, 1.0)
+    compressor, fan, heat = (
+        result[key] / result["m_dot_ref [kg/s]"] / 1000.0 for key in ("E_cmp [W]", "E_ou_fan [W]", "Q_ref_tank [W]")
+    )
+    ideal = compressor * result["eta_ov [-]"]
+    extra, reaches = compressor - ideal, 1.0 - result["f_loss [-]"]
+    outdoor_air = (result["h_ref_cmp_in [J/kg]"] - result["h_ref_exp_in [J/kg]"]) / 1000.0
+    expected = {
+        "Isentropic compression": [ideal, ideal],
+        "Additional electricity": [extra, extra],
+        "Outdoor fan": [fan, fan],
+        "**Electricity**": [compressor + fan, ideal + fan, extra],
+        "Heat from the outdoor air": [outdoor_air, outdoor_air],
+        "Compressor electricity that reaches the refrigerant": [reaches * compressor, reaches * ideal, reaches * extra],
+        "**Heat to the water**": [heat, outdoor_air + reaches * ideal, reaches * extra],
+    }
+    shown = table(page, "Energy for 1 kg of refrigerant [kJ]")
+    assert shown.pop("Quantity") == ["``k_ov`` = 1", "Any ``k_ov``"] and list(shown) == list(expected)
+    for name, numbers in expected.items():
+        now, any_k_ov = shown[name]
+        cells = re.findall(r"\d+\.\d", now + " " + any_k_ov)
+        for cell, number in zip(cells, numbers, strict=True):
+            quotes(cell, number, name)
+        grows = name in ("Additional electricity", "**Electricity**", "**Heat to the water**") or "reaches" in name
+        assert ("``k_ov``" in any_k_ov) == grows, name
+    # The two sums of the last column are the electricity and the heat of the first.
+    assert outdoor_air + reaches * compressor == pytest.approx(heat, rel=1e-3)
+    (share,) = sentence(page, "Of the compressor's electricity {} reaches the refrigerant")
+    quotes(share, reaches, "1 - f_loss")
+    ((heat_0, heat_1, power_0, power_1),) = re.findall(
+        r"\\frac\{([\d.]+) \+ ([\d.]+)\\,k_\{ov\}\}\{([\d.]+) \+ ([\d.]+)\\,k_\{ov\}\}", page
+    )
+    assert shown["**Heat to the water**"][1] == f"**{heat_0} + {heat_1}** ``k_ov``"
+    assert shown["**Electricity**"][1] == f"**{power_0} + {power_1}** ``k_ov``"
+
+    # What the equation takes as fixed, in the full cycles at two values of k_ov.
+    coldest, warmest, low, high, fastest, slowest = sentence(
+        page,
+        "the evaporating temperature rises from {} to {} °C between {} and {}, and the speed falls from {} to {} rev/s.",
+    )
+    for temperature, speed, k_ov in ((coldest, fastest, low), (warmest, slowest, high)):
+        cycle = _calibration_example(7, float(k_ov))
+        quotes(temperature, cycle["T_ref_evap_sat [°C]"], f"evaporating at {k_ov}")
+        quotes(speed, cycle["cmp_rpm [rpm]"] / 60.0, f"speed at {k_ov}")
+
+    # The efficiency of this cycle, in the words of "What the factor changes".
+    efficiency, inverse, ratio, additional = sentence(
+        page,
+        "A compressor of overall efficiency {} takes 1/{} = {} times the electricity of an ideal, isentropic "
+        "compression: that electricity and another {} of it.",
+    )
+    assert efficiency == inverse
+    quotes(efficiency, result["eta_ov [-]"], "eta_ov")
+    quotes(ratio, compressor / ideal, "1/eta_ov")
+    quotes(additional, extra / ideal, "1/eta_ov - 1")
+    factor, scaled, lowered = sentence(
+        page, "With ``k_ov`` = {} the additional part is {} and the overall efficiency {}."
+    )
+    quotes(scaled, float(factor) * extra / ideal, "scaled part")
+    quotes(lowered, 1.0 / (1.0 + float(factor) * extra / ideal), "scaled eta_ov")
+
+
+@pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
+def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
+    """The COPs and the gaps between curve and full cycle in the alt text are those drawn; the full cycles missing in
+    the chart are the two the text names, and the unit does not run there."""
+    from scripts.data.figures.cop_by_k_ov import FULL
+
+    page = _page("calibrate-compressor")
+    first, k_first, last, k_last, near, warm_1, warm_2, far, cold = sentence(
+        _alt(page, "cop-by-k-ov"),
+        "At 7 °C it falls from {} at k_ov {} to {} at {}. The full cycles lie within {} % of the curves at {} and {} °C "
+        "and within {} % at {} °C.",
+    )
+    rows = {(row[0], row[1]): row[2:] for row in _chart("cop-by-k-ov")["table"]["rows"]}
+    assert "at three outdoor temperatures" in _alt(page, "cop-by-k-ov")
+    assert {name for name, _ in rows} == {f"{outdoor} °C" for outdoor in (warm_1, warm_2, cold)}
+    # "At −7 °C the unit does not run at 1.6 and 2, where the discharge gas would be above its limit."
+    outdoor, *off = sentence(
+        page, "At {} °C the unit does not run at {} and {}, where the discharge gas would be above its limit."
+    )
+    assert {(f"{outdoor} °C", float(k_ov)) for k_ov in off} == set(product({name for name, _ in rows}, FULL)) - set(
+        rows
+    )
+    for k_ov in off:
+        result = _calibration_example(float(outdoor.replace("−", "-")), float(k_ov))
+        assert result["failure_reason"] == "discharge_temp_above_max", k_ov
+    quotes(first, rows["7 °C", float(k_first)][0], "first COP")
+    quotes(last, rows["7 °C", float(k_last)][0], "last COP")
+    for key, (full, curve, off) in rows.items():
+        assert off == pytest.approx(100.0 * (curve / full - 1.0), abs=0.05), key
+        assert abs(off) < 0.01 or key[1] != 1.0, key  # the cycle the curve is computed from
+    for bound, outdoors in ((near, (warm_1, warm_2)), (far, (cold,))):
+        largest = max(abs(off) for (name, _), (_, _, off) in rows.items() if name[:-3] in outdoors)
+        assert 0.9 * float(bound) < largest <= float(bound), outdoors
+
+
+def test_the_calibration_guide_names_the_range_of_the_factor() -> None:
+    """Both places that give the range of ``k_ov`` give the limits of the search."""
+    from tmhp.compressor_calibration import K_OV_LIMITS
+
+    page = _page("calibrate-compressor")
+    for template in (
+        "at each ``k_ov`` from {} to {} in steps of 0.001.",
+        "a limit of its range, {} to {}, outside which",
+    ):
+        assert tuple(float(k_ov) for k_ov in sentence(page, template)) == K_OV_LIMITS, template
 
 
 def test_the_months_of_the_example_file_are_the_ones_drawn_and_described() -> None:

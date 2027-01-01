@@ -158,20 +158,21 @@ def test_the_page_prints_the_start_values(cops: pd.DataFrame, fits: pd.DataFrame
     ]
     bound = kept["k_ov_change_max_pct"].max()
     assert bound <= float(within) < bound + 0.01
-    # "From 1.4 on the model falls short of the capacity of ..., from 1.45 on also of ...": both are row 10.
-    first, unit, second, other = sentence(
+    # The rows that drop out: which units lose one, from which start value on, and that it is the row of the page.
+    drops = sentence(
         page,
-        "From {} on the model falls short of the capacity of the A−15/W60 row of {}, and from {} on also of that of {}:",
+        "From {} on the model falls short of the capacity of the A−15/W60 row of WH-MXC09J3E8, and from {} on also of "
+        "that of WH-MXC12J9E8:",
     )
-    for start_value, name in ((first, unit), (second, other)):
-        slug = "panasonic_" + name.lower().replace("-", "_")
-        row = cops[(cops["slug"] == slug) & (cops["row"] == 10)].iloc[0]
-        solved = [step for step in study.STEPS if np.isfinite(row[study.column(round(1.0 + step, 6))])]
-        assert float(start_value) == next(round(1.0 + s, 6) for s in study.STEPS if s > max(solved)), name
-        unit_fits = fits[fits["slug"] == slug].set_index("step")["rows_fitted"]
-        assert unit_fits[unit_fits < unit_fits[study.LIBRARY_STEP]].index.tolist() == [
-            s for s in study.STEPS if s > max(solved)
-        ], name
+    own = fits[fits["step"] == study.LIBRARY_STEP].set_index("slug")["rows_fitted"]
+    first = fits[fits["rows_fitted"] < fits["slug"].map(own)].groupby("slug")["step"].min()
+    assert first.index.tolist() == ["panasonic_wh_mxc09j3e8", "panasonic_wh_mxc12j9e8"]
+    assert [float(k) for k in drops] == [round(1.0 + step, 6) for step in first]
+    for slug, step in first.items():
+        (catalog,) = study.catalogues([slug])
+        (row,) = (i for i, p in enumerate(catalog.points) if (p.t_source_C, p.t_sink_C) == (-15, 60))
+        cop = cops[(cops["slug"] == slug) & (cops["row"] == row)].iloc[0]
+        assert np.isnan(cop[study.column(1.0 + step)]) and np.isfinite(cop[study.column(1.0 + step - 0.05)]), slug
 
 
 def test_the_page_prints_the_error_measures(measures: pd.DataFrame) -> None:

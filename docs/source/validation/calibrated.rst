@@ -30,7 +30,7 @@ builds. It writes the records, a summary and the fixed figures of
       - 6.52 → 5.56
       - 6.17
       - −4.84 → −0.03
-      - 12.5 → 12.2
+      - 12.5 → 12.3
     * - WH-MXC12J9E8
       - 15/15
       - 1.073
@@ -61,7 +61,7 @@ builds. It writes the records, a summary and the fixed figures of
       - 11.0 → 9.1
     * - WH-UQ16HE8
       - 18/18
-      - 1.269
+      - 1.270
       - 8.85 → 7.60
       - 7.73
       - +6.03 → −0.57
@@ -85,7 +85,7 @@ builds. It writes the records, a summary and the fixed figures of
       - 1.220
       - 4.94 → 4.34
       - 4.98
-      - +4.78 → −0.30
+      - +4.78 → −0.31
       - 19.2 → 13.2
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - 10/15
@@ -124,69 +124,65 @@ Choices behind the fit
 The fit solves every row with the full cycle at three values of ``k_ov`` and reads
 the COP at any other value from the curve through them
 (:ref:`calibration-cop-curve`). ``validation/calibration/method.py`` solves the
-rows of the same ten catalogues at 39 values and compares the three values the fit
-starts from, and the error it makes small. It writes the COPs and both tables to
-``validation/results/calibration_method/``.
+rows of the same ten catalogues at 37 values of ``k_ov``, repeats the fits from
+other start values, and compares the errors a fit can make small. It writes the
+COPs, the fits and both tables to ``validation/results/calibration_method/``.
 
 Start values
 ------------
 
-The three values are 1/S, 1 and S. The table gives the difference between the
-curve and the full cycle at 15 values of ``k_ov`` from 0.59 to 1.70, in % of the
-COP, and how many of the 145 rows the default maps solve get no curve.
+The fit starts from 0.7, 1 and 1.3. The table repeats the ten fits from other
+values: the rows fitted, and the largest change of a unit's ``k_ov`` from the one
+the library finds. The last two columns are the difference between the curve
+through the three start values and the full cycle, in % of the COP, at 15 values
+of ``k_ov`` from 0.59 to 1.70.
 
-.. list-table:: Difference between the curve and the full cycle [%], by the distance of the start values
+.. list-table:: The fit from other start values
     :name: validation-calibrated-start-values
     :header-rows: 1
-    :widths: 12 22 22 22 22
+    :widths: 22 15 25 19 19
 
-    * - S
-      - Mean
-      - 99th percentile
-      - Largest
-      - Rows without a curve
-    * - 1.05
-      - 0.041
-      - 0.69
-      - 7.17
-      - 0
-    * - 1.10
+    * - Start values
+      - Rows fitted
+      - Largest change of ``k_ov`` [%]
+      - Curve, mean [%]
+      - Curve, largest [%]
+    * - 0.9, 1, 1.1
+      - 144
+      - 0.04
       - 0.028
-      - 0.54
-      - 2.48
-      - 1
-    * - 1.20
-      - 0.024
-      - 0.45
-      - 1.57
-      - 0
-    * - 1.35
+      - 2.33
+    * - 0.8, 1, 1.2
+      - 144
+      - 0.02
+      - 0.022
+      - 1.19
+    * - 0.7, 1, 1.3
+      - 144
+      - --
+      - 0.015
+      - 0.65
+    * - 0.65, 1, 1.35
+      - 144
+      - 0.02
       - 0.014
-      - 0.26
-      - 0.56
-      - 0
-    * - 1.40
-      - 0.013
-      - 0.20
+      - 0.55
+    * - 0.6, 1, 1.4
+      - 143
+      - 1.42
+      - 0.014
       - 0.48
-      - 2
-    * - 1.50
-      - 0.011
-      - 0.13
-      - 0.30
-      - 3
-    * - 2.00
-      - 0.032
-      - 0.27
-      - 0.38
-      - 8
+    * - 0.5, 1, 1.5
+      - 142
+      - 4.15
+      - 0.018
+      - 0.33
 
-The library uses S = 1.35. Of the 13 distances tried it is the widest that gives
-every row a curve, and of those that do it has the smallest differences. With
-values close together the small scatter of the solved COPs grows large in the
-curve. With values far apart the model falls short of the published capacity of
-more rows at the largest of them. The start values do not decide the result: the
-fit solves every row again at the ``k_ov`` it finds.
+The start values do not decide the result. The fit solves every row again at the
+``k_ov`` it finds, and for steps up to 0.35 either side of 1 it ends within 0.07 %
+of the same one. From 1.4 on the model falls short of the capacity of the A−15/W60
+row of WH-MXC09J3E8, and from 1.45 on also of that of WH-MXC12J9E8: the row drops
+out of the fit, and ``k_ov`` changes with the rows.
 
 Measure of the error
 --------------------
@@ -224,13 +220,17 @@ last column is the change of ``k_ov`` from the value the logarithm gives.
     * - Relative power error, squared
       - 4.97
       - 5.42
-      - −2.2 (−5.1 to −1.0)
+      - −2.2 (−5.2 to −1.0)
 
-At a given capacity the electric power is the capacity over the COP, so the
-logarithm of the one ratio is minus that of the other, and both give the same
+A model COP of twice the catalogue's has a relative error of +100 %, one of half
+the catalogue's −50 %. For the electric power it is the other way round, since at a
+given capacity the power is the capacity over the COP. The logarithm gives both the
+same size, +0.69 and −0.69, for the COP and for the power, so both give the same
 ``k_ov``. The squared relative errors do not: on every unit that of the COP gives a
-larger ``k_ov`` than the logarithm, and that of the power a smaller one. The squared
-COP difference counts rows of high COP more and leaves the largest error.
+larger ``k_ov`` than the logarithm, and that of the power a smaller one. A fit to
+relative errors favours predictions that are too low, and one to the logarithm of
+the ratio does not (`Tofallis, 2015 <https://doi.org/10.1057/jors.2014.103>`_). The
+squared COP difference counts rows of high COP more and leaves the largest error.
 
 
 Citations

@@ -186,6 +186,8 @@ def _calibration_example(outdoor: float, k_ov: float) -> dict[str, Any]:
 @pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     """What the guide says 1 kg of refrigerant takes and gives is the model's result at that operating point."""
+    from tmhp.compressor_calibration import START_VALUES
+
     page = _page("calibrate-compressor")
     result = _calibration_example(7, 1.0)
     compressor, fan, heat = (
@@ -223,7 +225,7 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     coldest, warmest, low, high = sentence(
         page, "the evaporating temperature rises from {} to {} °C between {} and {}."
     )
-    for temperature, k_ov, factor in ((coldest, low, 1 / 1.35), (warmest, high, 1.35)):
+    for temperature, k_ov, factor in ((coldest, low, START_VALUES[0]), (warmest, high, START_VALUES[2])):
         quotes(k_ov, factor, "start value")
         quotes(temperature, _calibration_example(7, factor)["T_ref_evap_sat [°C]"], f"evaporating at {factor}")
 
@@ -246,9 +248,13 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
 
 @pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
-    """The COPs and the gaps between curve and full cycle in the alt text are those drawn, and the gap at −7 °C
-    begins where the model lowers the superheat."""
+    """The COPs and the gaps between curve and full cycle in the alt text are those drawn, the caption and the first
+    step name the values the curves go through, and the gap at −7 °C begins where the model lowers the superheat."""
+    from tmhp.compressor_calibration import START_VALUES
+
     page = _page("calibrate-compressor")
+    named = re.findall(r"at ``k_ov`` = ([\d.]*\d), ([\d.]*\d) and ([\d.]*\d)", flat(page))
+    assert named == [tuple(f"{k:g}" for k in START_VALUES)] * 2
     alt = _alt(page, "cop-by-k-ov")
     rows = {(row[0], row[1]): row[2:] for row in _chart("cop-by-k-ov")["table"]["rows"]}
     first, k_first, last, k_last, off_1, k_1, off_2, k_2 = sentence(

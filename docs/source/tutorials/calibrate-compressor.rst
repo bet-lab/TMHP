@@ -105,7 +105,7 @@ both divided by 55.0 it reads
     \mathrm{COP} = \frac{a + b\,k_{ov}}{1 + g\,k_{ov}}
 
 The temperatures of the cycle also move a little with ``k_ov``: here the
-evaporating temperature rises from 1.0 to 1.4 °C between 0.74 and 1.35. The three
+evaporating temperature rises from 1.0 to 1.3 °C between 0.7 and 1.3. The three
 constants are therefore not taken from one cycle. Each row is solved with the full
 cycle at three values of ``k_ov``, and its curve goes through the three COPs.
 
@@ -115,7 +115,7 @@ cycle at three values of ``k_ov``, and its curve goes through the three COPs.
    :alt: COP of WH-MXC09J3E8 at 45 °C water against k_ov at three outdoor temperatures. At 7 °C it falls from 4.26 at k_ov 0.5 to 2.91 at 2. The full cycles the curves do not use lie on them, except two at −7 °C, which lie above: by 0.3 % at 1.6, by 1.0 % at 2.
 
    The COP of WH-MXC09J3E8 at 45 °C water. Each curve goes through the full cycles
-   at ``k_ov`` = 1/1.35, 1 and 1.35; the other points are full cycles it does not
+   at ``k_ov`` = 0.7, 1 and 1.3; the other points are full cycles it does not
    use.
 
 A curve holds as long as the cycle keeps its settings. At −7 °C the discharge gas
@@ -126,7 +126,7 @@ low.
 How the factor is found
 =======================
 
-#. Solve every row with the full cycle at ``k_ov`` = 1/1.35, 1 and 1.35 and put the
+#. Solve every row with the full cycle at ``k_ov`` = 0.7, 1 and 1.3 and put the
    curve through the three COPs.
 #. Take the ``k_ov`` with the smallest sum of squared
    ``ln(COP_curve / COP_catalogue)`` over the rows.

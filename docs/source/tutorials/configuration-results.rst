@@ -109,7 +109,7 @@ steps. The grouped fields return pandas Series with the frame's index.
    ``run.tank.temperature_C`` at the end of each step, and ``run.tank.heat_W`` and
    ``run.performance.power_W`` averaged over it.
 
-The hour takes 0.80 kWh. The compressor reaches the upper limit of 65 °C partway
+The hour takes 0.81 kWh. The compressor reaches the upper limit of 65 °C partway
 through the second step and stops, so the average of that step is lower. The draw
 does not bring the tank down to 55 °C, and the compressor stays off.
 

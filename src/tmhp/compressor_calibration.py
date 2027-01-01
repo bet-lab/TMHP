@@ -139,7 +139,7 @@ class PointOutcome:
     COPs from: ``power_share``, the part of the electricity that ``k_ov`` scales
     (the compressor's beyond the isentropic work), and ``heat_share``, the part
     of the useful heat that comes from it, 0 in cooling. ``ValueError`` for a
-    row with a result that lacks one of them.
+    row with a result that lacks one of them, and for a COP without a result.
     """
 
     feasible: bool
@@ -161,6 +161,8 @@ class PointOutcome:
     def __post_init__(self) -> None:
         if self.feasible and not all(map(math.isfinite, (self.cop, self.power_share, self.heat_share))):
             raise ValueError("a row with a result needs cop, power_share and heat_share")
+        if not self.feasible and not math.isnan(self.cop):
+            raise ValueError("a row without a result has no cop")
 
     @property
     def below_isentropic(self) -> bool:
@@ -185,7 +187,7 @@ def _number(result: Mapping[str, Any] | pd.Series, key: str) -> float:
     """The finite number a row holds under ``key``, or NaN."""
     try:
         value = float(result[key])
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         return math.nan
     return value if math.isfinite(value) else math.nan
 
@@ -314,7 +316,7 @@ class CompressorCalibration:
     adapter: str
     #: The values of ``k_ov`` the fit solved with the full cycle, in this order; the first is 1, the default maps.
     passes: tuple[float, ...]
-    #: Rows solved, each at one value of ``k_ov``: for the fit and for ``error_held_out``.
+    #: Full cycles asked for: the rows times the values of ``k_ov``, those of the fit and of ``error_held_out``.
     cycle_evaluations: int
     coefficient_version: str = COEFFICIENT_VERSION
 
@@ -386,8 +388,8 @@ class CompressorCalibration:
 
         The factor scales one set of default maps: on other maps the same number
         describes another machine, so a record of other maps is refused rather
-        than applied. So is a record of another layout (``ValueError``); fitting
-        the catalogue again takes a second or two.
+        than applied. So is a record of another ``schema`` (``ValueError``);
+        fitting the catalogue again takes a second or two.
         """
         version = data.get("coefficient_version")
         if version != COEFFICIENT_VERSION:
@@ -401,7 +403,7 @@ class CompressorCalibration:
                 "Fit the catalogue again."
             )
         return cls(
-            scale=CompressorMapScale(k_ov=float(data["k_ov"])),
+            scale=CompressorMapScale(k_ov=data["k_ov"]),
             points=pd.DataFrame({k: [np.nan if v is None else v for v in col] for k, col in data["points"].items()}),
             excluded=list(data["excluded"]),
             adapter=data["adapter"],
@@ -498,6 +500,21 @@ def _calibrate(
     published = np.array([p.cop for p in rows])
     solved: dict[float, list[PointOutcome]] = {}  # all rows at each k_ov asked for, shared by the fits below
 
+    def solve(k_ov: float) -> list[PointOutcome]:
+        """Every row at ``k_ov``, solved once; ``ValueError`` when the model gives the results of 1 again."""
+        if k_ov not in solved:
+            solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
+            same = [
+                (a.cop, a.power_share) == (b.cop, b.power_share)
+                for a, b in zip(solved[1.0], solved[k_ov], strict=True)
+                if a.feasible and b.feasible
+            ]
+            if k_ov != 1.0 and same and all(same):
+                raise ValueError(
+                    "the COPs do not change with k_ov: make_model(scale) must pass on compressor_scale=scale"
+                )
+        return solved[k_ov]
+
     def mean_error(used: list[int], k0: float, k_ov: float | np.ndarray) -> np.ndarray:
         """The mean absolute COP error of the rows ``used`` at each ``k_ov``, from their cycles at ``k0``."""
         cops = cop_at([solved[k0][i] for i in used], k0, k_ov)
@@ -509,9 +526,7 @@ def _calibrate(
         k_ov = 1.0
         while k_ov not in passes:  # the fit chooses from a finite number of values, so one comes again
             passes.append(k_ov)
-            if k_ov not in solved:
-                solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
-            used = [i for i in used if solved[k_ov][i].feasible]
+            used = [i for i in used if solve(k_ov)[i].feasible]
             if not used:
                 return math.nan, passes, used
             k_ov = float(_K_OV[mean_error(used, k_ov, _K_OV).argmin()])
@@ -527,8 +542,6 @@ def _calibrate(
             f"the model solves none of the {len(rows)} catalogue rows at k_ov "
             f"{', '.join(f'{k:g}' for k in passes)}: {reasons}" + (f". {hint}" if hint else "")
         )
-    if len(passes) > 1 and all(solved[passes[1]][i].cop == solved[1.0][i].cop for i in used):
-        raise ValueError("the COPs do not change with k_ov: make_model(scale) must pass on compressor_scale=scale")
     held_out = np.full(len(rows), math.nan)
     for i in used:
         without, _, left = fit([j for j in range(len(rows)) if j != i])

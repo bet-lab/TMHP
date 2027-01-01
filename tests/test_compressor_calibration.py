@@ -13,8 +13,9 @@ import functools
 import json
 import math
 import warnings
+from collections import Counter
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -352,17 +353,20 @@ def test_a_held_out_error_is_that_of_a_fit_without_the_row(seed: int) -> None:
         assert points.loc[i, "error_held_out"] == pytest.approx(expected, rel=1e-12, nan_ok=True)
 
 
-def test_a_fit_without_a_row_may_keep_a_row_that_the_fit_to_all_loses() -> None:
-    """Three warm rows take the fit to 2, where the three cold rows have no result; without one of them it ends at 1.2.
+@pytest.mark.parametrize("n", [1, 3])
+def test_a_fit_without_a_row_may_keep_a_row_that_the_fit_to_all_loses(n: int) -> None:
+    """``n`` warm rows take the fit to 2, where the ``n`` cold rows have no result; without one of them it ends at 1.2.
 
-    The errors of the warm rows held out are those at 1.2, not the zeros of the other two warm rows at 2.
+    The errors of the warm rows held out are those at 1.2, not the zeros of the other warm rows at 2. They are there
+    also when one warm row is all that the fit keeps.
     """
-    table = lines_catalogue((1.2, 1.2, 1.2, 2.0, 2.0, 2.0), T0=(-15.0, -10.0, -5.0, 5.0, 10.0, 15.0))
-    cal = fit_lines(table, Lines(highest=dict.fromkeys((-15.0, -10.0, -5.0), 1.9)))
-    assert cal.k_ov == 2.0 and cal.points["fitted"].tolist() == [False] * 3 + [True] * 3
-    at_1_2 = errors_at(table, np.array([1.2]))[0, 3:]
+    cold, warm = (-15.0, -10.0, -5.0)[:n], (5.0, 10.0, 15.0)[:n]
+    table = lines_catalogue((1.2,) * n + (2.0,) * n, T0=cold + warm)
+    cal = fit_lines(table, Lines(highest=dict.fromkeys(cold, 1.9)))
+    assert cal.k_ov == 2.0 and cal.points["fitted"].tolist() == [False] * n + [True] * n
+    at_1_2 = errors_at(table, np.array([1.2]))[0, n:]
     assert at_1_2.min() > 0.13
-    assert cal.points["error_held_out"].tolist()[3:] == pytest.approx(at_1_2.tolist())
+    assert cal.points["error_held_out"].tolist()[n:] == pytest.approx(at_1_2.tolist())
 
 
 def test_a_row_without_a_result_at_the_k_ov_of_the_others_has_no_held_out_error() -> None:
@@ -373,6 +377,65 @@ def test_a_row_without_a_result_at_the_k_ov_of_the_others_has_no_held_out_error(
     held_out = cal.points["error_held_out"]
     assert held_out.isna().tolist() == [True, False, False, False, False]
     assert cal.mean_abs_error["held_out"] == pytest.approx(held_out[1:].abs().mean())
+
+
+def test_no_row_is_solved_twice_at_a_k_ov() -> None:
+    """The fits without a row take the cycles of the fit to all where they can; ``cycle_evaluations`` counts each once."""
+    asked: Counter[tuple[float, float]] = Counter()
+
+    class Counted(Lines):
+        """:class:`Lines`, counting the rows it solves."""
+
+        def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
+            """The outcome of the formula, noted under its ``k_ov`` and row."""
+            asked[model.k_ov, point.T0] += 1
+            return super().solve(model, point)
+
+    cal = fit_lines(lines_catalogue((1.2, 1.2, 1.3, 1.5, 1.5)), Counted())
+    assert len({k_ov for k_ov, _ in asked}) > len(cal.passes) > 1  # some values only for a row held out
+    assert set(asked.values()) == {1} and len(asked) == cal.cycle_evaluations
+
+
+@pytest.mark.parametrize(
+    ("k_ov", "highest", "passes"),
+    [((1.6,) * 5, {-15.0: 0.9}, (1.0, 1.6)), ((0.8, 0.9, 1.0, 1.1, 1.2), {}, (1.0,))],
+    ids=["with a row left out", "with a fit that ends at 1"],
+)
+def test_an_ignored_scale_is_noticed_at_the_first_other_value(
+    k_ov: tuple[float, ...], highest: dict[float, float], passes: tuple[float, ...]
+) -> None:
+    """A model that repeats every result at another ``k_ov`` is refused at once, also when a row is left out.
+
+    Rows that ask for 1 together end the fit there. The first other value is then that of a fit without one of them.
+    """
+    table, built = lines_catalogue(k_ov), []
+    assert fit_lines(table, Lines(highest=highest)).passes == passes
+
+    def ignoring(scale: CompressorMapScale) -> CompressorMapScale:
+        """The default scale whatever ``scale`` is."""
+        built.append(scale.k_ov)
+        return CompressorMapScale()
+
+    with pytest.raises(ValueError, match="do not change with k_ov: make_model"):
+        calibrate_compressor(ignoring, table, adapter=Lines(highest=highest))
+    assert len(built) == 2
+
+
+def test_a_cop_rounded_as_printed_is_no_ignored_scale() -> None:
+    """With a COP of two decimals the model at 1.001 repeats the COP of 1; the fit goes on and ends where it can."""
+
+    class Printed(Lines):
+        """:class:`Lines` with the COP as a catalogue prints it."""
+
+        def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
+            """The outcome of the formula, its COP to two decimals."""
+            outcome = super().solve(model, point)
+            return replace(outcome, cop=round(outcome.cop, 2))
+
+    table = lines_catalogue(1.0, T0=(7.0,)).assign(cop=3.169)
+    cal = fit_lines(table, Printed())
+    assert cal.passes[:2] == (1.0, 1.001) and abs(cal.k_ov - 1.0) < 0.02
+    assert cal.points["cop_default"].tolist() == [3.17]
 
 
 def test_the_fit_goes_on_until_a_value_comes_again() -> None:
@@ -409,12 +472,15 @@ def test_a_left_out_row_names_the_first_value_without_a_result() -> None:
 
 
 def test_a_row_with_a_result_needs_its_cop_and_its_shares() -> None:
-    """An adapter that leaves one of the three out is told so; a row without a result needs none."""
+    """An adapter that leaves one of the three out is told so. A row without a result needs none, and has no COP: that
+    of a smaller capacity is not the catalogue's."""
     whole = {"cop": 3.0, "power_share": 0.3, "heat_share": 0.1}
-    assert PointOutcome(True, **whole).feasible and not PointOutcome(False, "capacity_short").feasible
+    assert PointOutcome(True, **whole).feasible and not PointOutcome(False, "capacity_short", Q=3200.0).feasible
     for name in whole:
         with pytest.raises(ValueError, match="needs cop, power_share and heat_share"):
             PointOutcome(True, **{key: value for key, value in whole.items() if key != name})
+    with pytest.raises(ValueError, match="a row without a result has no cop"):
+        PointOutcome(False, "capacity_short", Q=3200.0, cop=3.0)
 
 
 def test_diagnostics_reject_no_row() -> None:
@@ -540,14 +606,19 @@ def test_a_table_that_cannot_be_read_is_refused(table, columns, message) -> None
         calibrate_compressor(lambda scale: scale, table, columns=columns, adapter=Lines())
 
 
-@pytest.mark.parametrize("cell", [math.nan, math.inf, None, pd.NA, "n/a"], ids=str)
+@pytest.mark.parametrize(
+    "cell", [math.nan, math.inf, None, pd.NA, "n/a", 10**400], ids=["nan", "inf", "None", "NA", "text", "10^400"]
+)
 @pytest.mark.parametrize("name", ["T0", "T_w_out", "Q", "cop"])
 def test_a_cell_without_a_number_is_named(name: str, cell: object) -> None:
     """An empty cell of any column is refused with its row and quantity, not fitted around or passed to the model."""
     table = lines_catalogue(1.0).astype(object)
     table.loc[2, name] = cell
-    with pytest.raises(ValueError, match=rf"^catalogue row 2: no number for \['{name}'\]$"):
-        fit_lines(table)
+    for columns in (None, {name: "a name of its own"}):
+        with pytest.raises(ValueError, match=rf"^catalogue row 2: no number for \['{name}'\]$"):
+            calibrate_compressor(
+                lambda scale: scale, table.rename(columns=columns or {}), columns=columns, adapter=Lines()
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -570,11 +641,13 @@ def test_a_fit_is_deterministic_and_its_record_round_trips() -> None:
 def test_a_record_of_other_default_maps_or_another_layout_is_refused() -> None:
     """The factor means something on its own maps only, and a record of 0.1.0 has another layout.
 
-    A record without its ``k_ov`` is not read as the default maps.
+    A record without its ``k_ov`` is not read as the default maps, nor one whose ``k_ov`` is no number.
     """
     record = fit_lines(lines_catalogue(1.2)).to_dict()
     with pytest.raises(KeyError, match="k_ov"):
         CompressorCalibration.from_dict({name: value for name, value in record.items() if name != "k_ov"})
+    with pytest.raises(TypeError, match="k_ov must be a real number, got True"):
+        CompressorCalibration.from_dict({**record, "k_ov": True})
     with pytest.raises(CalibrationVersionError, match="Fit the catalogue again"):
         CompressorCalibration.from_dict({**record, "coefficient_version": "ossorio-r290-te-2026-11-21"})
     with pytest.raises(ValueError, match=r"record of schema 1; the library reads 2\. Fit the catalogue again"):

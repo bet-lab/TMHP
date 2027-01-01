@@ -45,12 +45,13 @@ FROST_KEYS = (
 #: E_cmp moved by -0.07 to +0.19 %), and with the superheat fixed (#373): the first three points ran at an
 #: approach of 4.7 to 5.2 K with less than 5 K of superheat and run at 5.5 K, 0.1 to 0.6 % below the COP
 #: recorded before; the last, at -15 degC until then, has no operating point within PR 11 there any more.
+#: Recorded again on the ten-constant maps (#442): E_cmp is 2 to 11 % higher.
 FROST_FREE_STEADY = {
-    (2.0, 45.0, 8000.0): (7999.999999999996, 2340.434077593642, 67.98316277841947, 2408.4172403720618, 3.321683579529652, 0.043757128799159634, -3.5),
-    (0.0, 45.0, 8000.0): (8000.000000000001, 2464.3032150043346, 63.13891239494958, 2527.4421273992843, 3.1652554625382976, 0.04334722289358603, -5.5),
-    (-7.0, 45.0, 8000.0): (7999.999999999999, 2936.124225148998, 47.37087670956639, 2983.4951018585643, 2.6814188483220267, 0.04156526199005898, -12.5),
-    (2.0, 35.0, 15000.0): (14999.999999999996, 3872.0639887086486, 224.60894939293476, 4096.672938101583, 3.661507820282833, 0.07699232640921853, -5.720337665629131),
-    (-12.0, 55.0, 15000.0): (10593.749999999998, 5214.508659195338, 60.84547008471984, 5275.354129280057, 2.0081590240929965, 0.05253155032417247, -17.5),
+    (2.0, 45.0, 8000.0): (7999.999999999999, 2384.313146036238, 66.31565769735539, 2450.6288037335935, 3.264468281696437, 0.043448985441661536, -3.5),
+    (0.0, 45.0, 8000.0): (7999.999999999998, 2512.883640135234, 61.40540191002452, 2574.2890420452586, 3.1076541403618148, 0.04300189248066693, -5.5),
+    (-7.0, 45.0, 8000.0): (7999.999999999999, 3048.302010131054, 44.545390673196295, 3092.8474008042504, 2.586613228289153, 0.04080142368802838, -12.5),
+    (2.0, 35.0, 15000.0): (14999.99999999999, 4234.179409085962, 224.60894936322188, 4458.788358449184, 3.3641426311647495, 0.074775723740313, -5.504711977247837),
+    (-12.0, 55.0, 15000.0): (10593.749999999998, 5811.320927284927, 46.99678296129345, 5858.3177102462205, 1.808326301844553, 0.04870766065793163, -17.5),
 }  # fmt: skip
 STEADY_KEYS = (
     "Q_ref_tank [W]",
@@ -63,12 +64,13 @@ STEADY_KEYS = (
 )
 #: The 6 h run of :func:`_cold_run` without the correction (recorded on the
 #: compressor maps of 2026-11-21, #222; again on the default maps, #274, where
-#: E_tot was 8.199686135037155 kWh): E_tot [kWh], Q_ref_tank [kWh], final
+#: E_tot was 8.199686135037155 kWh; again on the ten-constant maps, #442, where
+#: it was 8.195046558688585 kWh before): E_tot [kWh], Q_ref_tank [kWh], final
 #: and lowest tank temperature [degC], summed runtime fraction, steps with the
 #: compressor on.
 FROST_FREE_DYNAMIC = (
-    8.195046558688585,
-    18.742163179623088,
+    8.818470555133974,
+    18.74216317962308,
     63.75835951394356,
     46.557184756577044,
     7.496865271849234,
@@ -302,11 +304,11 @@ def test_outdoor_humidity_is_an_optional_input(frosting):
 
 
 def test_request_the_unit_cannot_make_up_under_frost_is_delivered_short(frosting, frost_free):
-    """A0/W35 at the nameplate: the compressor is at its speed ceiling before the mean reaches 15 kW.
+    """A-7/W35 at the nameplate: the compressor is at its speed ceiling before the mean reaches 15 kW.
 
-    (At A2/W35 the frost-free duty that makes up 15 kW, 19.1 kW, is still below the ceiling's 19.5 kW.)
+    (At A0/W35 the frost-free duty that makes up 15 kW, 18.9 kW, is still below the ceiling's 20.1 kW.)
     """
-    result = frosting.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0)
+    result = frosting.analyze_steady(T_tank_w=35.0, T0=-7.0, Q_ref_tank=15000.0)
     assert result["failure_reason"] == "none" and result["capacity_clamped"] == "max"
     assert result["cmp_rpm [rpm]"] == pytest.approx(60.0 * frosting.rps_max, rel=1e-9)
     assert result["Q_request [W]"] == 15000.0
@@ -314,7 +316,7 @@ def test_request_the_unit_cannot_make_up_under_frost_is_delivered_short(frosting
     assert result["Q_ref_tank [W]"] == pytest.approx(delivered, rel=1e-12)
     assert 0.9 * 15000.0 < result["Q_ref_tank [W]"] < 15000.0 * (1.0 - 0.01)
     # Frost-free, the same request is met.
-    assert frost_free.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0)["capacity_clamped"] is None
+    assert frost_free.analyze_steady(T_tank_w=35.0, T0=-7.0, Q_ref_tank=15000.0)["capacity_clamped"] is None
 
 
 def test_envelope_ceiling_under_frost_reports_the_mean_it_delivers(frosting, frost_free):
@@ -503,7 +505,7 @@ def test_every_steady_row_has_the_same_keys_with_and_without_frost(frosting):
         "speed floor": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=2900.0),
         # No operating point (#278): off, with the outdoor air the request was asked under.
         "below the floor": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0),
-        "speed ceiling": frosting.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0),
+        "speed ceiling": frosting.analyze_steady(T_tank_w=35.0, T0=-7.0, Q_ref_tank=15000.0),
         "reduced": frosting.analyze_steady(T_tank_w=55.0, T0=-12.0, Q_ref_tank=15000.0),
         "off": frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=0.0),
         # No duty runs against an 80 degC tank at -7 degC.

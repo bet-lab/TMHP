@@ -489,8 +489,8 @@ class SolarThermalCollector(_SunFacingSurface):
         """Absorber temperature with no flow [K]: all absorbed heat is lost.
 
         The outdoor temperature while nothing is absorbed, whatever the loss
-        coefficients; infinite in the sun for a collector without losses
-        (``a1_stc = a2_stc = 0``).
+        coefficients; infinite as soon as a collector without losses
+        (``a1_stc = a2_stc = 0``) absorbs anything.
         """
         S = self.absorbed_irradiance(plane)
         if S == 0.0:

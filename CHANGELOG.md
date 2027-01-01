@@ -215,7 +215,8 @@ The measurements behind a change are in its issue or pull request, not here.
   without losses (`a2_stc=0` too). On a cold night `T_stc_stag [°C]` was empty
   and `stc_freeze_protected [-]` stayed `False`; with `a2_stc` above 0 nothing
   else changes. Without losses, a pumped loop that the stagnation lock-out had
-  once held off never ran again in that run; the lock-out now ends at night.
+  once held off never ran again in that run; the lock-out now ends at night like
+  that of any other collector.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

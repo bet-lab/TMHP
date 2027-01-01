@@ -2178,8 +2178,7 @@ def match_run_time(
     that the source is never warmer in the cycle than the run leaves it. Under
     less heat than in the step before a borehole recovers, and a longer run
     can leave it warmer: of two trials that both cool their source it is the
-    one that stays above the source's freezing limit (``above_freezing_K``), or
-    the one that cools it less.
+    one that cools it less.
 
     Where no cycle runs for a longer run, the longest that does is taken,
     unless the freezing limit refuses the longer, or holds the cycle of the
@@ -2190,9 +2189,9 @@ def match_run_time(
     runs for less than it was solved for; where every trial is refused the
     whole step is tried, if the source could be warmer for it.
 
-    No trial whose run takes the source below its freezing limit is returned
-    while one that does not is known. The trial returned need not be the last
-    one solved.
+    No trial whose run takes the source below its freezing limit
+    (``above_freezing_K``) is returned while one that does not is known. The
+    trial returned need not be the last one solved.
     """
 
     def spare(trial: SourceTrial) -> float:
@@ -2237,7 +2236,7 @@ def match_run_time(
             return high if freezing(high[1]) or freezing(low[1]) or too_cold(*low) else low
         if colder_by(*high) <= 0.0:
             return high
-        return min(high, low, key=lambda of: (max(0.0, colder_by(*of) - spare(of[1])), colder_by(*of)))
+        return min(high, low, key=lambda of: colder_by(*of))
 
     def not_too_cold(f: float, trial: SourceTrial) -> SourceTrial:
         """The trial, or another that is known if its run takes the source below the freezing limit."""

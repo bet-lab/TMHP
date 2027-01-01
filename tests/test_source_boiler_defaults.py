@@ -364,6 +364,10 @@ def test_a_point_is_solved_alike_after_one_the_ratio_ceiling_refused():
     first, refused, again = (_quiet(m.analyze_steady, *point) for point in ((67, 84, 8e3), (60, 5, 8e3), (67, 84, 8e3)))
     assert refused["failure_reason"] == "pr_above_max"
     assert repr(again) == repr(first) and again["Q_ref_tank [W]"] == pytest.approx(8e3)
+    # Nor one the larger approach of the same solve was refused for: the smaller ones between still hold the root.
+    ceiling["PR_cycle_max"] = 1.15
+    near = _quiet(WaterSourceHeatPumpBoiler, ref="R32", UA_water=470.0, rps_min=3.0, **ceiling)
+    assert _quiet(near.analyze_steady, 67, 84, 8e3)["Q_ref_tank [W]"] == pytest.approx(8e3)
     # Nor is a tank no approach gives a cycle for said to be beyond the ceiling because the point before was.
     reasons = [
         _quiet(m.analyze_steady, *point)["failure_reason"] for point in ((80, 40, 8e3), (60, 5, 8e3), (80, 40, 8e3))

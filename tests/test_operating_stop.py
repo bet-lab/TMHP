@@ -29,6 +29,7 @@ import pytest
 import tmhp
 from tests._docs_figures import flat, quotes, value
 from tmhp import dynamic_context as dc
+from tmhp import ground_source_heat_pump_boiler as gshpb
 from tmhp._operating_stop import STOP_GRID_PER_K, OperatingStop, limit_behind
 from tmhp.compressor_envelope import (
     BINDING_DISCHARGE,
@@ -996,6 +997,56 @@ def test_a_run_shorter_than_any_source_is_told_by_is_solved_once():
     # A source that answers the sharpest to the first moments of a run is told by it.
     trial, asked = _matched(lambda f: 2.5e-5, 0.3, lambda f: 400.0, "source_fluid_freezing", above_freezing_K=0.0)
     assert trial.step == trial.runs_for and len(asked) <= 3
+
+
+def test_a_run_a_little_shorter_than_one_too_long_for_its_source_is_found():
+    """Two trials 0.0015 K apart, one that would take the liquid below its limit and one refused: a run is between."""
+
+    def given(f):
+        return f + 20.0 * (0.5 - f) if f < 0.5 else 0.0
+
+    trial, _ = _matched(given, 0.4985, 1.0, off="pr_above_max", above_freezing_K=0.0005)
+    assert trial.runs and trial.runs_for - trial.step <= dc.FREEZE_MATCH_TOL_K
+
+
+def test_the_run_time_is_found_above_a_refused_stretch():
+    """Short runs are too long for their source, those of 0.2 to 0.5 of the step refused, and 0.7 gives itself."""
+
+    def given(f):
+        return 0.9 if f < 0.2 else 0.0 if f < 0.5 else 0.7 if f < 0.72 else 0.3
+
+    trial, _ = _matched(given, 0.9, off="source_fluid_freezing")
+    assert trial.step == pytest.approx(0.7, abs=1e-3)
+
+
+def test_no_run_is_looked_for_beyond_the_step():
+    trial, asked = _matched(lambda f: 1.2, 0.3)
+    assert trial.step == 1.0 and asked == [0.3, 1.0]
+
+
+@pytest.mark.parametrize("tank_model", ["lumped", "stratified"])
+def test_the_search_is_told_how_far_the_liquid_is_above_its_freezing_limit(tank_model, monkeypatch):
+    spares = []
+    search = dc.match_run_time
+
+    def told(solved_for, fraction, source_drop_K, first=None, above_freezing_K=None):
+        trial = search(solved_for, fraction, source_drop_K, first, above_freezing_K)
+        if trial.runs:
+            spares.append((above_freezing_K(trial.cycle), trial.cycle["T_bhe_f_in [°C]"]))
+        return trial
+
+    monkeypatch.setattr(dc, "match_run_time", told)
+    monkeypatch.setattr(gshpb, "match_run_time", told)
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, tank_model=tank_model, **COLD_FIELD)
+    _charge(m, 900, 40.0, 5.0)
+    assert spares and all(spare == liquid - m.source_fluid.limit_C for spare, liquid in spares)
+
+
+def test_a_run_near_the_freezing_limit_is_matched_closely_on_a_short_borehole():
+    """20 m, 900 s steps: matched to 1/64 K like a run far from the limit, the liquid ended 0.016 K below it."""
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=13.5, N_1=1, N_2=1, H_b=20.0)
+    df = _charge(m, 900, 54.7, 5.0, hours=0.75, draw=np.array([6.8e-5, 0.0, 0.0]))
+    assert df["T_bhe_f_in_running [°C]"].min() >= m.source_fluid.limit_C - 0.0125
 
 
 @pytest.mark.parametrize(("drop_K", "trials"), [(DROP_K, 2), (-DROP_K, 3), (-0.01, 3), (-0.001, 2)])

@@ -600,6 +600,12 @@ RENAMED_HEADINGS = (
     ("validation/part-load.html", "panel-a-fixed-temperatures", "What the curves show"),
     ("validation/part-load.html", "panel-b-the-certification-trajectory", "Against certified units"),
     ("validation/compressor-maps.html", "compressor-efficiency-maps", "Compressor map fit and scores"),
+    (
+        "validation/compressor-maps.html",
+        "why-the-evaporating-temperature",
+        "The evaporating temperature and the refrigerant",
+    ),
+    ("validation/compressor-maps.html", "the-comparison-that-chose-the-axes", "The comparison that chose the form"),
     ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
     ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),

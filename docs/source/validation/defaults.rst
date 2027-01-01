@@ -43,9 +43,9 @@ Summary
       - 3.01 cm³/rev per kilowatt with R32, 5.62 with R290
       - 2.7 % for a compressor of another family
     * - Compressor efficiency
-      - Three measured maps, the same for every machine and refrigerant
+      - Three measured maps, the same constants for every machine and refrigerant
         (:doc:`compressor-maps`)
-      - 0.022 in the overall efficiency, for the compressor measured
+      - 0.025 in the overall efficiency, for the compressor measured
     * - Compressor speed range
       - 15 to 120 rev/s; the ceiling is 1.5 times the rated speed where that is
         higher
@@ -107,10 +107,10 @@ Summary
       - 24.10
       - 24.10
     * - Rated compressor speed [rev/s]
-      - 53.4
-      - 54.3
-      - 41.4
-      - 63.3, 48.8
+      - 53.6
+      - 56.1
+      - 41.3
+      - 66.0, 50.1
     * - Outdoor airflow [m³/s]
       - 1.045
       - 0.912
@@ -150,9 +150,9 @@ data (for an LMTD, outside 5 to 16 kW).
           - 134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
             (`Ossorio's PhD thesis <https://doi.org/10.4995/Thesis/10251/203104>`_,
             Appendix 1; Compressor A of Ossorio & Navarro-Peris, 2023), power of compressor and inverter together.
-            10-fold cross-validated RMSE 0.0080 (:math:`\eta_v`), 0.0221
-            (:math:`\eta_{ov}`) and 0.0129 (:math:`f_{loss}`)
-          - ``validation/coefficients/ossorio-r290-2026-11-30/``
+            RMSE at a condition left out of the fit 0.0171 (:math:`\eta_v`),
+            0.0245 (:math:`\eta_{ov}`) and 0.0123 (:math:`f_{loss}`)
+          - ``validation/coefficients/ossorio-r290-2027-01-01/``
         * - Compressor speed range
           - The ceiling is the upper end of the range manufacturers specify for
             inverter rotary compressors of heat-pump size (100 to 130 rev/s).
@@ -161,8 +161,8 @@ data (for an LMTD, outside 5 to 16 kW).
         * - Pressure ratio
           - The hardware limit of a single-stage scroll (self-unloading), kept
             as the bound for every compressor. A default split unit delivering
-            its nameplate heating from −15 °C outdoor air reaches 6.1 to 6.8
-            (6.3 to 7.0 with the dry outdoor coil); with R32 the
+            its nameplate heating from −15 °C outdoor air reaches 6.1 to 6.9
+            (6.3 to 7.1 with the dry outdoor coil); with R32 the
             discharge-temperature limit (150 °C; 135 °C for other refrigerants)
             usually binds first
           - :mod:`tmhp.compressor_envelope`
@@ -262,9 +262,10 @@ over-predicts a poor one**. If you know the machine, pass its rating-point LMTDs
 ``LMTD_tank_hx_rated``). One you pass for one role and not the other serves
 both; a value you give is never split.
 
-The values were not chosen by catalogue COP. Against the earlier conductances
-the comparison of :doc:`index` under-predicts the ASHP units more, a COP bias of
-−11.9 % where it was −10.0 %, and the ASHPB bias moves from +0.9 % to +1.1 %.
+The values were not chosen by catalogue COP. With the compressor maps of the
+time, they moved the COP bias of the ASHP units in :doc:`index` from −10.0 to
+−11.9 %, and that of the ASHPB units from +0.9 to +1.1 %. With the present maps
+the two biases are −3.8 % and +1.7 %.
 
 The conductance arguments of earlier releases (``UA_ou_rated``, ``UA_iu_rated``,
 ``UA_tank_hx`` …) still work. A value you give them is used as given, with a
@@ -544,7 +545,7 @@ faster or slower. It does move the smallest duty the machine can deliver, which
 displacement and ``rps_min`` fix together. If you know the displacement, pass
 ``V_cmp_ref``.
 
-A GSHPB is rated at a high speed, 63.3 rev/s in the table above and 71.8 with
+A GSHPB is rated at a high speed, 66.0 rev/s in the table above and 71.0 with
 R134a: its rating point, B0/W55, is harsher than the one catalogues use, so the
 compressor turns faster to deliver the nameplate. If you know the compressor of
 such a machine, pass ``V_cmp_ref`` and ``rps_max``.
@@ -757,22 +758,22 @@ under ``validation/data/`` follows from those copies by the scripts in
 
 .. dropdown:: Rebuild the compressor maps
 
-    The default compressor maps are version ``ossorio-r290-2026-11-30``
+    The default compressor maps are version ``ossorio-r290-2027-01-01``
     (:data:`tmhp.compressor_efficiency.COEFFICIENT_VERSION`).
-    ``validation/coefficients/ossorio-r290-2026-11-30/`` holds the measured
+    ``validation/coefficients/ossorio-r290-2027-01-01/`` holds the measured
     points, the efficiencies computed from them, the fitted coefficients with
-    their terms and scores, and a README. Three steps regenerate the archive, the
-    constants of the library module and the figures::
+    their terms and scores, and a README. Four steps regenerate the archive, the
+    constants of the library module, the comparison with the earlier form and
+    the figures::
 
         uv run python -m validation.compressor_maps.ossorio_te.fit
         uv run python -m validation.compressor_maps.ossorio_te.emit
+        uv run python -m validation.compressor_maps.ossorio_te.compare
         uv run python -m validation.compressor_maps.ossorio_te.figures
 
-    Every input they read is committed. The comparison that chose the axes is in
-    ``validation/coefficients/ossorio-r290-te-2026-11-21/comparison/``. The
-    heat-pump catalogue that entered it did not separate the candidates, so the
-    choice was made on the measured compressor (:doc:`compressor-maps`, *The
-    comparison that chose the axes*). The other folders under
+    Every input they read is committed. ``comparison.json`` of the same folder
+    holds the comparison that chose the form (:doc:`compressor-maps`, *The
+    comparison that chose the form*). The other folders under
     ``validation/coefficients/`` hold coefficient sets the library does not use.
 
 .. seealso::

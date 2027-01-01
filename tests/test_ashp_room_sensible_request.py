@@ -276,11 +276,11 @@ def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
     # What it takes: the coil duty, its sensible share, and the electricity
     # (the wet operating point is the optimiser's, hence the 0.1 %). Before the rating-point LMTD
     # defaults (#311): 5937.5 W, 0.6776, 1914.3 W and 1647.1 W; 1717.6 W of electricity before the
-    # 5 K suction superheat (#357).
+    # 5 K suction superheat (#357), 1724.1 W before the ten-constant maps (#442).
     assert room["Q_ref_iu [W]"] == pytest.approx(5972.3, rel=1e-3)
     assert room["SHR_iu [-]"] == pytest.approx(0.6736, rel=1e-3)
     assert room["Q_iu_latent [W]"] == pytest.approx(1949.2, rel=2e-3)
-    assert room["E_tot [W]"] == pytest.approx(1724.1, rel=1e-3)
+    assert room["E_tot [W]"] == pytest.approx(1552.04, rel=1e-3)
     assert room["E_tot [W]"] > 1.3 * coil["E_tot [W]"]
 
     # The dry coil: the fan's heat only.
@@ -449,7 +449,7 @@ def test_a_request_is_met_where_the_first_trial_heats_the_room() -> None:
         dV_iu_fan_a_max=base.dV_iu_fan_a_max,
     )
     conditions = dict(T0=35.0, T_a_room=27.0, RH_room=0.9)
-    # 30 W: the duty that meets it is some 150 times the request.
+    # 30 W: the duty that meets it is some 140 times the request.
     for unit, request in ((weak_fan, 30.0), (weak_fan, 300.0), (weak_fan, 1500.0)):
         off = _solve(unit, request, **conditions)
         assert off["failure_reason"] == "compressor_min_speed"
@@ -483,12 +483,12 @@ def test_a_request_above_the_smallest_duty_in_a_wet_room_is_met() -> None:
 
 
 def test_a_search_ending_at_the_ceiling_keeps_a_better_earlier_trial() -> None:
-    """Net sensible heat that falls with the coil duty up to the ceiling: the answer is the best trial, not the last.
+    """Every duty that runs heats the room: the answer is the best trial, not the last.
 
     Indoor fan held at its largest flow with a rated efficiency of 0.003, the
     other conditions as above. The coil duty of a 300 W request is below the
     smallest continuous duty (the unit off, no net sensible heat); every duty
-    that runs heats the room, down to -1,406 W at the ceiling. The row
+    that runs heats the room, by 1,444 W even at the ceiling. The row
     reported is the first: the off row, with all of the request unmet.
     """
     base = AirSourceHeatPump(hp_capacity=4000.0)
@@ -704,7 +704,7 @@ def test_the_docstring_gives_the_two_operating_points_of_one_duty() -> None:
 def test_the_warning_of_a_short_row_is_in_the_requested_basis() -> None:
     model = AirSourceHeatPump()
     # 5.5 kW of sensible cooling: the wet coil's total heat at its ceiling is
-    # 8.0 kW, its net sensible heat 4.95 kW.
+    # 8.0 kW, its net sensible heat 4.9 kW.
     with pytest.warns(OperatingLimitWarning) as caught:
         row = model.analyze_steady(5500.0, 35.0, 27.0, RH_room=0.5, request_basis="sensible")
     assert isinstance(row, dict)

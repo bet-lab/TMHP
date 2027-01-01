@@ -18,14 +18,14 @@ is.
 .. chart:: xy-chart
    :data: frost-cop
    :name: frost-cop-chart
-   :alt: System COP over the outdoor temperature with and without frost, and the share of time in defrost. At 2 °C and 84 % humidity the ASHP falls from 4.49 to 3.67 and spends 5.6 % of the time defrosting; the ASHPB falls from 3.21 to 2.77 with 5.6 %. Above 5 °C the curves are one.
+   :alt: System COP over the outdoor temperature with and without frost, and the share of time in defrost. At 2 °C and 84 % humidity the ASHP falls from 4.86 to 4.00 and spends 5.6 % of the time defrosting; the ASHPB falls from 3.14 to 2.77 with 5.6 %. Above 5 °C the curves are one.
 
    The default 4 kW ASHP delivering 3 kW to a 20 °C room and the default 15 kW
    ASHPB delivering 8 kW to a 45 °C tank. The filled gap is what frost and
    defrost cost.
 
-The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 3.77 at
-50 % humidity and 3.58 at 95 %. A coil that collects no frost at all still
+The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 4.11 at
+50 % humidity and 3.91 at 95 %. A coil that collects no frost at all still
 carries the fixed losses of the adjustment (:ref:`ashp-frost-dry`), and in humid
 air the wet coil runs warmer, which makes up for part of the frost. The step at
 5 °C is the limit above which nothing is corrected.
@@ -251,16 +251,16 @@ What the row reports
    EnergyPlus' multipliers set the delivered heat and the power, and nothing else.
    Frost lowers the heat by more than the power, so the coil takes up less than the
    delivered-heat factor times its frost-free heat. The default ASHPB delivering
-   5 kW to a 50 °C tank at 0 °C and 90 % takes up 3,180 W: 3,377 W while it heats,
-   less 197 W that the defrost gives back to the coil.
+   5 kW to a 50 °C tank at 0 °C and 90 % takes up 3,114 W: 3,315 W while it heats,
+   less 201 W that the defrost gives back to the coil.
 
    On such a row ``Q_ref_ou`` is therefore smaller than ``m_dot_ref`` times the
-   enthalpy difference across the evaporator, 3,468 W here: the state points and the
+   enthalpy difference across the evaporator, 3,412 W here: the state points and the
    flow are not those of a frosted coil.
 
    The exergy balance makes the same choice. The compressor destroys its shell loss
    and what the entropy gain of the gas is worth, and the work the flow does not
-   carry, 288 W here, is destroyed at the outdoor coil: it is in ``Xc_ou_hx [W]``,
+   carry, 299 W here, is destroyed at the outdoor coil: it is in ``Xc_ou_hx [W]``,
    not in ``Xc_cmp [W]``.
 
 .. _ashp-frost:
@@ -293,25 +293,25 @@ ASHP: heating a room under frost
         - −7 °C
         - −15 °C
       * - 3 kW
-        - 3.67
-        - 3.51
-        - 3.01
-        - 2.53
-      * - 2 kW
-        - 4.06
-        - 3.86
+        - 4.00
+        - 3.83
         - 3.30
-        - 2.75
+        - 2.77
+      * - 2 kW
+        - 4.31
+        - 4.14
+        - 3.62
+        - 3.08
       * - 2 kW, ``coil_temperature="correlation"``
-        - 3.82
-        - 3.68
-        - 3.24
-        - 2.75
+        - 4.09
+        - 3.96
+        - 3.55
+        - 3.07
       * - 1 kW
-        - 4.20
-        - 3.98
+        - 3.86
+        - 3.73
         - 3.37
-        - 2.78
+        - 2.97
       * - 0.5 kW
         - off
         - off
@@ -320,7 +320,7 @@ ASHP: heating a room under frost
       * - ``T_frost_coil [°C]`` at 3 kW
         - −3.50
         - −5.50
-        - −12.50
+        - −12.53
         - −20.50
       * - ``T_frost_coil [°C]`` at 1 kW
         - −3.50
@@ -331,7 +331,7 @@ ASHP: heating a room under frost
    A 0.5 kW request has no operating point at any of the four temperatures, so
    the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
    finds the compressor to deliver at its speed floor, as the mean over its own
-   frost (``Q_min [W]``), is 0.81, 0.78, 0.65 and 0.52 kW at 2, 0, −7 and
+   frost (``Q_min [W]``), is 0.84, 0.79, 0.65 and 0.51 kW at 2, 0, −7 and
    −15 °C.
 
    A unit running at its capacity ceiling frosts, whatever was asked, at the
@@ -339,8 +339,8 @@ ASHP: heating a room under frost
    estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``.
    :meth:`~tmhp.AirSourceHeatPump.max_capacity` reports that ceiling
    (``Q_max [W]``, with the frost-free one as ``Q_max_frost_free [W]`` and its
-   coil as ``T_frost_coil [°C]``): at 2 °C a mean of 5.94 kW from a frost-free
-   7.47 kW, the coil at −6.14 °C; with the estimated coil temperature, −6.95 °C,
+   coil as ``T_frost_coil [°C]``): at 2 °C a mean of 5.91 kW from a frost-free
+   7.47 kW, the coil at −6.43 °C; with the estimated coil temperature, −6.95 °C,
    a mean of 5.88 kW.
 
 .. _ashpb-frost:
@@ -383,26 +383,26 @@ ASHPB: charging a tank under frost
          - −7 °C
          - −15 °C
        * - System COP, frost-free
-         - 3.61
-         - 3.37
-         - 3.21
-         - 3.06
-         - 2.61
-         - 2.19
+         - 3.43
+         - 3.26
+         - 3.14
+         - 3.03
+         - 2.67
+         - 2.29
        * - System COP, with frost and defrost
-         - 3.61
-         - 2.90
+         - 3.43
+         - 2.87
          - 2.77
-         - 2.65
-         - 2.31
-         - 1.98
+         - 2.67
+         - 2.37
+         - 2.05
        * - System COP, ``coil_temperature="correlation"``
-         - 3.61
-         - 2.72
+         - 3.43
+         - 2.71
          - 2.63
-         - 2.54
-         - 2.27
-         - 1.98
+         - 2.56
+         - 2.33
+         - 2.04
        * - ``defrost_fraction [-]``
          - 0
          - 0.058
@@ -441,9 +441,9 @@ ASHPB: charging a tank under frost
    more frost; at −15 °C the two are within 1 K.
 
    At 4 kW the coil evaporates at the same −3.50 °C at 2 °C and frosts as much: the COP
-   is 2.69 with frost and 3.11 frost-free (:ref:`part load <ashp-frost-load>`). Frost
+   is 2.39 with frost and 2.61 frost-free (:ref:`part load <ashp-frost-load>`). Frost
    also lowers what the unit can deliver: at A2 against a 35 °C tank the default unit
-   reaches its speed ceiling at a frost-free 28.0 kW, a mean of 21.8 kW, which is what a
+   reaches its speed ceiling at a frost-free 28.7 kW, a mean of 22.4 kW, which is what a
    25 kW request receives.
 
 .. dropdown:: Charging on the condensing limit
@@ -468,10 +468,10 @@ conditions of a catalogue rating are humid (EN 14511 puts the wet bulb 1 K below
 the dry bulb: 84 % at 2 °C, 75 % at −7 °C).
 
 At −5 °C and 50 % relative humidity the air cannot deposit on the coil of the
-default ASHP delivering 2 kW: its frost point, −12.9 °C, is below the coil at
-−10.5 °C. The correction still applies its COP multiplier of 0.917, with a defrost
+default ASHP delivering 3 kW: its frost point, −12.9 °C, is below the coil at
+−12.1 °C. The correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free duty
-that mean needs, so the system COP falls further: 3.56 against 3.95 frost-free.
+that mean needs, so the system COP falls further: 3.52 against 3.99 frost-free.
 
 ``DefrostModel(frost_point_band_K=3.0)`` ends the correction where the frost does.
 Air whose frost point is at or below the coil is not corrected, and the unit above
@@ -721,7 +721,7 @@ What differs from EnergyPlus
 
 The onset at 5 °C is EnergyPlus' switch, a setting of the defrost controller and
 not the temperature at which a coil frosts over. The COP of the default ASHP at
-nameplate capacity steps from 3.45 to 4.48 between 5.0 and 5.5 °C.
+nameplate capacity steps from 3.74 to 4.88 between 5.0 and 5.5 °C.
 ``DefrostModel(transition_K=3)`` spreads the switch over the 3 K below it: the row
 is then the mean of a unit that frosts for a share of the runtime, rising linearly
 from nothing at 5 °C to all of it at 2 °C, and runs frost-free for the rest.

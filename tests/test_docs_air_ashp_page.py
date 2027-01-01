@@ -27,7 +27,7 @@ from tests._docs_figures import value as _value
 from tests.test_ashp_envelope_ceiling import _mid_speed_dip
 from tests.test_docs_examples import _find_block, _rst_python_blocks
 from tmhp import AirSourceHeatPump, air_properties, heat_exchanger
-from tmhp.compressor_envelope import BINDING_DISCHARGE
+from tmhp.compressor_envelope import BINDING_COMPRESSOR, BINDING_DISCHARGE
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 PAGE = DOCS / "concepts" / "models" / "ashp.rst"
@@ -239,17 +239,18 @@ def test_what_the_density_of_the_inlet_air_is_worth(page: str, monkeypatch: pyte
         )
     for row, standard in zip(heating[4:], standard_heating[4:], strict=True):
         assert row["T_ref_evap_sat [°C]"] == pytest.approx(standard["T_ref_evap_sat [°C]"], abs=0.01)
-    at_rating, higher, at_half = _read(
+    at_rating, higher, at_half, higher_at_half = _read(
         page,
-        "from 7 to −15 °C the COP at nameplate capacity is between {} % lower and {} % higher, and at half load it is "
-        "up to {} % lower.",
+        "from 7 to −15 °C the COP at nameplate capacity is between {} % lower and {} % higher, and at half load "
+        "between {} % lower and {} % higher.",
     )
     changes = [-lower(row, standard) for row, standard in zip(heating, standard_heating, strict=True)]
     _quotes(at_rating, -changes[0], "ashp.rst, density, heating at 7/20 degC")
     _quotes(higher, changes[3], "ashp.rst, density, heating at -15/20 degC")
     assert (changes[0], changes[3]) == (min(changes[:4]), max(changes[:4]))
     _quotes(at_half, -min(changes[4:]), "ashp.rst, density, heating at half load")
-    assert max(changes[4:]) <= 0.0
+    _quotes(higher_at_half, max(changes[4:]), "ashp.rst, density, heating at half load, the most it gains")
+    assert (changes[4], changes[7]) == (min(changes[4:]), max(changes[4:]))  # the mildest and the coldest case
     colder, nameplate, half, hot = _read(
         page,
         "At 35 °C outdoors and a 27 °C room the evaporating temperature at nameplate capacity is {} K lower and the "
@@ -268,28 +269,29 @@ def test_what_the_density_of_the_inlet_air_is_worth(page: str, monkeypatch: pyte
     _quotes(ceiling_loss, 100.0 * (1.0 - ceiling / standard_ceiling), "ashp.rst, density, heating ceiling")
     _quotes(share, 100.0 * ceiling / unit.hp_capacity, "ashp.rst, heating ceiling at 7/20 degC")
     # The fan law that is not applied: the change of the outdoor fan's power, and its share of the total input.
-    add, take, of_cold, of_warm = _read(
+    add, take, of_total = _read(
         page,
         "Applied, it would add {} % to the outdoor fan's power at −25 °C and take {} % off it at 35 °C, which is about "
-        "{} % and {} % of the total input.",
+        "{} % of the total input in both cases.",
     )
     _quotes(add, 100.0 * fan_law[-25.0], "ashp.rst, fan law at -25 degC")
     _quotes(take, -100.0 * fan_law[35.0], "ashp.rst, fan law at 35 degC")
-    coldest = unit.analyze_steady(-2300.0, -25.0, 20.0)  # near the most it delivers there, 2.39 kW
-    for figure, row, T0 in ((of_cold, coldest, -25.0), (of_warm, cooling["nameplate"], 35.0)):
+    coldest = unit.analyze_steady(-3100.0, -25.0, 20.0)  # near the most it delivers there, 3.19 kW
+    for row, T0 in ((coldest, -25.0), (cooling["nameplate"], 35.0)):
         assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0
-        _quotes(figure, 100.0 * abs(fan_law[T0]) * row["E_ou_fan [W]"] / row["E_tot [W]"], f"ashp.rst, fan law, {T0}")
+        _quotes(of_total, 100.0 * abs(fan_law[T0]) * row["E_ou_fan [W]"] / row["E_tot [W]"], f"ashp.rst, fan law, {T0}")
 
 
 def test_what_sets_the_largest_heating_duty_of_a_default_unit(page: str) -> None:
-    """In mild and in cold air: the ceiling of three default units as a share of the nameplate, and its limit."""
+    """In mild, cold and colder air: the ceiling of three default units as a share of the nameplate, and its limit."""
     template = (
         "at {}/{} °C, {} % of the nameplate at {} kW, {} % at {} kW and {} % at {} kW, with ``capacity_binding == "
         '"{w}"``.'
     )
-    mild, cold = re.findall(_pattern(template), _flat(page))
-    assert (mild[-1], cold[-1]) == ("cycle", BINDING_DISCHARGE)
-    for T0, room, *shares, binding in (mild, cold):
+    mild, cold, colder = re.findall(_pattern(template), _flat(page))
+    assert (mild[-1], cold[-1], colder[-1]) == ("cycle", BINDING_COMPRESSOR, BINDING_DISCHARGE)
+    assert _value(mild[0]) > _value(cold[0]) > _value(colder[0])
+    for T0, room, *shares, binding in (mild, cold, colder):
         for share, capacity in zip(shares[::2], shares[1::2], strict=True):
             unit = _unit(hp_capacity=1000.0 * _value(capacity))
             ceiling = unit.max_capacity(_value(T0), _value(room), mode="heating")
@@ -496,8 +498,8 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     smaller duty runs.
 
     The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
-    its largest airflow, at -25 degC outdoor and a 24.5 degC room: 3 kW runs as asked, a 1.7 kW request runs at a
-    smaller duty (0.83 kW, held by the discharge limit), and a 1.4 kW request is off although 0.81 kW runs.
+    its largest airflow, at -25 degC outdoor and a 24.5 degC room: 3.05 kW runs as asked, a 1.7 kW request runs at a
+    smaller duty (0.82 kW, held by the discharge limit), and a 1.4 kW request is off although 0.81 kW runs.
     """
     text = _flat(page)
     assert (
@@ -518,8 +520,8 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     def solve(duty: float) -> dict:
         return unit.analyze_steady(-duty, -25.0, 24.5, return_dict=True, postprocess=False)
 
-    assert unit.max_capacity(-25.0, 24.5, mode="heating")["Q_max [W]"] > 3000.0
-    larger = solve(3000.0)
+    assert unit.max_capacity(-25.0, 24.5, mode="heating")["Q_max [W]"] > 3050.0
+    larger = solve(3050.0)
     assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
     # A refused request below it runs at a smaller duty, short of the request.
     reduced = solve(1700.0)

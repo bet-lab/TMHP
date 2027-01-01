@@ -4822,7 +4822,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         tolerance of the request: :attr:`_ROOM_SENSIBLE_RTOL` for the first
         :attr:`_ROOM_SENSIBLE_STRICT_SOLVES` trials of a dry coil,
         :attr:`_ROOM_SENSIBLE_LOOSE_RTOL` where the trial's coil condenses
-        water and for every later trial. It also ends on a trial that says
+        water, where it gives the net sensible heat of the trial before it
+        again, over the request, and for every later trial. It also ends on a trial that says
         no other duty is the unit's answer:
 
         - the unit delivers the coil duty short (``capacity_clamped ==
@@ -4860,10 +4861,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ends on one of the two trials above, no duty tried has the
         requested net sensible heat. A trial at the ceiling is then the
         answer, nothing unmet, where it gives more than the request by no
-        more than the ceiling is searched to (:attr:`_CEILING_REL_TOL`): coil
-        duties just under the ceiling all give the ceiling's row
-        (:meth:`_capacity_limited_operating_point`), and the search ends on
-        two of them. Otherwise the answer is the trial that comes
+        more than the ceiling is searched to (:attr:`_CEILING_REL_TOL`): the
+        coil duties that an ordinary search misses just under the ceiling all
+        give the ceiling's row (:meth:`_capacity_limited_operating_point`),
+        and this search ends on two of them. Otherwise the answer is the trial that comes
         closest to the request from below, so that what is missing shows as
         ``Q_unmet [W]``; where every trial delivers more than the request,
         the one that delivers least. This is where the total-basis rows of
@@ -4893,7 +4894,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         def tolerance(row: dict) -> float:
             """Largest difference from the request at which ``row``, the last trial, is met."""
             wet = float(row.get("Q_iu_latent [W]", 0.0)) > 0.0
-            strict = not wet and len(trials) <= self._ROOM_SENSIBLE_STRICT_SOLVES
+            # Two duties at one operating point over the request: the search ends there.
+            repeated = len(trials) > 1 and trials[-2][1] == trials[-1][1] > request
+            strict = not wet and not repeated and len(trials) <= self._ROOM_SENSIBLE_STRICT_SOLVES
             return (self._ROOM_SENSIBLE_RTOL if strict else self._ROOM_SENSIBLE_LOOSE_RTOL) * request
 
         def solve(duty: float) -> bool:

@@ -72,21 +72,25 @@ def test_request_a_little_under_the_ceiling_is_met(mode, capacity, outdoor, room
             assert row["capacity_clamped"] is None, under
 
 
-#: (mode, nameplate [W], outdoor [degC], room [degC], room humidity).
+#: (mode, nameplate [W], whether the indoor fan is held at one flow, outdoor [degC], room [degC], room humidity).
 SENSIBLE_CONDITIONS = [
-    ("cooling", 2000.0, 20.0, 20.0, None),
-    ("cooling", 4000.0, 35.0, 27.0, None),
-    ("cooling", 4000.0, 35.0, 27.0, 0.1),  # too dry to condense
-    ("cooling", 4000.0, 35.0, 27.0, 0.5),
-    ("heating", 4000.0, 2.0, 20.0, None),
-    ("heating", 4000.0, -7.0, 20.0, None),
+    ("cooling", 2000.0, False, 20.0, 20.0, None),
+    ("cooling", 4000.0, False, 35.0, 27.0, None),
+    ("cooling", 4000.0, False, 35.0, 27.0, 0.1),  # too dry to condense
+    ("cooling", 4000.0, False, 35.0, 27.0, 0.5),
+    ("cooling", 4000.0, True, 8.0, 35.0, None),  # two duties at one operating point that is not the ceiling's row
+    ("heating", 4000.0, False, 2.0, 20.0, None),
+    ("heating", 4000.0, False, -7.0, 20.0, None),
 ]
 
 
-@pytest.mark.parametrize(("mode", "capacity", "outdoor", "room", "humidity"), SENSIBLE_CONDITIONS)
-def test_room_heat_a_little_under_that_of_the_ceiling_is_met(mode, capacity, outdoor, room, humidity):
-    """On the room's net sensible heat too: coil duties just under the ceiling can all give the ceiling's row."""
+@pytest.mark.parametrize(("mode", "capacity", "held", "outdoor", "room", "humidity"), SENSIBLE_CONDITIONS)
+def test_room_heat_a_little_under_that_of_the_ceiling_is_met(mode, capacity, held, outdoor, room, humidity):
+    """On the room's net sensible heat too: coil duties just under the ceiling can all give one operating point."""
     unit = AirSourceHeatPump(hp_capacity=capacity)
+    if held:
+        flow = unit.dV_iu_fan_a_max
+        unit = AirSourceHeatPump(hp_capacity=capacity, dV_iu_fan_a_min=flow, dV_iu_fan_a_max=flow)
     most = unit.max_capacity(outdoor, room, mode=mode, RH_room=humidity)["Q_room_sensible_at_Q_max [W]"]
     sign = -1.0 if mode == "heating" else 1.0
     for under in UNDER:

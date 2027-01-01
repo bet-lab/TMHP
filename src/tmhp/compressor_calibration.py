@@ -140,7 +140,8 @@ class PointOutcome:
     COPs from: ``power_share``, the part of the electricity that ``k_ov`` scales
     (the compressor's beyond the isentropic work), and ``heat_share``, the part
     of the useful heat that comes from it, 0 in cooling. ``ValueError`` for a
-    row with a result that lacks one of them, and for a COP without a result.
+    row with a result without a positive COP and two shares from 0 to 1, and for
+    a COP without a result.
     """
 
     feasible: bool
@@ -160,8 +161,8 @@ class PointOutcome:
     extrapolated: bool = False
 
     def __post_init__(self) -> None:
-        if self.feasible and not all(map(math.isfinite, (self.cop, self.power_share, self.heat_share))):
-            raise ValueError("a row with a result needs cop, power_share and heat_share")
+        if self.feasible and not (0 < self.cop < math.inf and 0 <= self.power_share <= 1 and 0 <= self.heat_share <= 1):
+            raise ValueError("a row with a result needs a positive cop, and power_share and heat_share from 0 to 1")
         if not self.feasible and not math.isnan(self.cop):
             raise ValueError("a row without a result has no cop")
 
@@ -185,9 +186,10 @@ class CatalogueAdapter(Protocol):
 
 
 def _number(result: Mapping[str, Any] | pd.Series, key: str) -> float:
-    """The finite number a row holds under ``key``, or NaN."""
+    """The finite number a row holds under ``key``, or NaN; a truth value is no number."""
     try:
-        value = float(result[key])
+        held = result[key]
+        value = math.nan if isinstance(held, (bool, np.bool_)) else float(held)
     except (KeyError, TypeError, ValueError, OverflowError):
         return math.nan
     return value if math.isfinite(value) else math.nan
@@ -214,7 +216,7 @@ class BoilerCatalogue:
                 T_tank_w=T_entering, T0=point.T0, Q_ref_tank=point.Q, m_dot_w=m_dot_w, return_dict=True
             )
         except (InvalidCompressorEfficiency, ValueError, ArithmeticError) as exc:
-            return PointOutcome(False, f"error: {type(exc).__name__}")
+            return PointOutcome(False, f"error: {type(exc).__name__}: {exc}")
         failure = result.get("failure_reason", "none")
         if failure != "none":
             return PointOutcome(False, str(failure))
@@ -271,7 +273,7 @@ def _read_points(points: pd.DataFrame, columns: Mapping[str, str] | None) -> lis
 
 def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
     """What to say of a table whose capacities all look like kilowatts; empty for any other table."""
-    largest = max((abs(p.Q) for p in rows if math.isfinite(p.Q)), default=math.inf)
+    largest = max(p.Q for p in rows)
     if not 0 < largest < KILOWATT_SLIP_W:
         return ""
     return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
@@ -445,8 +447,8 @@ def calibrate_compressor(
     ValueError
         For a table that cannot be read, when no row has a result at every value
         of ``k_ov`` solved, the default maps' 1 first: there is nothing to fit,
-        and when the COPs do not change with ``k_ov``: ``make_model`` does not
-        use its ``scale``.
+        and when the first other ``k_ov`` gives the COPs of 1 again:
+        ``make_model`` does not use its ``scale``.
 
     Warns
     -----
@@ -536,12 +538,11 @@ def _calibrate(
     k_ov, passes, used = fit(list(range(len(rows))))
     excluded = _without_result({k: solved[k] for k in passes}, len(rows))
     if not used:
-        counts = Counter(lost["reason"] for lost in excluded)
+        counts = Counter(f"{lost['reason']} at k_ov {lost['k_ov']:g}" for lost in excluded)
         reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
         hint = _kilowatt_hint(rows)
         raise ValueError(
-            f"the model solves none of the {len(rows)} catalogue rows at k_ov "
-            f"{', '.join(f'{k:g}' for k in passes)}: {reasons}" + (f". {hint}" if hint else "")
+            f"none of the {len(rows)} catalogue rows is left to fit: {reasons}" + (f". {hint}" if hint else "")
         )
     held_out = np.full(len(rows), math.nan)
     for i in used:

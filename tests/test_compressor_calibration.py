@@ -192,12 +192,15 @@ def test_a_row_counts_down_to_one_percent_short() -> None:
     assert abs(short[19000.0]) < 1e-9 and 0.005 < short[19500.0] < 0.01 < short[19700.0] < 0.02
 
 
-def test_a_row_at_which_the_model_raises_is_left_out() -> None:
-    """Water above the critical temperature is an error of the model; the other rows are fitted."""
+def test_a_row_at_which_the_model_raises_is_left_out_with_its_words() -> None:
+    """An outdoor temperature in kelvin is an error of the model, which says so; the other rows are fitted."""
     table = catalogue(0.8)
-    table.loc[len(table)] = {"air": 7.0, "water": 130.0, "duty": 5000.0, "COP": 2.0}
+    table.loc[len(table)] = {"air": 280.15, "water": 45.0, "duty": 5000.0, "COP": 2.0}
     cal = calibrate_compressor(make_model, table, columns=COLUMNS)
-    assert cal.excluded == [{"row": len(GRID), "k_ov": 1.0, "reason": "error: ValueError"}] and cal.k_ov == 0.8
+    with pytest.raises(ValueError, match="a kelvin value") as raised:
+        steady(1.0, 280.15, 45.0, 5000.0)
+    assert cal.excluded == [{"row": len(GRID), "k_ov": 1.0, "reason": f"error: ValueError: {raised.value}"}]
+    assert cal.k_ov == 0.8
 
 
 def test_the_fit_keeps_the_limit_warnings_of_its_models_to_itself() -> None:
@@ -489,13 +492,20 @@ def test_a_left_out_row_names_the_first_value_without_a_result() -> None:
 
 
 def test_a_row_with_a_result_needs_its_cop_and_its_shares() -> None:
-    """An adapter that leaves one of the three out is told so. A row without a result needs none, and has no COP: that
-    of a smaller capacity is not the catalogue's."""
+    """An adapter that leaves one of the three out, or gives one that no cycle has, is told so.
+
+    A share outside 0 to 1 would put a pole into the curve of the COP. A row without a result needs none of the three,
+    and has no COP: that of a smaller capacity is not the catalogue's.
+    """
     whole = {"cop": 3.0, "power_share": 0.3, "heat_share": 0.1}
     assert PointOutcome(True, **whole).feasible and not PointOutcome(False, "capacity_short", Q=3200.0).feasible
-    for name in whole:
-        with pytest.raises(ValueError, match="needs cop, power_share and heat_share"):
-            PointOutcome(True, **{key: value for key, value in whole.items() if key != name})
+    for shares in ((0.0, 0.0), (1.0, 1.0)):
+        assert PointOutcome(True, cop=3.0, power_share=shares[0], heat_share=shares[1]).feasible
+    wrong = {"cop": (0.0, -3.0, math.inf), "power_share": (-0.01, 1.01), "heat_share": (-0.01, 1.01)}
+    for name, values in wrong.items():
+        for value in (math.nan, *values):
+            with pytest.raises(ValueError, match="needs a positive cop, and power_share and heat_share from 0 to 1"):
+                PointOutcome(True, **{**whole, name: value})
     with pytest.raises(ValueError, match="a row without a result has no cop"):
         PointOutcome(False, "capacity_short", Q=3200.0, cop=3.0)
 
@@ -579,21 +589,31 @@ def test_a_catalogue_in_kilowatts_is_refused_with_the_reasons() -> None:
     with pytest.raises(ValueError, match=rf"none of the {len(GRID)} catalogue rows .*looks like kilowatts") as told:
         calibrate_compressor(make_model, table, columns=COLUMNS)
     # Two of the rows ask so little water that the least duty would boil it, and one ends without a named limit.
-    assert "compressor_min_speed (5), condensing_temp_above_max (2), cycle_invalid (1)." in str(told.value)
+    reasons = {"compressor_min_speed": 5, "condensing_temp_above_max": 2, "cycle_invalid": 1}
+    assert ", ".join(f"{reason} at k_ov 1 ({n})" for reason, n in reasons.items()) + ". Q is" in str(told.value)
 
 
 def test_a_catalogue_above_the_unit_is_refused_without_a_word_on_units() -> None:
     """Capacities the unit does not reach are no slip of the unit: the message gives the reason and the ``k_ov``."""
     table = catalogue().iloc[:2].assign(duty=60000.0)
-    with pytest.raises(ValueError, match=r"none of the 2 catalogue rows at k_ov 1: capacity_short \(2\)$"):
+    with pytest.raises(
+        ValueError, match=r"none of the 2 catalogue rows is left to fit: capacity_short at k_ov 1 \(2\)$"
+    ):
         calibrate_compressor(make_model, table, columns=COLUMNS)
+
+
+def test_a_table_that_loses_every_row_on_the_way_names_the_value() -> None:
+    """Rows that the default maps solve and a larger ``k_ov`` loses are reported at that ``k_ov``, each once."""
+    machine = Lines(highest={-15.0: 0.9, **dict.fromkeys((-7.0, 2.0, 7.0, 12.0), 2.0)})
+    with pytest.raises(ValueError, match=r": capacity_short at k_ov 2\.5 \(4\), capacity_short at k_ov 1 \(1\)$"):
+        fit_lines(lines_catalogue(2.5), machine)
 
 
 def test_duties_of_the_other_sign_are_refused_without_a_word_on_units() -> None:
     """Negative or zero capacities are reported as such, not as kilowatts."""
     table = catalogue().iloc[:2]
-    for duties in (-table["duty"], [-8000.0, 0.0]):
-        with pytest.raises(ValueError, match=r"none of the 2 catalogue rows .*invalid_duty \(2\)$"):
+    for duties in (-table["duty"], [-8000.0, 0.0], [-8.0, -5.0]):
+        with pytest.raises(ValueError, match=r"none of the 2 catalogue rows .*invalid_duty at k_ov 1 \(2\)$"):
             calibrate_compressor(make_model, table.assign(duty=duties), columns=COLUMNS)
 
 
@@ -603,7 +623,7 @@ def test_a_model_that_cannot_be_built_says_why() -> None:
     def unbuildable(scale: CompressorMapScale) -> None:
         raise ValueError("no refrigerant R999")
 
-    with pytest.raises(ValueError, match=r"no_model: ValueError: no refrigerant R999 \(5\)$"):
+    with pytest.raises(ValueError, match=r"no_model: ValueError: no refrigerant R999 at k_ov 1 \(5\)$"):
         calibrate_compressor(unbuildable, lines_catalogue(1.0), adapter=Lines())
 
 
@@ -619,10 +639,11 @@ def test_solved_rows_that_look_like_kilowatts_warn() -> None:
     [
         (lines_catalogue(1.0), {"T_dis": "Q"}, r"unknown catalogue quantities \['T_dis'\]"),
         (lines_catalogue(1.0).drop(columns="Q"), None, r"no column for \['Q'\]"),
-        (lines_catalogue(1.0).assign(cop=0.0), None, "catalogue row 0: cop must be positive"),
+        (lines_catalogue(1.0).assign(cop=0.0), None, "catalogue row 0: cop must be positive, got 0"),
+        (lines_catalogue(1.0).assign(cop=-3.0), None, "catalogue row 0: cop must be positive, got -3"),
         (lines_catalogue(1.0).iloc[:0], None, "the catalogue has no rows"),
     ],
-    ids=["a quantity the fit does not use", "a missing column", "a COP of zero", "an empty table"],
+    ids=["a quantity the fit does not use", "a missing column", "a COP of zero", "a negative COP", "an empty table"],
 )
 def test_a_table_that_cannot_be_read_is_refused(table, columns, message) -> None:
     """A table the fit would misread is refused before anything is solved."""
@@ -631,7 +652,9 @@ def test_a_table_that_cannot_be_read_is_refused(table, columns, message) -> None
 
 
 @pytest.mark.parametrize(
-    "cell", [math.nan, math.inf, None, pd.NA, "n/a", 10**400], ids=["nan", "inf", "None", "NA", "text", "10^400"]
+    "cell",
+    [math.nan, math.inf, None, pd.NA, "n/a", 10**400, True, np.True_],
+    ids=["nan", "inf", "None", "NA", "text", "10^400", "True", "numpy True"],
 )
 @pytest.mark.parametrize("name", ["T0", "T_w_out", "Q", "cop"])
 def test_a_cell_without_a_number_is_named(name: str, cell: object) -> None:

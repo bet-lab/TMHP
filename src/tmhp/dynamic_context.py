@@ -1539,6 +1539,8 @@ _ONE_DUTY: DutyLimit = DutyLimit(T_zero_C=1.0e9, K=1.0)
 
 #: ``source_drop_K(cycle, solved_for, runs_for, as_first_resolved)`` of :func:`resolve_step_operation`.
 SourceDrop = Callable[[Mapping[str, Any], float, float, bool], float]
+#: ``above_freezing_K(cycle)``: how far [K] the source of ``cycle`` is above its freezing limit.
+SourceSpare = Callable[[Mapping[str, Any]], float]
 
 DUTY_MATCH_RTOL: float = 1e-3
 """Fraction by which a cycle may miss the duty asked of it and still count as
@@ -1600,6 +1602,7 @@ def resolve_step_operation(
     operating_stop: OperatingStop | None = None,
     refusal_at: Callable[[float, float], str | None] | None = None,
     source_drop_K: SourceDrop | None = None,
+    above_freezing_K: SourceSpare | None = None,
     held_prev: bool = False,
 ) -> tuple[InStepRun, dict | None]:
     """Compressor operation in one step and the cycle it ran.
@@ -1674,8 +1677,9 @@ def resolve_step_operation(
     argument says that no operating stop ends the step and ``solved_for`` is
     the run time of its first events, so that a boiler can leave a step that
     no limit acts in as those events give it. Beyond
-    :data:`SOURCE_MATCH_TOL_K` (:data:`FREEZE_MATCH_TOL_K` for a cycle held on
-    the source's freezing limit) the whole step -- its cycle, its operating
+    :data:`SOURCE_MATCH_TOL_K` (down to :data:`FREEZE_MATCH_TOL_K` for a cycle
+    whose source is that near to its freezing limit, or held on it:
+    ``above_freezing_K(cycle)``) the whole step -- its cycle, its operating
     stop, the balance that closes it -- is solved for another run time, until
     the run it gives is the run it was solved for (:func:`match_run_time`). The
     cycle of such a step is solved at the mean tank temperature of that run, to
@@ -1894,6 +1898,7 @@ def resolve_step_operation(
                 rate_keys,
                 operating_stop,
                 source_drop_K,
+                above_freezing_K,
                 held_prev,
             )
             if on_limit is not None:
@@ -1921,6 +1926,7 @@ def resolve_step_operation(
                 operating_stop=operating_stop,
                 refusal_at=refusal_at,
                 source_drop_K=source_drop_K,
+                above_freezing_K=above_freezing_K,
                 held_prev=held_prev,
             )
             # Marked where the cut-out the charging would have gone past is the
@@ -2062,7 +2068,8 @@ def resolve_step_operation(
             if known.runs and not ended_at_stop:
                 # It runs past where it stopped last: resolved from its first events, like any step without a stop.
                 known, expected, T_eval_first = None, None, T_mean
-        trial = match_run_time(whole_step, fraction if expected is None else expected, source_drop_K, known)
+        start = fraction if expected is None else expected
+        trial = match_run_time(whole_step, start, source_drop_K, known, above_freezing_K)
     if trial.step is None:
         return to_the_limit()
     resolved: tuple[InStepRun, dict | None] = trial.step
@@ -2146,6 +2153,7 @@ def match_run_time(
     fraction: float,
     source_drop_K: SourceDrop,
     first: SourceTrial | None = None,
+    above_freezing_K: SourceSpare | None = None,
 ) -> SourceTrial:
     """The step whose run leaves the source its cycle was solved for.
 
@@ -2162,30 +2170,41 @@ def match_run_time(
     Some steps have none: a tank that starts just below the upper bound
     reaches it, rests and restarts with a little more duty, and runs through
     the step with a little less. The trial of the longer run is then taken, so
-    that the source is never warmer in the cycle than the run leaves it. Where
+    that the source is never warmer in the cycle than the run leaves it. Under
+    less heat than in the step before a borehole recovers, and a longer run
+    leaves it warmer: there it is the trial of the shorter run. Where
     no cycle runs for the longer one it is the shorter, unless the source's
-    freezing limit refuses the longer or holds the cycle of the shorter, whose
-    run would take the source past it: the source then carries no run of this
-    step, and the compressor stays off.
+    freezing limit refuses the longer, or holds the cycle of the shorter or is
+    nearer to it (``above_freezing_K``) than its run cools the source: the
+    source then carries no run of this step, and the compressor stays off.
 
     The trial returned need not be the last one solved.
     """
 
+    def spare(trial: SourceTrial) -> float:
+        """How far [K] the source of the trial's cycle is above its freezing limit."""
+        return math.inf if above_freezing_K is None or trial.cycle is None else above_freezing_K(trial.cycle)
+
     def tolerance(trial: SourceTrial) -> float:
-        return FREEZE_MATCH_TOL_K if freezing(trial) else SOURCE_MATCH_TOL_K
+        if freezing(trial):
+            return FREEZE_MATCH_TOL_K
+        return min(SOURCE_MATCH_TOL_K, max(FREEZE_MATCH_TOL_K, spare(trial)))
 
     def freezing(trial: SourceTrial) -> bool:
         """Whether the source's freezing limit holds the cycle, or refuses it."""
         cycle = trial.cycle or {}
         return SOURCE_FLUID_FREEZING in (cycle.get("failure_reason"), cycle.get("capacity_binding"))
 
+    def colder_by(trial: SourceTrial, f: float) -> float:
+        """How much colder [K] the run leaves the source than the one the cycle was solved for."""
+        assert trial.cycle is not None
+        return source_drop_K(trial.cycle, f, trial.runs_for, trial.as_first_resolved)
+
     def agrees(trial: SourceTrial, f: float) -> bool:
         """Whether the run leaves the source the cycle was solved for."""
         if not trial.runs:
             return f <= _RUN_TIME_MIN  # a shorter run leaves a warmer source, which may carry it
-        assert trial.cycle is not None
-        drop = source_drop_K(trial.cycle, f, trial.runs_for, trial.as_first_resolved)
-        return -SOURCE_MATCH_TOL_K <= drop <= tolerance(trial)
+        return -SOURCE_MATCH_TOL_K <= colder_by(trial, f) <= tolerance(trial)
 
     f = fraction
     trial = solved_for(f) if first is None else first
@@ -2224,7 +2243,12 @@ def match_run_time(
         trial = solved_for(f)
     if longer is None or shorter is None:
         return trial
-    return shorter[2] if shorter[2].runs or freezing(shorter[2]) or freezing(longer[2]) else longer[2]
+    (a, _, trial_a), (b, _, trial_b) = longer, shorter
+    if trial_b.runs:
+        drop = colder_by(trial_b, b)
+        return trial_a if drop > 0.0 and colder_by(trial_a, a) < drop else trial_b
+    too_cold = freezing(trial_b) or freezing(trial_a) or colder_by(trial_a, a) > spare(trial_a)
+    return trial_b if too_cold else trial_a
 
 
 class _StoppedStep:
@@ -2370,8 +2394,19 @@ class _StoppedStep:
                 runs = {} if cycle is None or delivered_tank_heat(cycle) <= 0.0 else cycle
                 limit = self._stop.limit_near(runs or self._solve_cycle(T_stop, fraction))
             run = _hold_that_follows(run, self._kwargs, self._held_prev)
-            run = dataclasses.replace(run, limit_stop_reason=STOP_REASON_OF_LIMIT[limit])
+            run = stopped_for(run, cycle, STOP_REASON_OF_LIMIT[limit])
         return run, cycle
+
+
+def stopped_for(run: InStepRun, cycle: Mapping[str, Any] | None, stop_reason: str) -> InStepRun:
+    """``run`` with the name of the operating stop that ended it, or as one that had no cycle to run with.
+
+    The compressor was to run, and ``cycle`` does not: a tank colder than the stop takes more from its source, which
+    the freezing limit can refuse. The step then reports the cycle's ``failure_reason``, not a stop.
+    """
+    if cycle is not None and delivered_tank_heat(cycle) <= 0.0:
+        return dataclasses.replace(run, limit_stop=False, heat_unavailable=True)
+    return dataclasses.replace(run, limit_stop_reason=stop_reason)
 
 
 def _hold_that_follows(run: InStepRun, kwargs: Mapping[str, Any], held_prev: bool) -> InStepRun:
@@ -2409,6 +2444,7 @@ def _resolve_duty_limited(
     rate_keys: tuple[str, ...],
     operating_stop: OperatingStop | None = None,
     source_drop_K: SourceDrop | None = None,
+    above_freezing_K: SourceSpare | None = None,
     held_prev: bool = False,
 ) -> tuple[InStepRun, dict | None] | None:
     """A step that gets to the duty limit: its run and the mean cycle of its two stretches.
@@ -2582,7 +2618,7 @@ def _resolve_duty_limited(
         if trial.step is None:
             return None
         if source_drop_K is not None:
-            matched = match_run_time(solved_for, fraction, source_drop_K, trial)
+            matched = match_run_time(solved_for, fraction, source_drop_K, trial, above_freezing_K)
             trial = trial if matched.step is None else matched
         run, ended, f_full, f_reduced, q_reduced, reason = trial.step
         if run.limit_stop and reason is not None:

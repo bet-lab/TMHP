@@ -47,7 +47,6 @@ condenser temperature is solved analytically.
 
 from __future__ import annotations
 
-import dataclasses
 import functools
 import math
 from collections.abc import Callable, Iterable, Mapping
@@ -171,6 +170,7 @@ from .dynamic_context import (
     resolve_step_operation,
     scale_running_rates,
     step_hp_result,
+    stopped_for,
     tank_mass_energy_residual,
     tank_step_flows,
     unphysical_cycle_detail,
@@ -228,6 +228,7 @@ from .source_fluid import (
     GROUND_LOOP_FLUID_DEFAULT,
     SOURCE_FLUID_FREEZING,
     SourceFluid,
+    freeze_violation,
     limit_duty_to_source_freeze,
     resolve_source_fluid,
     source_freeze_limited,
@@ -2060,7 +2061,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return CycleSolveOutcome(False, float("nan"), reason, detail)
 
         try:
-            bracket = approach_bracket(_objective, evaporator_approach_min(self, APPROACH_MIN_K))
+            bracket = approach_bracket(
+                _objective,
+                evaporator_approach_min(self, APPROACH_MIN_K),
+                lambda: self._infeasible_cycle_reason() == "pr_above_max",
+            )
         except ValueError:
             # Some approach gave a cycle, yet no approach in the searched
             # band (tmhp._source_boiler.approach_bracket) balances it
@@ -2220,11 +2225,17 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     def _refusal_at(self, ctx: StepContext, T_tank_w: float, runtime_fraction: float) -> str | None:
         """Why no duty runs for a tank (the water around the coil) at ``T_tank_w`` [°C], ``None`` where one does.
 
-        What :meth:`_solve_cycle_at` would say, without closing on the largest duty that runs.
+        What :meth:`_solve_cycle_at` would say, without closing on the largest duty that runs. Where the loop's
+        liquid is below its limit at a duty that runs otherwise it is asked itself: a narrow band of duties between
+        the two limits is one it does not find.
         """
-        result = self._duty_within_limits(
-            ctx, T_tank_w, lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q, runtime_fraction), any_duty=True
-        )
+
+        def at_duty(q: float) -> dict:
+            return self._solve_cycle_at_duty(ctx, T_tank_w, q, runtime_fraction)
+
+        result = reduce_duty_within_envelope(self, at_duty(self.hp_capacity), at_duty, self.hp_capacity, any_duty=True)
+        if freeze_violation(result, self.source_fluid) is not None:
+            result = self._solve_cycle_at(ctx, T_tank_w, runtime_fraction)
         return None if delivered_tank_heat(result) > 0.0 else limit_behind(result)
 
     # ---- reduced-duty charging (condensing_limit_control="reduce_duty") ----
@@ -2290,8 +2301,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_tank_w: float,
         at_duty: Callable[[float], dict],
         Q_request: float | None = None,
-        *,
-        any_duty: bool = False,
     ) -> dict:
         """``hp_capacity``, or the largest duty below it inside the envelope and the freezing limit.
 
@@ -2308,7 +2317,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         request = self.hp_capacity if Q_request is None else float(Q_request)
 
         def within_envelope(q: float) -> dict:
-            return reduce_duty_within_envelope(self, at_duty(q), at_duty, q, any_duty=any_duty)
+            return reduce_duty_within_envelope(self, at_duty(q), at_duty, q)
 
         return limit_duty_to_source_freeze(
             self,
@@ -2405,6 +2414,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             coldest = float(cycle.get("T_bhe_f_in [°C]", math.nan))
             return drop if coldest - drop < self.source_fluid.limit_C else 0.0
         return drop
+
+    def _above_freezing_K(self, cycle: Mapping[str, Any]) -> float:
+        """How far [K] the loop's liquid of ``cycle`` is above its operating limit; infinite for a cycle without one."""
+        coldest = float(cycle.get("T_bhe_f_in [°C]") or math.nan) if delivered_tank_heat(cycle) > 0.0 else math.nan
+        return coldest - self.source_fluid.limit_C if math.isfinite(coldest) else math.inf
 
     def _solve_at_step_source(
         self,
@@ -3436,7 +3450,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         first = whole_step(None)
         drop_K = functools.partial(self._source_drop_K, ctx.n)
-        trial = match_run_time(whole_step, self._coil_solved[2], drop_K, first)
+        trial = match_run_time(whole_step, self._coil_solved[2], drop_K, first, self._above_freezing_K)
         if trial is not last:
             trial = whole_step(trial.step[0])  # the coil's side of a trial is that of the last one solved
         out: tuple[InStepRun, dict | None, float, float] = trial.step[1]
@@ -3915,11 +3929,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 step_args["operating_stop"] = self._operating_stop.at_source(("step", n))
                 step_args["refusal_at"] = lambda T_C, fraction, ctx=ctx: self._refusal_at(ctx, T_C, fraction)
                 step_args["source_drop_K"] = functools.partial(self._source_drop_K, n)
+                step_args["above_freezing_K"] = self._above_freezing_K
                 run, cycle_result, T_limit_C, run_limit_s = resolve(cutout)
             else:
                 run, cycle_result, T_limit_C, run_limit_s = self._resolve_nodal_step(ctx, cutout, dt_s, resolve)
                 if run.limit_stop and self._coil_stop_reason is not None:
-                    run = dataclasses.replace(run, limit_stop_reason=self._coil_stop_reason)
+                    run = stopped_for(run, cycle_result, self._coil_stop_reason)
             hp_result = step_hp_result(
                 run,
                 cycle_result,

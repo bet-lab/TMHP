@@ -354,6 +354,32 @@ def test_approach_bracket_decides_without_scanning():
     assert 5.5 <= lo < 10.0 <= hi or lo <= 10.0 < hi
 
 
+@pytest.mark.parametrize(("balance", "ceiling", "evaluated"), [(10.0, 5.0, 1), (10.0, 9.0, 300), (7.0, 9.0, 4)])
+def test_an_approach_beyond_one_the_ratio_ceiling_refuses_is_not_evaluated(balance, ceiling, evaluated):
+    """Each refused cycle cost 1025 evaluations, of an hour that asks for hundreds of them. The bracket is the same."""
+    calls = []
+    above = [False]
+
+    def needed(x):
+        calls.append(x)
+        above[0] = x > ceiling
+        if above[0]:
+            raise ValueError("above the ceiling")
+        return balance - x
+
+    def bracket(*args):
+        calls.clear()
+        try:
+            return approach_bracket(needed, 5.5, *args)
+        except ValueError as exc:
+            return str(exc)
+
+    plain, before = bracket(), len(calls)
+    assert before == (1025 if balance > ceiling else evaluated)
+    assert bracket(lambda: above[0]) == plain and isinstance(plain, str) is (balance > ceiling)
+    assert len(calls) <= evaluated
+
+
 # ---------------------------------------------------------------------------
 # 2. the default machine runs its default set points; 5. off rows; 6. same-step source
 # ---------------------------------------------------------------------------

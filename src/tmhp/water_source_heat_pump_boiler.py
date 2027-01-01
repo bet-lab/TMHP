@@ -149,6 +149,7 @@ from .source_fluid import (
     WATER_LOOP_DESIGN_INLET_C,
     WATER_LOOP_FLUID_DEFAULT,
     SourceFluid,
+    freeze_violation,
     limit_duty_to_source_freeze,
     resolve_source_fluid,
     source_freeze_limited,
@@ -1451,7 +1452,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return CycleSolveOutcome(False, float("nan"), reason, detail)
 
         try:
-            bracket = approach_bracket(_objective, evaporator_approach_min(self, APPROACH_MIN_K))
+            bracket = approach_bracket(
+                _objective,
+                evaporator_approach_min(self, APPROACH_MIN_K),
+                lambda: self._infeasible_cycle_reason() == "pr_above_max",
+            )
         except ValueError:
             # A cycle existed at some approach but none balances the
             # source-water HX, or no approach gave a cycle at all.
@@ -1546,14 +1551,19 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     def _refusal_at(self, ctx: StepContext, T_tank_w: float) -> str | None:
         """Why no duty runs for a tank at ``T_tank_w`` [°C], ``None`` where one does.
 
-        What :meth:`_solve_cycle_at` would say, without closing on the largest duty that runs.
+        What :meth:`_solve_cycle_at` would say, without closing on the largest duty that runs; see
+        :meth:`GroundSourceHeatPumpBoiler._refusal_at`.
         """
-        result = self._solve_cycle_at(ctx, T_tank_w, any_duty=True)
+
+        def at_duty(q: float) -> dict:
+            return self._solve_cycle_at_duty(ctx, T_tank_w, q)
+
+        result = reduce_duty_within_envelope(self, at_duty(self.hp_capacity), at_duty, self.hp_capacity, any_duty=True)
+        if freeze_violation(result, self.source_fluid) is not None:
+            result = self._solve_cycle_at(ctx, T_tank_w)
         return None if delivered_tank_heat(result) > 0.0 else limit_behind(result)
 
-    def _solve_cycle_at(
-        self, ctx: StepContext, T_tank_w: float, Q_request: float | None = None, *, any_duty: bool = False
-    ) -> dict:
+    def _solve_cycle_at(self, ctx: StepContext, T_tank_w: float, Q_request: float | None = None) -> dict:
         """Cycle delivering ``hp_capacity`` to a tank at ``T_tank_w`` [°C].
 
         A running result, or an off-mode row carrying the reason the call
@@ -1561,8 +1571,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         (including the duty reduction outside the discharge limit and on the
         source fluid's freezing limit). ``Q_request`` [W] is another duty to
         ask for than the nameplate (the stretch a reduced-duty step runs on
-        the condensing limit). ``any_duty``: a duty that runs will do
-        (:func:`reduce_duty_within_envelope`).
+        the condensing limit).
         """
         request = self.hp_capacity if Q_request is None else float(Q_request)
 
@@ -1570,7 +1579,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return self._solve_cycle_at_duty(ctx, T_tank_w, q)
 
         def within_envelope(q: float) -> dict:
-            return reduce_duty_within_envelope(self, at_duty(q), at_duty, q, any_duty=any_duty)
+            return reduce_duty_within_envelope(self, at_duty(q), at_duty, q)
 
         return limit_duty_to_source_freeze(
             self,

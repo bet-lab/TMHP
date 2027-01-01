@@ -1841,6 +1841,8 @@ def late_charts(page: Page) -> None:
     for move, away in (("location.hash = 'borehole-fields-result'", 0), ("history.back()", -400)):
         grown.evaluate(f"() => {{ window.away = {away}; {move}; }}")
         grown.wait_for_timeout(200)
+        grown.evaluate("document.querySelector('article').prepend(document.createElement('hr'))")  # a later chart
+        grown.wait_for_timeout(200)
         top = grown.locator(":target").evaluate("section => section.getBoundingClientRect().top")
         assert (top < 160) == (not away), (move, "before the page grows", top)
     grown.close()

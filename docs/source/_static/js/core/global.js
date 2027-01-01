@@ -277,7 +277,8 @@
     // A link within the page brings its target into view, a step back in the history the place the reader left. A chart
     // can draw before hashchange and push the target away, so the kind of the navigation tells them apart, not the place.
     window.navigation?.addEventListener("navigate", ({ hashChange, navigationType }) => {
-      jumped = hashChange && navigationType !== "traverse";
+      if (navigationType === "traverse") release();
+      else jumped = hashChange;
     });
     // A browser that does not tell the kind has only the place.
     window.addEventListener("hashchange", () => ((jumped ? addressed() : stands()) ? hold : release)());

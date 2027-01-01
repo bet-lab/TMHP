@@ -874,17 +874,17 @@ set points of 60 and 63 °C.
         - ``"stop"``
         - ``"reduce_duty"``
       * - One day of 60 s steps, R290, set points 60–65 °C
-        - 27 solves, 0.4–0.7 s
-        - 27 solves, 0.5–0.8 s
+        - 27 solves, 0.3–0.6 s
+        - 27 solves, 0.4–0.9 s
       * - The same day, R32, default set points
-        - 2,876 solves, 20–25 s
-        - 11,449 solves, 75–78 s
+        - 2,876 solves, 17–33 s
+        - 11,780 solves, 66–113 s
       * - 14 winter days of 1 h steps, R290, set points 70–72 °C
-        - 448 solves, 6 s
-        - 1,688 solves, 15–25 s
+        - 448 solves, 3–6 s
+        - 1,833 solves, 14–19 s
       * - The same days, R32, set points 60–62 °C
-        - 10,188 solves, 63–71 s
-        - 13,168 solves, 75–99 s
+        - 10,189 solves, 51–60 s
+        - 13,180 solves, 65–138 s
 
    The winter days have outdoor air of −7.9 to 1.7 °C and a draw of 330 L a day.
    The day is the one of :doc:`Simulate a day of hot water use </tutorials/realistic-dynamic-simulation>`.

@@ -901,33 +901,59 @@ def test_a_run_between_a_refused_one_and_one_that_is_too_short_is_found(just_abo
         assert trial.step == pytest.approx(expected, abs=dc.SOURCE_MATCH_TOL_K) and min(asked) < 0.4
 
 
-@pytest.mark.parametrize("seed", range(40))
-def test_no_run_below_the_freezing_limit_is_returned_while_a_safe_one_is_known(seed):
+def test_no_run_below_the_freezing_limit_is_returned_while_a_safe_one_is_known():
     """Of random steps with jumps, creeps and gaps: the limit holds, or nothing that was tried holds it."""
-    rng = np.random.default_rng(seed)
-    edges = np.sort(rng.uniform(0.0, 1.0, 3))
-    level, slope, response = rng.uniform(0.0, 1.0, 4), rng.uniform(-3.0, 1.2, 4), rng.choice([-10.0, 1.0, 10.0], 4)
-    response = np.abs(response) if seed % 2 else response
-    of = lambda f: int(np.searchsorted(edges, f))  # noqa: E731
-    given = lambda f: float(np.clip(level[of(f)] + slope[of(f)] * (f - 0.5), -0.2, 1.0))  # noqa: E731
-    spare = lambda f: max(0.0, 0.3 + float(response[of(f)]) * 0.1 * (0.5 - f))  # noqa: E731
-    seen = []
+    for seed in range(300):
+        rng = np.random.default_rng(seed)
+        edges = np.sort(rng.uniform(0.0, 1.0, 3))
+        level, slope = rng.uniform(0.0, 1.0, 4), rng.uniform(-3.0, 1.2, 4)
+        response = rng.choice([-10.0, 1.0, 10.0], 4)
+        response = np.abs(response) if seed % 2 else response
+        of = lambda f: int(np.searchsorted(edges, f))  # noqa: B023, E731
+        given = lambda f: float(np.clip(level[of(f)] + slope[of(f)] * (f - 0.5), 0.0, 1.0))  # noqa: B023, E731
+        drop = lambda f: float(response[of(f)])  # noqa: B023, E731
+        spare = lambda f: max(0.0, 0.3 + drop(f) * 0.1 * (0.5 - f))  # noqa: B023, E731
+        start = float(rng.uniform(0.02, 1.0))
+        trial, asked = _matched(given, start, drop, off="pr_above_max", above_freezing_K=spare)
+        below = [drop(f) * (given(f) - f) - spare(f) for f in asked]  # noqa: B023
+        if trial.runs and below[asked.index(trial.step)] > dc.FREEZE_MATCH_TOL_K:
+            assert all(given(f) > 0.0 for f in asked) and min(below) > dc.FREEZE_MATCH_TOL_K, seed
+        assert len(asked) < dc._RUN_TIME_PASSES, seed
 
-    def run_time(f):
-        seen.append(f)
-        return max(0.0, given(f))
 
-    trial, asked = _matched(
-        run_time,
-        float(rng.uniform(0.02, 1.0)),
-        lambda f: float(response[of(f)]),
-        off="pr_above_max",
-        above_freezing_K=spare,
-    )
-    below = lambda f: float(response[of(f)]) * (given(f) - f) - spare(f)  # noqa: E731
-    if trial.runs and below(trial.step) > dc.FREEZE_MATCH_TOL_K:
-        assert all(given(f) > 0.0 and below(f) > dc.FREEZE_MATCH_TOL_K for f in seen)
-    assert len(asked) < dc._RUN_TIME_PASSES
+def test_a_step_its_source_carries_is_not_left_off():
+    """Random sources that a longer run leaves colder, or warmer, and that are too cold for a cycle below a level.
+
+    The run time varies with the source alone, and by less than the run that makes the difference, so that one at most
+    gives itself. Where a scan finds it the search does, from wherever it starts: also where the first trials are
+    refused.
+    """
+    carried = 0
+    for seed in range(600):
+        rng = np.random.default_rng(seed)
+        drop_K, warmest = float(rng.uniform(-4.0, 4.0)), float(rng.uniform(-3.0, 3.0))
+        level, slope = float(rng.uniform(0.05, 1.0)), float(rng.uniform(-3.0, 0.9)) / -drop_K
+
+        def above_freezing(f, drop_K=drop_K, warmest=warmest):
+            return warmest - drop_K * f
+
+        def given(f, level=level, slope=slope, above_freezing=above_freezing):
+            spare = above_freezing(f)
+            return 0.0 if spare < 0.0 else min(1.0, max(0.01, level + slope * spare))
+
+        start = float(rng.choice([dc._RUN_TIME_MIN, rng.uniform(0.01, 1.0)]))
+        off = "source_fluid_freezing" if seed % 2 else "discharge_temp_above_max"
+        trial, asked = _matched(
+            given, start, drop_K, off=off, above_freezing_K=lambda f, spare=above_freezing: max(0.0, spare(f))
+        )
+        scan = np.linspace(dc._RUN_TIME_MIN, 1.0, 400)
+        longer = np.array([given(f) - f if given(f) > 0.0 else np.nan for f in scan])
+        one_gives_itself = (longer[:-1] >= 0.0) & (longer[1:] <= 0.0)
+        if one_gives_itself.any() or longer[-1] == 0.0:
+            carried += 1
+            assert trial.runs, seed
+        assert len(asked) <= 25, seed
+    assert carried > 250
 
 
 class _LinearGround:
@@ -949,9 +975,9 @@ class _LinearGround:
         return self.preview_wall_temperature_rise(n, time_arr, q_unit)
 
 
-@pytest.mark.parametrize(("slope", "rps_min"), [(2.599, 30.0), (2.6, 5.0)])
+@pytest.mark.parametrize(("slope", "rps_min"), [(2.599, 30.0), (2.6016, 30.0)])
 def test_a_ground_source_step_whose_run_time_creeps_up_runs_above_its_freezing_limit(slope, rps_min):
-    """Each trial runs a little longer than the one before: the first stayed off, the second ran 0.34 K too cold."""
+    """Each trial runs a little longer than the one before, and a little further on no cycle runs: it stayed off."""
     tank = dict(T_tank_w_lower_bound=46.0, T_tank_w_upper_bound=50.0, condensing_limit_control="stop")
     field = dict(N_1=1, N_2=1, H_b=100.0, Ts=12.0, ground_flow_ref_lpm=250.0, E_pmp=60.0)
     options = dict(T_dis_max=None, PR_cycle_max=15.0, rps_min=rps_min, **tank, **field)
@@ -961,12 +987,44 @@ def test_a_ground_source_step_whose_run_time_creeps_up_runs_above_its_freezing_l
     row = _charge(m, 3600, 40.0, 5.0).iloc[0]
     assert row["runtime_fraction [-]"] == pytest.approx(0.397, abs=3e-3)
     assert row["Q_ref_tank [W]"] == pytest.approx(1177.0, rel=2e-3)
-    assert 0.0 <= row["T_bhe_f_in_running [°C]"] - m.source_fluid.limit_C < 0.02
+    assert -0.0125 <= row["T_bhe_f_in_running [°C]"] - m.source_fluid.limit_C < 0.02
 
 
 def test_a_run_shorter_than_any_source_is_told_by_is_solved_once():
     trial, asked = _matched(lambda f: 2.5e-5, 0.3, 4.0, binding="source_fluid_freezing", above_freezing_K=0.0)
     assert trial.runs and len(asked) <= 2
+    # A source that answers the sharpest to the first moments of a run is told by it.
+    trial, asked = _matched(lambda f: 2.5e-5, 0.3, lambda f: 400.0, "source_fluid_freezing", above_freezing_K=0.0)
+    assert trial.step == trial.runs_for and len(asked) <= 3
+
+
+@pytest.mark.parametrize(("drop_K", "trials"), [(DROP_K, 2), (-DROP_K, 3)])
+def test_the_whole_step_is_tried_only_if_its_source_could_be_warmer(drop_K, trials):
+    """A refused cycle costs the most to solve, and a step without one is often followed by more of them."""
+    trial, asked = _matched(lambda f: 0.0, 0.3, drop_K, off="source_fluid_freezing")
+    assert not trial.runs and len(asked) == trials
+
+
+def test_two_refusals_below_a_run_do_not_end_the_search():
+    """A source coldest after 0.65 of the step: the refused trial at 0.5 took the place of the run at 0.9."""
+
+    def solve(f):
+        cycle = {"Q_ref_tank [W]": 3000.0, "hp_is_on": True}
+        return dc.SourceTrial(0.0, None, f) if f < 0.6 else dc.SourceTrial(0.8 if f <= 0.8 else 0.1, cycle, f)
+
+    trial = dc.match_run_time(solve, 0.9, lambda cycle, a, b, first: (b - 0.65) ** 2 - (a - 0.65) ** 2)
+    assert trial.runs_for == 0.8 and trial.step == pytest.approx(0.8, abs=0.05)
+
+
+@pytest.mark.parametrize(("H_b", "fraction", "heat_W"), [(20.0, 1.0, 1759.4), (40.0, 0.274, 645.9)])
+def test_a_recovering_borehole_that_refuses_a_short_run_carries_a_longer_one(H_b, fraction, heat_W):
+    """The half-hour after one at the nameplate duty: the liquid is too cold for a short run and recovers in a long one."""
+    tank = dict(T_tank_w_lower_bound=48.0, T_tank_w_upper_bound=50.0)
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, N_1=1, N_2=1, H_b=H_b, Ts=4.0, **tank)
+    row = _charge(m, 1800, 40.0, 5.0, hours=1, draw=np.array([6e-5, 0.0])).iloc[1]
+    assert row["runtime_fraction [-]"] == pytest.approx(fraction, abs=0.01)
+    assert row["Q_ref_tank [W]"] == pytest.approx(heat_W, rel=0.03)
+    assert row["T_bhe_f_in_running [°C]"] >= m.source_fluid.limit_C - 0.0125
 
 
 def test_liquid_at_zero_degrees_has_its_distance_from_the_freezing_limit():

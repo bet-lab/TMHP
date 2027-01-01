@@ -624,12 +624,15 @@ of zero switches the whole fixed loss on at the frost point.
    the unit does not deliver. That includes the mildest hours, where the load line asks
    for less than the unit delivers at its speed floor and the study does not cycle the
    unit on and off: there resistance heat carries the whole load. With 3 K and the
-   dew-point reading this is about 14 % of the season's load in Denver, 17 % in Helena
-   and 17 % in Fairbanks, most of it above 2 °C outdoor. The rest is in the coldest
+   dew-point reading this is about 17 % of the season's load in Denver, 17 % in Helena
+   and 13 % in Fairbanks, most of it above 2 °C outdoor. The rest is in the coldest
    hours: in Fairbanks the discharge limit begins to hold the unit (R32) below the load
-   at −24 °C and stops it from −29 °C down, and resistance heat carries 24 % of the load
-   below −20 °C. The resistance heat hardly changes with the band, so it lowers the
-   seasonal COPs below and narrows the differences between the bands. Each hour of the
+   at −27 °C and stops it at −38 °C, the coldest hours of the year, and resistance heat
+   carries 8 % of the load below −20 °C. In Denver and Helena the resistance heat hardly
+   changes with the band, so it lowers the seasonal COPs below and narrows the differences
+   between the bands. In Fairbanks it changes between 2 and 5 °C: the frost correction
+   also lowers the least heat the unit delivers, and with a wider band, and so less
+   correction, the unit is off in more of these hours. Each hour of the
    typical year (NREL TMY3) is taken at its own temperature and humidity, in bins of 1 K
    and 5 %.
 
@@ -655,29 +658,30 @@ of zero switches the whole fixed loss on at the frost point.
         - 6 K
       * - Denver, CO (5B, cool and dry)
         - 5,509 (117)
-        - 2.74 / 2.75
-        - +2.7 % / +3.2 %
-        - +0.7 % / +0.7 %
-        - −1.0 % / −1.1 %
+        - 2.65 / 2.67
+        - +2.1 % / +2.5 %
+        - +0.6 % / +0.6 %
+        - −0.9 % / −1.0 %
       * - Helena, MT (6B, cold and dry)
         - 6,624 (459)
-        - 2.47 / 2.49
-        - +1.6 % / +2.1 %
-        - +0.7 % / +1.1 %
-        - −1.3 % / −1.5 %
+        - 2.53 / 2.55
+        - +1.0 % / +1.5 %
+        - +0.5 % / +0.8 %
+        - −1.1 % / −1.4 %
       * - Fairbanks, AK (8, subarctic)
         - 7,441 (2,926)
-        - 2.09 / 2.12
-        - +0.2 % / +1.1 %
-        - −0.1 % / +0.2 %
-        - −1.1 % / −2.3 %
+        - 2.31 / 2.34
+        - −0.7 % / +0.3 %
+        - −0.6 % / −0.1 %
+        - −1.0 % / −2.3 %
 
    Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-   by −2.3 to +1.1 % against 3 K, and dropping the band (the fixed losses
-   in any air below 5 °C, the default) by 0.2 to 3.2 %: the default is
-   the most pessimistic of the four settings at every site and reading. The
-   reading of the weather file's humidity moves it by as much: 0.7 % (Denver),
-   0.8 % (Helena) and 1.5 % (Fairbanks) with 3 K.
+   by −2.3 to +0.8 % against 3 K, and dropping the band (the fixed losses
+   in any air below 5 °C, the default) by −0.7 to +2.5 %. The default is
+   the most pessimistic of the four settings at every site and reading but one: in
+   Fairbanks, with the dew-point reading, the hours between 2 and 5 °C make it a band of
+   3 K. The reading of the weather file's humidity moves it by as much: 0.6 % (Denver),
+   0.7 % (Helena) and 1.5 % (Fairbanks) with 3 K.
 
 .. dropdown:: What the literature says about the band
 

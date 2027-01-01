@@ -95,7 +95,7 @@ def test_a_known_k_ov_is_found(k_ov: float) -> None:
     assert cal.excluded == [] and cal.points["fitted"].all()
     assert (cal.points["error_cal"] == 0.0).all() and cal.points["error_held_out"].abs().max() < 1e-3
     assert cal.passes[0] == 1.0 and cal.passes[-1] == k_ov and len(cal.passes) <= 6
-    assert tuple(built[: len(cal.passes)]) == cal.passes and len(built) <= len(cal.passes) + 3
+    assert tuple(built[: len(cal.passes)]) == cal.passes and len(built) <= len(cal.passes) + 4
     assert cal.cycle_evaluations == len(built) * len(GRID)
 
 

@@ -81,6 +81,7 @@ def reference_search(page: Page) -> None:
         expect(page.get_by_role("listbox").get_by_role("option", selected=True)).to_contain_text(query)
         field.press("Enter")
         expect(page).to_have_url(BASE + target)
+        page.wait_for_load_state()  # the address changes before the page listens for the keys
         expect(field).to_be_hidden()
         if "#" in target:
             expect(page.locator(":target")).to_be_visible()

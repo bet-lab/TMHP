@@ -403,8 +403,8 @@ What a row with a wet indoor coil does not contain:
 
 .. dropdown:: When the electricity rises with the humidity
 
-   The electricity falls with the humidity on 179 of the 180 Daikin catalogue
-   rows (:doc:`/validation/indoor-coil`), but not everywhere. Where the pressure
+   The electricity falls with the humidity on all 180 Daikin catalogue rows
+   (:doc:`/validation/indoor-coil`), but not everywhere. Where the pressure
    ratio is on its floor a warmer evaporator lifts the condensing temperature with
    it, and the input can rise: a 2.5 kW unit delivering 2 kW at 15 °C outdoor and
    35 °C room draws 238.1 W dry and 255.8 W at 90 % room humidity.

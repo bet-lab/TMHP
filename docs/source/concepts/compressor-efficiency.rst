@@ -215,7 +215,7 @@ the data. Towards low speed the maps fall fast and no measurement supports them
 there: at :math:`r_p` = 3 and :math:`T_\mathrm{evap}` = 0 °C the map's
 :math:`\eta_{ov}` for R290 is 0.60 at 30 and 0.46 at 15 rev/s. Against certified
 part-load data the modelled COP is too low there
-(:ref:`compressor-maps-low-speed`).
+(:ref:`speeds outside the data <compressor-maps-low-speed>`).
 
 **Range rule of the cycle.** Each evaluated quantity must lie in its range:
 :math:`\eta_v > 0`, :math:`0 < \eta_{ov} \le 1` and

@@ -15,9 +15,11 @@ override), and writes to ``validation/results/calibration/``:
     maps (``default``) and of the fitted ones (``cal``): mean absolute
     (``mape``), mean (``bias``) and largest (``max``); ``held_out_mape_pct`` is
     the mean absolute error of the rows, each at the ``k_ov`` of a fit to all
-    others. Then how many rows ended closer to the catalogue and how many further
-    off, how many values of ``k_ov`` the fit solved (``passes``), how many full
-    cycles with those for the rows held out, and the seconds of both.
+    others. Then how many of them ended closer to the catalogue and how many
+    further off, at how many the fitted model discharges below the isentropic
+    state or reads the maps outside their data, how many values of ``k_ov`` the
+    fit solved (``passes``), how many full cycles with those for the rows held
+    out, and the seconds of both.
 ``figures/``
     The fixed figures of :mod:`tmhp.compressor_plots`: per unit the COP parity
     and the ``eta_ov`` map before and after the fit, and the parity of all units.
@@ -95,8 +97,8 @@ def summarise(catalog: Catalog, cal: CompressorCalibration) -> dict[str, Any]:
         "cal_max_pct": after.abs().max(),
         "rows_closer": int((after.abs() < before.abs()).sum()),
         "rows_further": int((after.abs() > before.abs()).sum()),
-        "below_isentropic_rows": int(cal.points["below_isentropic"].sum()),
-        "extrapolated_rows": int(cal.points["extrapolated"].sum()),
+        "below_isentropic_rows": int(fitted["below_isentropic"].sum()),
+        "extrapolated_rows": int(fitted["extrapolated"].sum()),
         "passes": len(cal.passes),
         "cycle_evaluations": cal.cycle_evaluations,
     }

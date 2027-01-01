@@ -501,18 +501,36 @@ def test_a_row_lost_on_the_way_stays_out_of_the_fit() -> None:
     assert cal.mean_abs_error["default"] == pytest.approx(cal.points["error_default"][3:].abs().mean())
 
 
-def test_a_fit_that_loses_rows_goes_on_from_a_value_solved_before_them() -> None:
-    """The three cold rows take the fit to 2.5, where they have no result; the warm row then asks for 1 again.
+@pytest.mark.parametrize(
+    ("warm", "asked", "passes", "k_ov"),
+    [
+        (1.25, {2.5: (7.0, 1.0)}, (1.0, 2.5, 1.25), 1.25),
+        (1.25, {2.5: (7.0, 1.8), 1.8: (7.0, 1.0)}, (1.0, 2.5, 1.8, 1.25), 1.25),
+        (1.25, {1.0: (-15.0, 1.8), 2.5: (7.0, 1.8)}, (1.0, 1.8, 2.5, 1.25), 1.25),
+        (1.01, {2.5: (7.0, 1.5), 1.5: (7.0, 2.5)}, (1.0, 2.5, 1.5), 1.0),
+    ],
+    ids=["1 comes again at once", "1 comes again later", "another value comes again", "no value is better than 1"],
+)
+def test_the_rows_left_are_fitted_again_from_a_value_solved_before_the_loss(
+    warm: float, asked: dict[float, tuple[float, float]], passes: tuple[float, ...], k_ov: float
+) -> None:
+    """Three cold rows take the fit to 2.5, their own value, and have no result there; only the row at 7 °C is left.
 
-    The COP at 2.5 is low by as much as the warm row's at 1 is high. From 1, this row alone asks for 1.25, its own
-    value, and there the fit to all four ends as well.
+    ``asked`` gives, for a ``k_ov``, the row and the value it asks for from there; from every other ``k_ov`` a row asks
+    for its own value. So the row left can ask for a value that was solved for all four rows, and the fit goes on from
+    it to the row's own, ``warm``. The result is the best of all values solved, those before the loss included.
     """
-    cold = (-15.0, -7.0, 2.0)
-    table = lines_catalogue((2.5, 2.5, 2.5, 1.25), T0=(*cold, 7.0))
-    high = 1.0 + errors_at(table, np.array([1.0]))[0, 3]
-    machine = Lines(highest=dict.fromkeys(cold, 2.0), factor=lambda k_ov: 1.0 / high if k_ov > 2.0 else 1.0)
-    cal = fit_lines(table, machine)
-    assert cal.passes == (1.0, 2.5, 1.25) and cal.k_ov == 1.25 == fit_lines(table.iloc[3:], machine).k_ov
+    own = {-15.0: 2.5, 7.0: warm}
+
+    def cop(T0: float, k: float) -> float:
+        """The COP of the formula at ``T0``."""
+        return Lines().solve(CompressorMapScale(k_ov=k), CataloguePoint(T0, 35.0, 5000.0, 1.0)).cop
+
+    factor = {k: cop(T0, own[T0]) / cop(T0, value) for k, (T0, value) in asked.items()}
+    machine = Lines(highest={-15.0: 2.0}, factor=lambda k: factor.get(k, 1.0))
+    cal = fit_lines(lines_catalogue((2.5, 2.5, 2.5, warm), T0=(-15.0, -15.0, -15.0, 7.0)), machine)
+    assert cal.passes == passes and cal.k_ov == k_ov
+    assert cal.points["fitted"].tolist() == [False, False, False, True]
 
 
 def test_a_left_out_row_names_the_first_value_without_a_result() -> None:
@@ -540,8 +558,9 @@ def test_a_row_with_a_result_needs_its_cop_and_its_shares() -> None:
         for value in (math.nan, *values):
             with pytest.raises(ValueError, match="needs a positive cop, and power_share and heat_share from 0 to 1"):
                 PointOutcome(True, **{**whole, name: value})
-    with pytest.raises(ValueError, match="a row without a result has no cop"):
-        PointOutcome(False, "capacity_short", Q=3200.0, cop=3.0)
+    for cop in (3.0, 0.0, -3.0, math.inf):
+        with pytest.raises(ValueError, match="a row without a result has no cop"):
+            PointOutcome(False, "capacity_short", Q=3200.0, cop=cop)
 
 
 def test_diagnostics_reject_no_row() -> None:
@@ -697,8 +716,8 @@ def test_a_table_that_cannot_be_read_is_refused(table, columns, message) -> None
 
 @pytest.mark.parametrize(
     "cell",
-    [math.nan, math.inf, None, pd.NA, "n/a", 10**400, True, np.True_],
-    ids=["nan", "inf", "None", "NA", "text", "10^400", "True", "numpy True"],
+    [math.nan, math.inf, -math.inf, None, pd.NA, "n/a", 10**400, True, False, np.True_, np.False_],
+    ids=["nan", "inf", "-inf", "None", "NA", "text", "10^400", "True", "False", "numpy True", "numpy False"],
 )
 @pytest.mark.parametrize("name", ["T0", "T_w_out", "Q", "cop"])
 def test_a_cell_without_a_number_is_named(name: str, cell: object) -> None:
@@ -793,17 +812,21 @@ def test_the_committed_calibrations_are_of_the_present_model() -> None:
 
 
 def test_the_summary_counts_only_the_fitted_rows() -> None:
-    """Three left-out rows have a result of the fitted model, and no count of ``summary.csv`` takes them in."""
+    """Five left-out rows have a result of the fitted model, and no count of ``summary.csv`` takes them in.
+
+    The first of them, a row of the default maps, ends further from the catalogue and the other four closer.
+    """
     from validation.calibration import run as study
 
-    machine = Lines(
-        highest={-15.0: 2.05, -7.0: 2.05, 2.0: 2.05}, diagnostics={"eta_ov": 0.6, "f_loss": 0.5, "extrapolated": True}
-    )
-    cal = fit_lines(lines_catalogue((2.2, 2.2, 2.2, 2.0, 2.0)), machine)
+    cold = (-20.0, -15.0, -10.0, -7.0, 2.0)
+    told = {"eta_ov": 0.6, "f_loss": 0.5, "extrapolated": True}
+    table = lines_catalogue((1.0, 2.2, 2.2, 2.2, 2.2, 2.0, 2.0), T0=(*cold, 7.0, 12.0))
+    cal = fit_lines(table, Lines(highest=dict.fromkeys(cold, 2.05), diagnostics=told))
     assert cal.points[["below_isentropic", "extrapolated"]].all(axis=None)
+    assert (cal.points["error_cal"].abs() < cal.points["error_default"].abs()).tolist() == [False] + 6 * [True]
     row = study.summarise(SimpleNamespace(slug="unit", name="Unit", refrigerant="R32"), cal)
     counts = ("rows", "fitted", "rows_closer", "rows_further", "below_isentropic_rows", "extrapolated_rows")
-    assert [row[name] for name in counts] == [5, 2, 2, 0, 2, 2]
+    assert [row[name] for name in counts] == [7, 2, 2, 0, 2, 2]
 
 
 class SolvedOnce(BoilerCatalogue):

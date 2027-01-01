@@ -80,8 +80,33 @@ def test_ratio_chart_draws_the_study_and_the_text_quotes_it(units: pd.DataFrame)
     assert f"and lie {-mean('cop_bias_pct_dry'):.1f} % below the Daikin catalogues on average" in flat
     assert (
         f"the bias is {_signed(mean('cop_bias_pct_wet'))} %, from {_signed(wet[2.0])} % for the smallest unit to "
-        f"{_signed(wet[5.0])} % for the largest"
+        f"{_signed(wet[5.0])} % for the largest, and the mean absolute error rises from {mean('cop_MAPE_pct_dry'):.1f} "
+        f"to {mean('cop_MAPE_pct_wet'):.1f} %"
     ) in flat
+    by_unit = pd.read_csv(RESULTS / "indoor_ua_wet_coil_once" / "bias_by_unit.csv").set_index("slug")
+    each, both = by_unit.drop(index="all"), by_unit.loc["all"]
+    spread = {
+        name: each[f"cop_bias_pct_{name}"].max() - each[f"cop_bias_pct_{name}"].min() for name in ("wet", "wet_ua_shr")
+    }
+    assert (
+        f"narrows the spread between the units from {spread['wet']:.1f} to {spread['wet_ua_shr']:.1f} points, moves the "
+        f"mean to {_signed(both.cop_bias_pct_wet_ua_shr)} % and lowers the mean absolute error to "
+        f"{both.cop_MAPE_pct_wet_ua_shr:.1f} %"
+    ) in flat
+    assert (
+        f"with it the spread of the unit biases goes from {spread['wet']:.1f} to {spread['wet_ua_shr']:.1f} points"
+    ) in flat
+    # "A third of the size trend is the indoor coil's default"
+    assert 1.0 - spread["wet_ua_shr"] / spread["wet"] == pytest.approx(1.0 / 3.0, abs=0.01)
+    # "every rule fitted to the implied values takes the mean further from the catalogue and raises the mean absolute
+    # error" with the dry coil and in heating, and "with the wet coil four of the five lower it".
+    rules = pd.read_csv(RESULTS / "indoor_ua_wet_coil_once" / "default_summary.csv")
+    rules = rules[rules.slug == "all"].set_index(["path", "rule"])
+    for path in ("dry", "heat"):
+        of_path = rules.loc[path]
+        assert len(of_path) == 5 and (of_path.cop_bias_pct.abs() > of_path.cop_bias_pct_shipped.abs()).all(), path
+        assert (of_path.cop_MAPE_pct > of_path.cop_MAPE_pct_shipped).all(), path
+    assert (rules.loc["wet"].cop_MAPE_pct < rules.loc["wet"].cop_MAPE_pct_shipped).sum() == 4
 
 
 def test_conductance_chart_draws_the_study_and_the_text_quotes_it() -> None:
@@ -113,7 +138,10 @@ def test_scan_chart_supports_what_the_text_says() -> None:
         # "A larger coil raises the COP, but above about three times the default it adds almost nothing."
         values = list(line.values())
         assert values[0] < values[-1] and abs(line[10.0] - line[3.0]) < 0.5, (name, option)
-    # "At every multiple the smallest unit stays low and the largest, with the wet coil, stays high."
-    for name in ("Cooling, wet coil", "Cooling, dry coil", "Heating"):
+    # "In cooling the smallest unit stays low at every multiple, and the largest, with the wet coil, stays high."
+    for name in ("Cooling, wet coil", "Cooling, dry coil"):
         assert max(lines[name, 0, 1].values()) < 0.0
     assert min(lines["Cooling, wet coil", 0, 5].values()) > 0.0
+    # "In heating the mean is close to the catalogue at the default, and from twice the default up every unit runs high."
+    assert abs(heat[1.0]) < 0.5
+    assert min(y for option in range(1, 6) for x, y in lines["Heating", 0, option].items() if x >= 2.0) > 0.0

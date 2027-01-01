@@ -220,7 +220,7 @@ last column is the change of ``k_ov`` from the value the logarithm gives.
     * - Relative power error, squared
       - 4.97
       - 5.42
-      - −2.2 (−5.2 to −1.0)
+      - −2.2 (−5.1 to −1.0)
 
 A model COP of twice the catalogue's has a relative error of +100 %, one of half
 the catalogue's −50 %. For the electric power it is the other way round, since at a

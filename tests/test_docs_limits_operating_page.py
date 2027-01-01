@@ -1728,7 +1728,7 @@ def test_what_sets_the_stop_of_the_ground_source_boiler(charging: str) -> None:
 def test_the_hold_on_cold_ground_depends_on_the_step(charging: str) -> None:
     """Heat and starts of the three hours by step length, with and without a minimum rest time, and where it stops.
 
-    The starts of the 60 s steps without a rest hang on the 0.01 K the discharge limit is held to (11 to 15 on ground
+    The starts of the 60 s steps without a rest hang on the 0.01 K the discharge limit is held to (66 to 68 on ground
     0.01 K colder to 0.01 K warmer), so they are compared to four; the small counts exactly.
     """
     paragraph = "That is the case of the 8 kW R32 unit on undisturbed ground"
@@ -1796,8 +1796,8 @@ def _reduce_duty_run(cls, kwargs, T_init, T0, horizon, dt, T_source=None):
     ended = []
     inner = model._solve_cycle_at
 
-    def spy(ctx, T_tank_w, Q_delivered=None):
-        out = inner(ctx, T_tank_w, Q_delivered)
+    def spy(ctx, T_tank_w, Q_delivered=None, **options):
+        out = inner(ctx, T_tank_w, Q_delivered, **options)
         asked.append((T_tank_w, Q_delivered, out))
         return out
 

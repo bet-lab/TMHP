@@ -56,9 +56,12 @@ controller, as long as no operating limit acts. A 1-minute step resolves
 typical hot-water draws; 10–15 min steps (common co-simulation exchange
 intervals) are fine for daily or annual energy.
 
-A charge that an operating limit ends stops at the same tank temperature with
-any step, as long as the source of the heat does not depend on the run. The
-step still has one duty and one power, those of the cycle at its mean, while
+A charge that the pressure ratio or the discharge temperature ends stops at the
+same tank temperature with any step, as long as the source of the heat does not
+depend on the run. One that runs on along the condensing limit does so where
+that limit governs it throughout; :doc:`condensing-limit-charging` has a case
+where another limit acts on a part of the way, and there the end depends on the
+step. The step still has one duty and one power, those of the cycle at its mean, while
 near a limit both change as the tank warms. That leaves a difference in the
 electricity:
 
@@ -74,7 +77,7 @@ electricity:
    * - R290 at −25 °C from 40 °C, ended by the pressure ratio
      - 51.72 °C
      - 2.09 kWh
-     - 1.29 / 1.40 / 1.36 / 1.35 kWh
+     - 1.29 / 1.40 / 1.35 / 1.35 kWh
    * - R32 at −5 °C from 45 °C, ended by the discharge temperature
      - 53.53 °C
      - 1.53 kWh

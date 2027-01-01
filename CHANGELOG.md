@@ -247,12 +247,14 @@ The measurements behind a change are in its issue or pull request, not here.
 
 - A GSHPB held on the freezing limit of its loop no longer cools the loop below
   that limit ([#362](https://github.com/bet-lab/TMHP/issues/362)). The duty was
-  found for the run time of the nameplate duty, and the longer run at the
-  smaller duty cooled the ground further. A step now repeats its cycle until the
-  ground it was solved for is the ground its run gives. With a single 40 m
-  borehole and a limit of −7.97 °C, four weeks of hourly steps brought the
-  liquid to −8.17 °C; it now stays within about 0.01 K of the limit, and the run
-  delivers 0.3 % less heat. Other GSHPB steps whose duty is below the nameplate,
+  found for the run time and the tank temperature of a run at the nameplate
+  duty, and the longer run at the smaller duty cooled the ground further. A step
+  now repeats its cycle until the ground and the tank temperature it was solved
+  for are those its run gives. With a single 40 m borehole and a limit of
+  −7.97 °C, four weeks of hourly steps brought the liquid to −8.17 °C; it now
+  stays within about 0.01 K of the limit. That run delivers 1.6 % less heat with
+  5.9 % less electricity, and steps of 3600 and 300 s now agree to 0.1 % in the
+  heat and 0.7 % in the electricity instead of 1.5 and 5.8 %. Other GSHPB steps whose duty is below the nameplate,
   as at the speed limit of the compressor, change slightly for the same reason:
   by 0.06 % of the electricity in one measured case.
 - The air-source operating-point search no longer misses the least input at

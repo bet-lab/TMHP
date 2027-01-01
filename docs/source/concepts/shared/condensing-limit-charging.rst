@@ -312,10 +312,9 @@ While the call for heat stands at the charging limit, the compressor does one of
    Here the hold depends on the step. The boiler finds its stop anew in each step, against the ground
    as the step finds it. Where the speed floor sets the stop, ground cooled by the hold moves it up a
    little and the hold goes on. Where the discharge limit sets it, colder ground moves it down. The tank
-   is then above the stop of the next step, and the compressor waits until it has cooled to it. If that
-   takes less than the step, the hold follows its stop down and counts no start; if it takes longer, the
-   compressor starts again, and that start is counted. Short steps therefore count more starts. A longer
-   step also finds colder ground, and so a lower stop.
+   is then above the stop of the next step, waits until it has cooled to it and starts again, and each
+   such start is counted. Short steps therefore count more starts. A longer step also finds colder
+   ground, and so a lower stop.
 
    That is the case of the 8 kW R32 unit on undisturbed ground at 1 to 3.5 °C, where its stop lies
    between 60.21 °C (at 1 °C) and 63.23 °C (at 3.5 °C). From 4 °C up the speed floor sets its stop, as
@@ -331,13 +330,13 @@ While the call for heat stands at the charging limit, the compressor does one of
         - No minimum rest (default)
         - ``min_off_time_s=1800``
       * - 60 s
-        - 1.122 kWh of heat, 14 starts
+        - 1.122 kWh of heat, 66 starts
         - 1.112 kWh of heat, 6 starts
       * - 600 s
         - 1.117 kWh of heat, 2 starts
         - 1.106 kWh of heat, 6 starts
       * - 3600 s
-        - 1.052 kWh of heat, 1 start
+        - 1.052 kWh of heat, 2 starts
         - 1.051 kWh of heat, 6 starts
 
    At such a stop the discharge is on its limit, and the step's own cycle, which runs for a part of the
@@ -597,9 +596,9 @@ are, so the call for heat stands and is not met until the source changes.
    the rule assumes that a limit which leaves the knee, the middle and the stop alone leaves the
    stretch between them alone. A check of each step stands behind that assumption, so that no row
    is credited with heat its cycles did not deliver and no step under another limit is recorded as
-   reduced-duty charging: the cycles a step on the limit solves anyway -- one at the mean of its
-   full-duty stretch, one at the mean of its stretch on the limit -- are read as the three
-   qualification cycles are. Each has to deliver the duty the events took there (the nameplate
+   reduced-duty charging: the cycles of a step on the limit -- one at the mean of its full-duty
+   stretch, one at the mean of its stretch on the limit and one at the hottest tank of that -- are read
+   as the three qualification cycles are. Each has to deliver the duty the events took there (the nameplate
    duty, the limit's duty) to the same 0.1 %, and to name no limit but the condensing one in
    ``capacity_binding``. Where the discharge limit or the pressure ratio is why one does not, the
    charge ends at the hottest tank at which the cycle still does: that tank is found with further
@@ -845,8 +844,8 @@ set points of 60 and 63 °C.
    (WSHPB R290).
 
    A step that does not reach the cut-out is solved exactly as with ``"stop"``. One that does costs
-   one cycle per stretch (two for a step with both, as observed on the four charges above), and the
-   first such step of a source state also pays for the stretch: the cycle at the knee, then the
+   one cycle per stretch and, where the tank warms on the limit, one more at the hottest tank it gets
+   to, which says whether the charge gets there. The first such step of a source state also pays for the stretch: the cycle at the knee, then the
    search for the stop (three solves where the speed floor sets it, 14 where the discharge limit does in
    the case under *Where the charge ends*), then the cycles at the middle and at the stop. ASHPB and
    WSHPB keep the result per source state; GSHPB, whose source is the ground as the step finds it, pays

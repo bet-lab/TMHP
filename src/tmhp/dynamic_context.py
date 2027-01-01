@@ -1608,7 +1608,8 @@ def resolve_step_operation(
     temperature ``T_C`` (a running result, or an off-mode row with a
     ``failure_reason``); ``Q_request`` [W] is the heat it is asked for.
 
-    Two passes, one cycle solve:
+    Two passes, and one cycle solve where no operating limit ends the run and
+    the source does not follow it:
 
     1. the thermostat events with the compressor delivering ``Q_request``,
        which gives when it runs and the mean tank temperature while it does;
@@ -1665,9 +1666,11 @@ def resolve_step_operation(
     the run time of its first events, so that a boiler can leave a step that
     no limit acts in as those events give it. Beyond
     :data:`SOURCE_MATCH_TOL_K` (:data:`FREEZE_MATCH_TOL_K` for a cycle held on
-    the source's freezing limit) the step is solved for another run time,
-    until the run it gives is the run it was solved for
-    (:func:`match_run_time`). An operating stop is found for the same run time.
+    the source's freezing limit) the whole step -- its cycle, its operating
+    stop, the balance that closes it -- is solved for another run time, until
+    the run it gives is the run it was solved for (:func:`match_run_time`). The
+    cycle of such a step is solved at the mean tank temperature of that run, to
+    :data:`RUN_MEAN_TOL_K`.
 
     **Reduced-duty charging** (``duty_line``, ``min_duty``,
     ``solve_cycle_at_duty``, ``rate_keys`` all given; a mixed tank). The
@@ -2421,8 +2424,8 @@ def _resolve_duty_limited(
     discharge temperature or the pressure ratio takes over: at the hottest
     tank for which the cycle still delivers this limit's duty. That is looked
     for where the cycle at the stretch's mean is held by one of them, and
-    where the one at the stretch's hottest tank is (asked only if the cycle at
-    the mean is not far from both). A source that follows the run
+    where the one at the stretch's hottest tank is, which is always asked: the
+    duty there is another one, so the cycle at the mean bounds nothing. A source that follows the run
     (``source_drop_K``) has another such tank for every run time; the run time
     is then the one the step gives (:func:`match_run_time`).
     """

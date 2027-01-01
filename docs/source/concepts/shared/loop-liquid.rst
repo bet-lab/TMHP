@@ -99,7 +99,8 @@ The comments of this example give the duty and the temperature of the liquid tha
 In ``analyze_dynamic`` the limit is held on the liquid while the compressor runs
 (``T_bhe_f_in_running [°C]``), to about 0.01 K, the tolerance of the search for the duty. A
 compressor held to a smaller duty runs longer, and the ground answers to that longer run, so a GSHPB
-step repeats its cycle until the ground it was solved for is the ground its run gives. Every step
+step repeats its cycle until the ground and the tank temperature it was solved for are those its run
+gives. Where the ground carries no run of the step within the limit, the compressor stays off. Every step
 carries the same keys, and one warning at the end of the run counts the reduced and the refused steps
 (:ref:`operating-limit-warning`).
 

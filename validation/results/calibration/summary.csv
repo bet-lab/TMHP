@@ -1,11 +1,11 @@
 slug,unit,refrigerant,rows,fitted,excluded,k_ov,default_mape_pct,cal_mape_pct,held_out_mape_pct,default_bias_pct,cal_bias_pct,default_max_pct,cal_max_pct,rows_closer,rows_further,below_isentropic_rows,extrapolated_rows,passes,cycle_evaluations,seconds
-panasonic_wh_mxc09j3e8,WH-MXC09J3E8,R32,15,15,,0.818562,6.52147,5.55518,6.1726,-4.84306,-0.0313054,12.5119,12.2508,9,6,0,3,1,60,0.8
-panasonic_wh_mxc12j9e8,WH-MXC12J9E8,R32,15,15,,1.07314,5.23548,5.20517,5.69601,1.69914,-0.101685,18.0784,15.9587,6,9,0,3,1,60,1
-panasonic_wh_mxc16j9e8,WH-MXC16J9E8,R32,15,14,10:capacity_short at 1.501,1.46775,11.3312,4.31108,4.49106,11.3312,0.0362233,21.5152,8.27747,12,2,0,3,2,75,1.2
-panasonic_wh_uq09he8,WH-UQ09HE8,R410A,15,15,,0.908924,3.58504,3.38788,3.67017,-2.32334,0.0425129,8.91706,9.50456,9,6,0,1,1,60,0.6
-panasonic_wh_uq12he8,WH-UQ12HE8,R410A,15,15,,1.06401,4.50133,4.1631,4.23435,1.20509,-0.346171,10.9876,9.07537,9,6,0,0,1,60,1.6
-panasonic_wh_uq16he8,WH-UQ16HE8,R410A,18,18,,1.26955,8.84788,7.59975,7.72976,6.02507,-0.570361,21.9036,13.8995,9,9,0,3,1,72,0.9
-panasonic_wh_wxg09me8,WH-WXG09ME8,R290,15,15,,0.825174,8.89338,7.56915,7.88023,-4.84106,-0.14804,15.869,21.5851,11,4,0,3,1,60,0.3
-panasonic_wh_wxg12me8,WH-WXG12ME8,R290,15,15,,0.939129,3.988,3.66664,3.61703,-1.71401,-0.186811,10.8633,9.55,10,5,0,3,1,60,0.3
-panasonic_wh_wxg16me8,WH-WXG16ME8,R290,15,12,0:capacity_short at 1.000; 5:capacity_short at 1.000; 10:capacity_short at 1.000,1.22007,4.93523,4.33873,4.98307,4.77929,-0.306075,19.1711,13.1927,4,8,0,3,1,60,0.5
-samsung_ehs_mono_ht_r32_14kw,Samsung EHS Mono HT Quiet R32 14 kW,R32,15,10,10:capacity_short at 1.000; 11:capacity_short at 1.000; 12:capacity_short at 1.000; 13:capacity_short at 1.000; 14:capacity_short at 1.000,0.937301,3.03652,3.20954,3.54412,-1.76514,-0.0449091,10.162,8.36394,5,5,0,0,1,60,1.7
+panasonic_wh_mxc09j3e8,WH-MXC09J3E8,R32,15,15,,0.855,6.69542,5.58721,7.48978,-5.05878,-1.28478,12.8568,10.9618,11,4,0,3,3,45,0.6
+panasonic_wh_mxc12j9e8,WH-MXC12J9E8,R32,15,15,,1.036,5.26306,5.00391,5.04293,1.99806,1.09605,18.2937,17.2329,9,6,0,3,3,45,0.8
+panasonic_wh_mxc16j9e8,WH-MXC16J9E8,R32,15,13,5:capacity_short at 1.558; 10:capacity_short at 1.558,1.558,12.183,4.15215,4.77178,12.183,-1.13217,21.8321,8.89185,10,3,0,3,2,30,0.6
+panasonic_wh_uq09he8,WH-UQ09HE8,R410A,15,15,,0.888,3.86303,3.44427,4.11203,-2.8592,0.0464513,9.70701,9.78313,9,6,0,1,3,45,0.5
+panasonic_wh_uq12he8,WH-UQ12HE8,R410A,15,15,,1.125,4.5175,4.01366,4.78102,1.40251,-1.57301,11.0968,8.89847,7,8,0,0,4,60,1.7
+panasonic_wh_uq16he8,WH-UQ16HE8,R410A,18,18,,1.345,8.89155,7.07147,7.58242,7.27988,-1.12348,22.8508,13.1493,9,9,0,3,3,54,0.8
+panasonic_wh_wxg09me8,WH-WXG09ME8,R290,15,15,,0.715,9.36792,7.6775,8.49582,-5.49867,2.40775,15.7175,25.0985,11,4,0,3,3,45,0.2
+panasonic_wh_wxg12me8,WH-WXG12ME8,R290,15,15,,0.929,4.13377,3.71017,3.72338,-1.92919,-0.147753,11.0362,9.50373,10,5,0,3,3,45,0.2
+panasonic_wh_wxg16me8,WH-WXG16ME8,R290,15,12,0:capacity_short at 1.000; 5:capacity_short at 1.000; 10:capacity_short at 1.000,1.107,5.05547,3.81222,3.97806,4.9396,2.36678,19.2495,16.2446,9,3,0,2,5,75,0.7
+samsung_ehs_mono_ht_r32_14kw,Samsung EHS Mono HT Quiet R32 14 kW,R32,15,10,10:capacity_short at 1.000; 11:capacity_short at 1.000; 12:capacity_short at 1.000; 13:capacity_short at 1.000; 14:capacity_short at 1.000,1.018,3.07372,3.04558,3.80043,-1.31224,-1.79556,9.84734,10.352,5,5,0,0,3,45,1.2

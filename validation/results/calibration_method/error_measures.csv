@@ -1,6 +1,21 @@
-measure,error_fitted_pct,error_left_out_pct,k_ov_change_mean_pct,k_ov_change_min_pct,k_ov_change_max_pct
-"ln(COP ratio), squared",4.93685,5.38943,0,0,0
-"relative COP error, squared",4.94188,5.38963,2.25843,1.04155,5.64526
-"relative COP error, absolute",4.81386,5.5527,-0.0777999,-10.2261,6.03519
-"COP difference, squared",5.31437,5.71976,9.59546,0.855596,24.5948
-"relative power error, squared",4.96555,5.41524,-2.19139,-5.11447,-1.01942
+slug,measure,k_ov,mape_default_pct,mape_fitted_pct,mape_left_out_pct,k_ov_left_out_sd_pct
+panasonic_wh_mxc09j3e8,MAPE,0.855,6.69542,5.58331,7.61741,7.87717
+panasonic_wh_mxc09j3e8,RMSE,0.917,6.69542,5.76077,6.07115,1.85856
+panasonic_wh_mxc12j9e8,MAPE,1.037,5.26306,5.00365,5.04507,0.159299
+panasonic_wh_mxc12j9e8,RMSE,1.136,5.26306,5.21012,5.45594,1.22221
+panasonic_wh_mxc16j9e8,MAPE,1.559,12.183,4.15094,4.72522,1.7907
+panasonic_wh_mxc16j9e8,RMSE,1.526,12.183,4.25288,4.55594,1.28327
+panasonic_wh_uq09he8,MAPE,0.888,3.86303,3.4435,4.08555,2.69669
+panasonic_wh_uq09he8,RMSE,0.913,3.86303,3.45482,3.78035,2.20755
+panasonic_wh_uq12he8,MAPE,1.126,4.5175,4.013,4.8172,3.16971
+panasonic_wh_uq12he8,RMSE,1.194,4.5175,4.41752,4.64455,1.09877
+panasonic_wh_uq16he8,MAPE,1.347,8.89155,7.07062,7.62453,2.35313
+panasonic_wh_uq16he8,RMSE,1.522,8.89155,7.59454,7.89688,1.11377
+panasonic_wh_wxg09me8,MAPE,0.715,9.36792,7.67679,10.4061,12.1733
+panasonic_wh_wxg09me8,RMSE,1.009,9.36792,9.46761,10.0334,2.59263
+panasonic_wh_wxg12me8,MAPE,0.929,4.13377,3.70987,3.7222,0.0537016
+panasonic_wh_wxg12me8,RMSE,1.042,4.13377,4.4899,4.70087,1.12677
+panasonic_wh_wxg16me8,MAPE,1.107,5.05547,3.81195,3.97522,0.711611
+panasonic_wh_wxg16me8,RMSE,1.317,5.05547,4.81981,5.1643,1.62271
+samsung_ehs_mono_ht_r32_14kw,MAPE,1.019,3.07372,3.04586,3.83136,2.7702
+samsung_ehs_mono_ht_r32_14kw,RMSE,0.973,3.07372,3.11989,3.83427,3.74305

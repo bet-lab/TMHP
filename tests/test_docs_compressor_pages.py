@@ -157,6 +157,26 @@ def test_the_table_of_the_steps_agrees_with_the_curves() -> None:
         assert (smaller is None) == (held is None), (name, when)
 
 
+def test_the_band_in_which_the_cooled_suction_delivers_less() -> None:
+    """The page says where the search with the option misses the better state, and the chart leaves the band out."""
+    outdoor, tank, cooled, dry, width = sentence(
+        _page("discharge-limit"),
+        "In outdoor air of {} °C and against a tank of {} °C, the same boiler delivers {} kW at its highest speed. With a "
+        "dry suction it delivers {} kW. This happens in a band of {} K of the tank temperature, which the chart above "
+        "leaves out.",
+    )
+    wet, plain = (
+        _steady(_boiler(ref="R32", x_suction_min=floor), value(outdoor), value(tank), 15000.0) for floor in (0.9, 1.0)
+    )
+    quotes(cooled, wet["Q_ref_tank [W]"] / 1000, "heat with the cooled suction")
+    quotes(dry, plain["Q_ref_tank [W]"] / 1000, "heat with the dry suction")
+    assert wet["capacity_binding"] == "compressor" and plain["capacity_binding"] == "condensing_temperature"
+    for beside in (value(tank) - value(width), value(tank) + value(width)):
+        assert not _steady(_boiler(ref="R32", x_suction_min=0.9), value(outdoor), beside, 15000.0)["discharge_control"]
+    rows = {tuple(row[:3]): row[3:] for row in _figure("discharge-steps")["table"]["rows"]}
+    assert rows["R32", "0", "Cooled"][0] > value(tank) + 1
+
+
 def test_the_refrigerants_that_reach_their_limit() -> None:
     page, chart = _page("discharge-limit"), _figure("discharge-steps")
     rows = {tuple(row[:3]): row[3:] for row in chart["table"]["rows"]}

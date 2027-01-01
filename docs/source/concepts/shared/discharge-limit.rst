@@ -123,6 +123,11 @@ the option changes only the points the limit binds on. For example:
 The two COPs at −7 °C are at different duties. At −20 °C the pressure-ratio ceiling
 holds the duty in place of the discharge temperature.
 
+Where the request just passes the condensing limit, the search with the option can miss
+the better state. In outdoor air of 0 °C and against a tank of 56.5 °C, the same boiler
+delivers 13.4 kW at its highest speed. With a dry suction it delivers 14.9 kW. This
+happens in a band of 0.2 K of the tank temperature, which the chart above leaves out.
+
 The option does not evaluate five things:
 
 * **Whether a compressor tolerates it.** Liquid slugging and the dilution of the oil by

@@ -27,29 +27,29 @@ operating point are all it needs. Each row is solved with ``analyze_steady`` at
 the EN 14511 water boundary -- the water enters the standard's rise below the
 leaving temperature, at the flow that carries the published capacity -- as the
 validation harness and the EnergyPlus plugin do. A catalogue of 15 rows takes a
-second or two.
+few seconds.
 
 .. chart:: xy-chart
    :data: calibration-points
    :name: calibration-points-chart
-   :alt: Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −4.0 to −1.7 % for the R32 unit, from 8.7 to −1.2 % for the R410A unit and from 4.9 to 2.3 % for the R290 unit.
+   :alt: Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −3.2 to −0.7 % for the R32 unit, from 8.3 to −0.1 % for the R410A unit and from 1.8 to 0.3 % for the R290 unit.
 
    The deviation of the model at every fitted catalogue point of three heat pumps,
    with the default compressor maps and with the calibrated ones.
 
 One factor moves the points of a machine together and leaves most of their
-scatter: the mean absolute deviation of the R32 unit goes from 6.4 to 5.6 %, of
-the R410A unit from 9.5 to 6.5 % and of the R290 unit from 5.0 to 3.8 %.
+scatter: the mean absolute deviation of the R32 unit goes from 3.4 to 2.5 %, of
+the R410A unit from 8.7 to 3.8 % and of the R290 unit from 4.5 to 4.1 %.
 :ref:`validation-calibrated-parity` has these and seven other units.
 
 What the factor changes
 =======================
 
-A compressor of overall efficiency 0.63 takes 1/0.63 = 1.59 times the electricity
-of an ideal, isentropic compression: that electricity and another 0.59 of it.
+A compressor of overall efficiency 0.65 takes 1/0.65 = 1.54 times the electricity
+of an ideal, isentropic compression: that electricity and another 0.54 of it.
 ``k_ov`` multiplies this additional part, ``1/eta_ov - 1``, by the same number at
-every operating point. With ``k_ov`` = 1.27 the additional part is 0.75 and the
-overall efficiency 0.57. The contours of the map stay where they are, and their
+every operating point. With ``k_ov`` = 1.27 the additional part is 0.69 and the
+overall efficiency 0.59. The contours of the map stay where they are, and their
 values change.
 
 The other two maps stay as they are. At a given capacity the volumetric
@@ -74,49 +74,50 @@ WH-MXC09J3E8 at 7 °C outdoors and 45 °C water, with the default maps:
       - ``k_ov`` = 1
       - Any ``k_ov``
     * - Isentropic compression
-      - 52.5
-      - 52.5
+      - 53.0
+      - 53.0
     * - Additional electricity
-      - 31.0
-      - 31.0 ``k_ov``
+      - 28.6
+      - 28.6 ``k_ov``
     * - Outdoor fan
-      - 2.7
-      - 2.7
+      - 2.2
+      - 2.2
     * - **Electricity**
-      - **86.1**
-      - **55.2 + 31.0** ``k_ov``
+      - **83.7**
+      - **55.1 + 28.6** ``k_ov``
     * - Heat from the outdoor air
-      - 242.2
-      - 242.2
+      - 242.1
+      - 242.1
     * - Compressor electricity that reaches the refrigerant
-      - 71.9
-      - 45.2 + 26.7 ``k_ov``
+      - 70.2
+      - 45.6 + 24.6 ``k_ov``
     * - **Heat to the water**
-      - **314.1**
-      - **287.4 + 26.7** ``k_ov``
+      - **312.3**
+      - **287.7 + 24.6** ``k_ov``
 
-Of the compressor's electricity 0.862 reaches the refrigerant (``1 - f_loss``). Both
+Of the compressor's electricity 0.861 reaches the refrigerant (``1 - f_loss``). Both
 sums are straight lines in ``k_ov``, and the COP is one divided by the other:
 
 .. math::
 
-    \mathrm{COP} = \frac{287.4 + 26.7\,k_{ov}}{55.2 + 31.0\,k_{ov}}
+    \mathrm{COP} = \frac{287.7 + 24.6\,k_{ov}}{55.1 + 28.6\,k_{ov}}
 
 All four numbers come from the cycle at ``k_ov`` = 1. The equation takes the
 temperatures of the cycle as fixed, and with them the heat that 1 kg takes from the
 outdoor air. It also takes the compressor speed as fixed, at which the maps are
 read. Both move a little with ``k_ov``: here the evaporating temperature rises from
-0.9 to 1.3 °C between 0.7 and 1.3, and the speed falls from 34.0 to 32.1 rev/s. So
+0.7 to 0.9 °C between 0.7 and 1.3, and the speed falls from 34.3 to 32.5 rev/s. So
 the curve is close to the full cycle, but not equal to it.
 
 .. chart:: xy-chart
    :data: cop-by-k-ov
    :name: cop-by-k-ov-chart
-   :alt: COP of WH-MXC09J3E8 at 45 °C water against k_ov at three outdoor temperatures. At 7 °C it falls from 4.25 at k_ov 0.5 to 2.90 at 2. The full cycles lie within 0.22 % of the curves at 7 and 25 °C and within 0.7 % at −7 °C.
+   :alt: COP of WH-MXC09J3E8 at 45 °C water against k_ov at three outdoor temperatures. At 7 °C it falls from 4.33 at k_ov 0.5 to 2.94 at 2. The full cycles lie within 3.1 % of the curves at 7 and 25 °C and within 0.5 % at −7 °C.
 
    The COP of WH-MXC09J3E8 at 45 °C water. Each curve is computed from the full
-   cycle at ``k_ov`` = 1. The points are full cycles. At −7 °C the unit does not
-   run at 1.6 and 2, where the discharge gas would be above its limit.
+   cycle at ``k_ov`` = 1. The points are full cycles. At −7 °C the point at 2
+   is missing: the limit of the discharge gas holds the unit below its published
+   capacity there.
 
 How the factor is found
 =======================

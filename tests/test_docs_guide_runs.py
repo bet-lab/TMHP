@@ -164,7 +164,7 @@ def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
             assert len(points["y"]) == int(row["fitted"])
             assert sum(points["y"]) / len(points["y"]) == pytest.approx(float(row[f"{kind}_bias_pct"]), abs=0.06)
     seconds = [float(row["seconds"]) for row in summary.values() if row["rows"] == "15"]
-    assert "A catalogue of 15 rows takes a second or two." in flat(page) and sum(seconds) / len(seconds) < 2.0
+    assert "A catalogue of 15 rows takes a few seconds." in flat(page) and 1.0 < sum(seconds) / len(seconds) < 6.0
 
 
 def _calibration_example(outdoor: float, k_ov: float) -> dict[str, Any]:
@@ -251,8 +251,8 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
 
 @pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
-    """The COPs and the gaps between curve and full cycle in the alt text are those drawn; the full cycles missing in
-    the chart are the two the text names, and the unit does not run there."""
+    """The COPs and the gaps between curve and full cycle in the alt text are those drawn; the full cycle missing in
+    the chart is the one the text names, and the unit delivers less than the catalogue there."""
     from scripts.data.figures.cop_by_k_ov import FULL
 
     page = _page("calibrate-compressor")
@@ -264,16 +264,19 @@ def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
     rows = {(row[0], row[1]): row[2:] for row in _chart("cop-by-k-ov")["table"]["rows"]}
     assert "at three outdoor temperatures" in _alt(page, "cop-by-k-ov")
     assert {name for name, _ in rows} == {f"{outdoor} °C" for outdoor in (warm_1, warm_2, cold)}
-    # "At −7 °C the unit does not run at 1.6 and 2, where the discharge gas would be above its limit."
     outdoor, *off = sentence(
-        page, "At {} °C the unit does not run at {} and {}, where the discharge gas would be above its limit."
+        page,
+        "At {} °C the point at {} is missing: the limit of the discharge gas holds the unit below its published "
+        "capacity there.",
     )
     assert {(f"{outdoor} °C", float(k_ov)) for k_ov in off} == set(product({name for name, _ in rows}, FULL)) - set(
         rows
     )
     for k_ov in off:
         result = _calibration_example(float(outdoor.replace("−", "-")), float(k_ov))
-        assert result["failure_reason"] == "discharge_temp_above_max", k_ov
+        assert result["failure_reason"] == "none" and result["capacity_clamped"] == "max", k_ov
+        assert result["capacity_binding"] == "discharge_temperature", k_ov
+        assert result["Q_ref_tank [W]"] < 0.99 * result["Q_request [W]"], k_ov
     quotes(first, rows["7 °C", float(k_first)][0], "first COP")
     quotes(last, rows["7 °C", float(k_last)][0], "last COP")
     for key, (full, curve, off) in rows.items():

@@ -369,10 +369,10 @@ before building, or run the model in Python.
     smallest duty the compressor runs at, and building the model issues a warning. For a
     pure refrigerant that bubble point is the condensing limit itself; for a blend it
     lies lower by the glide. The R32 condensing limit is 65 °C: with ``ref = "R32"`` the
-    tank is charged from 60.0 °C to 63.2 °C without a preset, with a 1.8 K approach at
-    that duty, and from 60.0 °C to 63.9 °C with the ``validated_rule_set`` preset, whose
+    tank is charged from 60.0 °C to 62.9 °C without a preset, with a 2.1 K approach at
+    that duty, and from 60.0 °C to 63.7 °C with the ``validated_rule_set`` preset, whose
     tank heat exchanger works against the tank temperature without circulating water
-    and has a 1.1 K approach.
+    and has a 1.3 K approach.
 
 .. _fmu-invalid-inputs:
 

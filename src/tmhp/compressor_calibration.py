@@ -33,48 +33,35 @@ What is fitted
     does not separate ``f_loss`` from ``eta_ov``.
 
 COP as a function of ``k_ov``
-    For 1 kg of refrigerant let ``w`` be the isentropic work, ``x`` the default
-    map's ``1/eta_ov - 1``, ``q`` the heat taken from the outdoor air and
-    ``e_fan`` the fan's electricity. Then ::
+    The full cycle at one ``k_ov``, ``k0``, tells how the COP changes with it.
+    Of the unit's electricity the share ``power_share`` is the compressor's
+    beyond the isentropic work, and of the heat to the water the share
+    ``heat_share`` comes from it. At another ``k_ov`` this part is ``k_ov / k0``
+    times as large and the rest stays, for the same kilogram of refrigerant::
 
-        electricity = w + k_ov w x + e_fan
-        heat        = q + (1 - f_loss) (w + k_ov w x)
+        COP = COP(k0) (1 + heat_share z) / (1 + power_share z),    z = k_ov / k0 - 1
 
-    Both are straight lines in ``k_ov``, and the COP is one divided by the
-    other. Divided by the constant term of the electricity it reads ::
-
-        COP = (a + b k_ov) / (1 + g k_ov)
-
-    The frost correction keeps this form. A full cycle also moves its
-    temperatures a little when ``k_ov`` changes, so ``a``, ``b`` and ``g`` are
-    not computed from the enthalpies of one cycle: each row's curve passes
-    through three full cycles, which hold that effect.
+    This takes the temperatures of the cycle as fixed. They move a little with
+    ``k_ov``, so the fit solves the full cycle again at the ``k_ov`` it finds.
 
 The fit
-    1. Solve every row with the full cycle at three values of ``k_ov``
-       (:data:`START_VALUES`); they give the row's ``a``, ``b`` and ``g``.
-    2. Take the ``k_ov`` with the smallest sum of
-       ``ln(COP_model / COP_catalogue)**2`` over the rows, the COPs read from
-       the curves.
-    3. Solve every row with the full cycle at this ``k_ov`` and put it in place
-       of the nearest of the three values. Repeat 2 and 3 until ``k_ov`` moves
-       by less than :data:`K_OV_TOLERANCE`.
+    1. Solve every row with the full cycle at ``k_ov`` = 1, the default maps.
+    2. From these cycles compute every row's COP at each ``k_ov`` from 0.3 to 3
+       in steps of 0.001, and take the ``k_ov`` with the smallest mean absolute
+       COP error (MAPE), the mean of ``abs(COP_model / COP_catalogue - 1)``.
+    3. Solve every row with the full cycle at this ``k_ov`` and repeat 2 from
+       these cycles, until it gives a ``k_ov`` that has been solved.
 
-    The start values therefore do not decide the result, and every reported COP
-    is of a full cycle. One pass, so four cycles per row, is usually enough when
-    ``k_ov`` lies between the start values.
-
-    The logarithm weighs a model that is a factor too high like one that is the
-    same factor too low, and gives the same ``k_ov`` for the electricity as for
-    the COP, since at a given capacity one is the inverse of the other. Every
-    row counts the same.
+    The result is the ``k_ov`` solved with the smallest MAPE. So the fit never
+    raises the MAPE of its rows above that of the default maps, and every
+    reported COP is of a full cycle. Two values beyond 1 are usually enough.
 
 What is reported
     :attr:`CompressorCalibration.points` lists the COP error of every row before
     and after the fit. One factor moves all rows together, so some rows can end
     further off; they are listed, not limited. ``error_held_out`` is the error
-    of a row at the ``k_ov`` fitted without it (five folds). A row without a
-    result at one of the values solved is left out of the fit and listed in
+    of a row at the ``k_ov`` fitted to all others. A row without a result at one
+    of the values solved is left out of the fit and listed in
     :attr:`CompressorCalibration.excluded` with that ``k_ov`` and the reason.
 
     Diagnostics never reject a row: the discharge below the isentropic one
@@ -105,8 +92,6 @@ from .standard_conditions import en14511_condenser_water
 
 __all__ = [
     "K_OV_LIMITS",
-    "K_OV_TOLERANCE",
-    "START_VALUES",
     "BoilerCatalogue",
     "CalibrationVersionError",
     "CatalogueAdapter",
@@ -116,20 +101,11 @@ __all__ = [
     "calibrate_compressor",
 ]
 
-#: The ``k_ov`` values every row is first solved at. They do not decide the result: with steps from 0.05 to 0.35
-#: either side of 1 the fits of ten catalogues end at the same ``k_ov`` (``validation/calibration/method.py``).
-START_VALUES: tuple[float, float, float] = (0.7, 1.0, 1.3)
 #: Search limits of ``k_ov``: they take the best point of the default ``eta_ov`` map at an evaporating
 #: temperature of 0 °C, 0.66, to 0.87 and to 0.39.
 K_OV_LIMITS: tuple[float, float] = (0.3, 3.0)
-#: Relative change of ``k_ov`` below which the fit stops.
-K_OV_TOLERANCE = 1e-3
-
-#: Passes after which the fit stops in any case.
-_MAX_PASSES = 10
-#: Folds of the held-out errors, and the seed of their split.
-_N_FOLDS = 5
-_FOLD_SEED = 0
+#: The values the fit chooses from: all with three decimals between the limits.
+_K_OV = np.arange(round(1000 * K_OV_LIMITS[0]), round(1000 * K_OV_LIMITS[1]) + 1) / 1000
 
 _COLUMNS = ("T0", "T_w_out", "Q", "cop")
 #: Shortfall of the published capacity beyond which a row has no result.
@@ -156,11 +132,20 @@ class CataloguePoint:
 
 @dataclass(frozen=True)
 class PointOutcome:
-    """What a model gives at one catalogue row; ``feasible`` False carries the ``reason``."""
+    """What a model gives at one catalogue row; ``feasible`` False carries the ``reason``.
+
+    A row with a result has its COP and the two shares the fit computes other
+    COPs from: ``power_share``, the part of the electricity that ``k_ov`` scales
+    (the compressor's beyond the isentropic work), and ``heat_share``, the part
+    of the useful heat that comes from it, 0 in cooling. ``ValueError`` for a
+    row with a result that lacks one of them.
+    """
 
     feasible: bool
     reason: str = "none"
     cop: float = math.nan
+    power_share: float = math.nan
+    heat_share: float = math.nan
     Q: float = math.nan
     T_dis: float = math.nan
     rps: float = math.nan
@@ -171,6 +156,10 @@ class PointOutcome:
     f_loss: float = math.nan
     Q_cmp_loss: float = math.nan
     extrapolated: bool = False
+
+    def __post_init__(self) -> None:
+        if self.feasible and not all(map(math.isfinite, (self.cop, self.power_share, self.heat_share))):
+            raise ValueError("a row with a result needs cop, power_share and heat_share")
 
     @property
     def below_isentropic(self) -> bool:
@@ -231,9 +220,13 @@ class BoilerCatalogue:
             return PointOutcome(False, "no_cop")
         if delivered < point.Q * (1.0 - CAPACITY_SHORT_TOL):
             return PointOutcome(False, "capacity_short")
+        beyond_isentropic = 1.0 - _number(result, "eta_ov [-]")  # share of the compressor's electricity
+        h_in, h_out, h_liquid = (_number(result, f"h_ref_{state} [J/kg]") for state in ("cmp_in", "cmp_out", "exp_in"))
         return PointOutcome(
             True,
             cop=cop,
+            power_share=beyond_isentropic * _number(result, "E_cmp [W]") / _number(result, "E_tot [W]"),
+            heat_share=beyond_isentropic * (h_out - h_in) / (h_out - h_liquid),
             Q=delivered,
             T_dis=_number(result, "T_ref_cmp_out [°C]"),
             rps=_number(result, "cmp_rpm [rpm]") / 60.0,
@@ -277,70 +270,19 @@ def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
     return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
 
 
-# ---------------------------------------------------------------- COP curves
+# ---------------------------------------------------------------- COP at other k_ov
 
 
-def cop_curves(k_ov: Sequence[float], cop: np.ndarray) -> np.ndarray:
-    """``a``, ``b`` and ``g`` of each row's ``COP = (a + b k_ov) / (1 + g k_ov)`` (one row of the result each).
+def cop_at(outcomes: Sequence[PointOutcome], k0: float, k_ov: float | np.ndarray) -> np.ndarray:
+    """The COP of each row at other values of ``k_ov``, from its full cycle at ``k0`` (see the module docstring).
 
-    ``cop`` has a row per operating point and a column for each of the three
-    values of ``k_ov``; the curve passes through the three COPs. A row whose
-    COPs no such curve joins gives a non-finite ``g``.
+    ``outcomes`` are rows with a result. The array has a line per value of
+    ``k_ov`` and a column per row.
     """
-    k1, k2, k3 = k_ov
-    c1, c2, c3 = cop.T
-    low, high = (c2 - c1) / (k2 - k1), (c3 - c2) / (k3 - k2)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        g = np.where(low == high, 0.0, (high - low) / (k1 * low - k3 * high))
-        b = low + g * (c1 + k2 * low)
-        a = c1 + (c1 * g - b) * k1
-    return np.column_stack([a, b, g])
-
-
-def curve_cop(curves: np.ndarray, k_ov: float) -> np.ndarray:
-    """The COP each curve of :func:`cop_curves` gives at ``k_ov``."""
-    a, b, g = curves.T
-    return np.asarray((a + b * k_ov) / (1.0 + g * k_ov))
-
-
-def positive_curves(curves: np.ndarray) -> np.ndarray:
-    """Whether each curve gives a positive COP all over :data:`K_OV_LIMITS`.
-
-    Numerator and denominator are straight lines, so their values at the two
-    limits decide.
-    """
-    a, b, g = curves.T
-    with np.errstate(invalid="ignore"):
-        return np.all([(a + b * k > 0) & (1.0 + g * k > 0) for k in K_OV_LIMITS], axis=0) & np.isfinite(curves).all(1)
-
-
-def best_k_ov(curves: np.ndarray, cop: np.ndarray) -> float:
-    """The ``k_ov`` within :data:`K_OV_LIMITS` with the smallest sum of ``ln(COP_curve / cop)**2`` over the rows."""
-    from scipy.optimize import minimize_scalar
-
-    def loss(ln_k: float) -> float:
-        return float(np.sum(np.log(curve_cop(curves, math.exp(ln_k)) / cop) ** 2))
-
-    # Every curve falls with k_ov, so the sum has one minimum unless rows contradict each other by a factor of two.
-    limits = [math.log(k) for k in K_OV_LIMITS]
-    return math.exp(minimize_scalar(loss, bounds=limits, method="bounded", options={"xatol": 1e-9}).x)
-
-
-def _folds(n: int, k: int, seed: int) -> list[np.ndarray]:
-    """``range(n)`` split at random into ``k`` parts of equal size (within one), each sorted; at least two parts."""
-    k = max(2, min(k, n))
-    order = np.random.default_rng(seed).permutation(n)
-    return [np.sort(order[i::k]) for i in range(k)]
-
-
-def held_out_cop(curves: np.ndarray, cop: np.ndarray) -> np.ndarray:
-    """The COP of each row at the ``k_ov`` fitted without it (five folds); NaN for a table of one row."""
-    out = np.full(len(cop), math.nan)
-    if len(cop) > 1:
-        for test in _folds(len(cop), _N_FOLDS, _FOLD_SEED):
-            rest = np.delete(np.arange(len(cop)), test)
-            out[test] = curve_cop(curves[test], best_k_ov(curves[rest], cop[rest]))
-    return out
+    cop, power_share, heat_share = np.array([(o.cop, o.power_share, o.heat_share) for o in outcomes]).T
+    z = np.reshape(k_ov, (-1, 1)) / k0 - 1.0
+    cops: np.ndarray = cop * (1.0 + heat_share * z) / (1.0 + power_share * z)
+    return cops
 
 
 # ---------------------------------------------------------------- result
@@ -364,11 +306,9 @@ class CompressorCalibration:
     points: pd.DataFrame
     excluded: list[dict[str, Any]]
     adapter: str
-    #: The ``k_ov`` of each pass; the last is the fitted one.
+    #: The values of ``k_ov`` solved with the full cycle, in this order; the first is 1, the default maps.
     passes: tuple[float, ...]
-    #: Whether another pass would move ``k_ov`` by less than :data:`K_OV_TOLERANCE`.
-    converged: bool
-    #: Full cycles solved, over all rows and values of ``k_ov``.
+    #: Full cycles solved: a row at a value of ``k_ov`` each.
     cycle_evaluations: int
     coefficient_version: str = COEFFICIENT_VERSION
 
@@ -380,8 +320,7 @@ class CompressorCalibration:
     @property
     def at_limit(self) -> bool:
         """Whether ``k_ov`` rests on one of its search limits (:data:`K_OV_LIMITS`)."""
-        low, high = K_OV_LIMITS
-        return self.k_ov <= low * (1.0 + K_OV_TOLERANCE) or self.k_ov >= high * (1.0 - K_OV_TOLERANCE)
+        return self.k_ov in K_OV_LIMITS
 
     @property
     def mean_abs_error(self) -> dict[str, float]:
@@ -425,7 +364,6 @@ class CompressorCalibration:
                 "adapter": self.adapter,
                 "scale": self.scale.as_dict(),
                 "passes": self.passes,
-                "converged": self.converged,
                 "points": self.points.to_dict(orient="list"),
                 "excluded": self.excluded,
                 "cycle_evaluations": self.cycle_evaluations,
@@ -459,7 +397,6 @@ class CompressorCalibration:
             excluded=list(data["excluded"]),
             adapter=data["adapter"],
             passes=tuple(float(k) for k in data["passes"]),
-            converged=bool(data["converged"]),
             cycle_evaluations=int(data["cycle_evaluations"]),
             coefficient_version=version,
         )
@@ -495,14 +432,14 @@ def calibrate_compressor(
     ------
     ValueError
         For a table that cannot be read, and when no row has a result at every
-        value of ``k_ov`` solved: there is nothing to fit.
+        value of ``k_ov`` solved, the default maps' 1 first: there is nothing to
+        fit.
 
     Warns
     -----
     UserWarning
-        When every ``Q`` is below 300 W, which looks like kilowatts, when
-        ``k_ov`` ends on one of its search limits, and when it still moves after
-        the last pass.
+        When every ``Q`` is below 300 W, which looks like kilowatts, and when
+        ``k_ov`` ends on one of its search limits.
     """
     solver: CatalogueAdapter = adapter if adapter is not None else BoilerCatalogue()
     rows = _read_points(points, columns)
@@ -520,12 +457,6 @@ def calibrate_compressor(
             UserWarning,
             stacklevel=2,
         )
-    if not cal.converged:
-        warnings.warn(
-            f"k_ov still moves after {len(cal.passes)} passes: {', '.join(f'{k:.4g}' for k in cal.passes)}",
-            UserWarning,
-            stacklevel=2,
-        )
     return cal
 
 
@@ -540,53 +471,53 @@ def _solve_rows(
     return [adapter.solve(model, p) for p in rows]
 
 
-def _why_excluded(solved: Mapping[float, Sequence[PointOutcome]], i: int) -> dict[str, Any]:
-    """The first ``k_ov`` at which row ``i`` has no result, the default model's 1 before the others, and why."""
-    for k in sorted(solved, key=lambda k: k != 1.0):
-        if not solved[k][i].feasible:
-            return {"row": i, "k_ov": k, "reason": solved[k][i].reason}
-    return {"row": i, "k_ov": None, "reason": "no_cop_curve"}
+def _without_result(solved: Mapping[float, Sequence[PointOutcome]], n: int) -> list[dict[str, Any]]:
+    """Each of the ``n`` rows without a result at a ``k_ov`` solved: the first such ``k_ov`` and the reason."""
+    first: dict[int, dict[str, Any]] = {}
+    for k, outcomes in solved.items():
+        for i, outcome in enumerate(outcomes):
+            if not outcome.feasible:
+                first.setdefault(i, {"row": i, "k_ov": k, "reason": outcome.reason})
+    return [first[i] for i in sorted(first)]
 
 
 def _calibrate(
     make_model: Callable[[CompressorMapScale], Any], rows: list[CataloguePoint], adapter: CatalogueAdapter
 ) -> CompressorCalibration:
     """The fit of the module docstring; ``ValueError`` when no row can be fitted."""
-    cop = np.array([p.cop for p in rows])
-    values = list(START_VALUES)
-    solved = {k: _solve_rows(make_model, rows, adapter, k) for k in values}
+    published = np.array([p.cop for p in rows])
+    solved: dict[float, list[PointOutcome]] = {}
 
-    def fit() -> tuple[np.ndarray, np.ndarray, float]:
-        """The rows with a result at every ``k_ov`` solved, their curves through the present three, the best ``k_ov``."""
-        curves = cop_curves(values, np.array([[o.cop for o in solved[k]] for k in values]).T)
-        solvable = np.all([[o.feasible for o in outcomes] for outcomes in solved.values()], axis=0)
-        used = np.flatnonzero(solvable & positive_curves(curves))
-        if not len(used):
-            counts = Counter(str(_why_excluded(solved, i)["reason"]) for i in range(len(rows)))
+    def cops(k0: float, k_ov: float | np.ndarray) -> np.ndarray:
+        """:func:`cop_at` for the rows fitted, from their cycles at ``k0``."""
+        return cop_at([solved[k0][i] for i in used], k0, k_ov)
+
+    def mean_error(k0: float, k_ov: float | np.ndarray) -> np.ndarray:
+        """The mean absolute COP error of the rows fitted, at each ``k_ov``."""
+        return np.asarray(np.abs(cops(k0, k_ov) / published[used] - 1.0).mean(axis=1))
+
+    k_ov = 1.0
+    while k_ov not in solved:  # the fit chooses from a finite number of values, so one comes again
+        solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
+        excluded = _without_result(solved, len(rows))
+        used = sorted(set(range(len(rows))) - {lost["row"] for lost in excluded})
+        if not used:
+            counts = Counter(lost["reason"] for lost in excluded)
             reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
             hint = _kilowatt_hint(rows)
             raise ValueError(
-                f"the model solves none of the {len(rows)} catalogue rows at every k_ov of "
-                f"{', '.join(f'{k:.3g}' for k in solved)}: {reasons}" + (f". {hint}" if hint else "")
+                f"the model solves none of the {len(rows)} catalogue rows at k_ov "
+                f"{', '.join(f'{k:g}' for k in solved)}: {reasons}" + (f". {hint}" if hint else "")
             )
-        return used, curves[used], best_k_ov(curves[used], cop[used])
+        k_ov = float(_K_OV[mean_error(k_ov, _K_OV).argmin()])
+    k_ov = min(solved, key=lambda k: mean_error(k, k)[0])
 
-    passes: list[float] = []
-    converged = False
-    _, _, refitted = fit()
-    while not converged and len(passes) < _MAX_PASSES:
-        k_ov = refitted
-        passes.append(k_ov)
-        if k_ov not in solved:
-            solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
-        values[min(range(3), key=lambda i: abs(math.log(values[i] / k_ov)))] = k_ov
-        used, curves, refitted = fit()
-        converged = abs(refitted / k_ov - 1.0) < K_OV_TOLERANCE
-
-    fitted = np.zeros(len(rows), dtype=bool)
-    fitted[used] = True
     held_out = np.full(len(rows), math.nan)
-    held_out[used] = held_out_cop(curves, cop[used])
+    if len(used) > 1:
+        table = cops(k_ov, _K_OV)
+        error = np.abs(table / published[used] - 1.0)
+        others = error.sum(axis=1, keepdims=True) - error  # a column per row: the summed error of all others
+        held_out[used] = table[others.argmin(axis=0), np.arange(len(used))]
     frame = []
     for i, (p, d, c) in enumerate(zip(rows, solved[1.0], solved[k_ov], strict=True)):
         frame.append(
@@ -596,7 +527,7 @@ def _calibrate(
                 "T_w_out": p.T_w_out,
                 "Q": p.Q,
                 "cop": p.cop,
-                "fitted": bool(fitted[i]),
+                "fitted": i in used,
                 "cop_default": d.cop,
                 "cop_cal": c.cop,
                 "error_default": d.cop / p.cop - 1.0,
@@ -625,9 +556,8 @@ def _calibrate(
     return CompressorCalibration(
         scale=CompressorMapScale(k_ov=k_ov),
         points=pd.DataFrame(frame),
-        excluded=[_why_excluded(solved, i) for i in range(len(rows)) if not fitted[i]],
+        excluded=excluded,
         adapter=adapter.name,
-        passes=tuple(passes),
-        converged=converged,
+        passes=tuple(solved),
         cycle_evaluations=len(solved) * len(rows),
     )

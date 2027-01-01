@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -21,24 +21,19 @@ import pytest
 from tmhp import AirSourceHeatPumpBoiler, CompressorCalibration, CompressorMapScale, calibrate_compressor
 from tmhp.compressor_calibration import (
     K_OV_LIMITS,
-    K_OV_TOLERANCE,
-    START_VALUES,
     BoilerCatalogue,
     CalibrationVersionError,
     CataloguePoint,
     PointOutcome,
-    best_k_ov,
-    cop_curves,
-    curve_cop,
-    held_out_cop,
-    positive_curves,
+    cop_at,
 )
 
 from ._docs_figures import flat, table
 
 pytestmark = pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 
-#: Outdoor air [°C], leaving water [°C], capacity [W]: a spread of lift and speed for a 9 kW R32 boiler.
+#: Outdoor air [°C], leaving water [°C], capacity [W]: a spread of lift and speed for a 9 kW boiler. With R290 its
+#: discharge gas stays below the limit at every ``k_ov`` used here.
 GRID = (
     (-7.0, 35.0, 5000.0),
     (-7.0, 45.0, 4000.0),
@@ -54,7 +49,7 @@ COLUMNS = {"T0": "air", "T_w_out": "water", "Q": "duty", "cop": "COP"}
 
 def make_model(scale: CompressorMapScale) -> AirSourceHeatPumpBoiler:
     """The boiler of these tests under ``scale``."""
-    return AirSourceHeatPumpBoiler(ref="R32", hp_capacity=9000.0, compressor_scale=scale)
+    return AirSourceHeatPumpBoiler(ref="R290", hp_capacity=9000.0, compressor_scale=scale)
 
 
 def catalogue(k_ov: float = 1.0) -> pd.DataFrame:
@@ -71,14 +66,41 @@ def catalogue(k_ov: float = 1.0) -> pd.DataFrame:
 # A boiler of a known k_ov
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize("k_ov", [0.35, 0.8, 1.0, 1.6, 2.5])
-def test_a_known_k_ov_is_found_between_and_beyond_the_start_values(k_ov: float) -> None:
-    """The fit returns the factor behind the catalogue within its tolerance, and changes no other factor."""
+def test_a_known_k_ov_is_found(k_ov: float) -> None:
+    """The fit returns the factor behind the catalogue, changes no other factor, and solves few values on the way."""
     cal = calibrate_compressor(make_model, catalogue(k_ov), columns=COLUMNS)
-    assert cal.k_ov == pytest.approx(k_ov, rel=K_OV_TOLERANCE)
-    assert cal.scale == CompressorMapScale(k_ov=cal.k_ov)
-    assert cal.converged and cal.excluded == [] and cal.points["fitted"].all()
-    assert cal.points["error_cal"].abs().max() < K_OV_TOLERANCE
-    assert cal.passes[-1] == cal.k_ov and cal.cycle_evaluations == (3 + len(cal.passes)) * len(GRID)
+    assert cal.scale == CompressorMapScale(k_ov=k_ov)
+    assert cal.excluded == [] and cal.points["fitted"].all()
+    assert (cal.points["error_cal"] == 0.0).all() and cal.points["error_held_out"].abs().max() < 1e-3
+    assert cal.passes[0] == 1.0 and cal.passes[-1] == k_ov and len(cal.passes) <= 5
+    assert cal.cycle_evaluations == len(cal.passes) * len(GRID)
+
+
+def test_one_cycle_tells_the_cop_at_a_nearby_k_ov() -> None:
+    """From the cycle at 1 the COP at 1.1 follows the full cycle to a tenth of the change, at every row.
+
+    The heat that comes with the additional electricity is part of it: without ``heat_share`` the COP is further off.
+    """
+    points = [CataloguePoint(*row, 1.0) for row in GRID]
+    at_1, at_2 = (
+        [BoilerCatalogue().solve(make_model(CompressorMapScale(k_ov=k)), point) for point in points] for k in (1.0, 1.1)
+    )
+    start, full = (np.array([o.cop for o in outcomes]) for outcomes in (at_1, at_2))
+    off = np.abs(cop_at(at_1, 1.0, 1.1)[0] - full)
+    assert (off < 0.1 * (start - full)).all()
+    heatless = [PointOutcome(True, cop=o.cop, power_share=o.power_share, heat_share=0.0) for o in at_1]
+    assert (np.abs(cop_at(heatless, 1.0, 1.1)[0] - full) > 2.0 * off).all()
+
+
+def test_the_shares_are_those_of_the_energies() -> None:
+    """Without frost the heat of the additional electricity is that electricity less the shell loss.
+
+    ``heat_share`` comes from the enthalpies; the same share follows from the powers, ``f_loss`` and the COP.
+    """
+    solved = [BoilerCatalogue().solve(make_model(CompressorMapScale()), CataloguePoint(*row, 1.0)) for row in GRID[4:]]
+    for out in solved:
+        assert 0.0 < out.heat_share < out.power_share < 1.0 - out.eta_ov
+        assert out.heat_share == pytest.approx(out.power_share * (1.0 - out.f_loss) / out.cop, rel=1e-9)
 
 
 def test_a_catalogue_of_the_default_maps_shows_no_error_before_the_fit() -> None:
@@ -90,7 +112,7 @@ def test_a_catalogue_of_the_default_maps_shows_no_error_before_the_fit() -> None
 def test_the_model_of_the_fitted_scale_gives_the_reported_cops() -> None:
     """``make_model(cal.scale)`` is the machine behind ``cop_cal``, also where the catalogue is not met.
 
-    The rows are moved off the boiler's own COPs by turns, so no single factor meets them.
+    The rows are moved off the boiler's own COPs by turns, so no single factor meets them all.
     """
     table = catalogue(0.8)
     table["COP"] *= [1.06, 0.94] * 4
@@ -99,7 +121,7 @@ def test_the_model_of_the_fitted_scale_gives_the_reported_cops() -> None:
     cops = [BoilerCatalogue().solve(model, CataloguePoint(*row, 1.0)).cop for row in GRID]
     assert cal.points["cop_cal"].tolist() == cops
     assert cal.points["error_cal"].tolist() == (np.array(cops) / table["COP"] - 1.0).tolist()
-    assert cal.points["error_cal"].abs().min() > 0.01
+    assert (cal.points["error_cal"].abs() > 0.01).sum() >= 7
 
 
 def test_a_row_above_the_unit_is_listed_and_not_fitted() -> None:
@@ -109,7 +131,7 @@ def test_a_row_above_the_unit_is_listed_and_not_fitted() -> None:
     cal = calibrate_compressor(make_model, table, columns=COLUMNS)
     assert cal.excluded == [{"row": len(GRID), "k_ov": 1.0, "reason": "capacity_short"}]
     assert cal.points["fitted"].tolist() == [True] * len(GRID) + [False]
-    assert cal.k_ov == pytest.approx(0.8, rel=K_OV_TOLERANCE)
+    assert cal.k_ov == 0.8
     left_out = cal.points.iloc[-1]
     assert left_out["reason_default"] == left_out["reason_cal"] == "capacity_short"
     assert math.isnan(left_out["cop_cal"]) and math.isnan(left_out["error_held_out"])
@@ -122,29 +144,41 @@ def test_a_row_above_the_unit_is_listed_and_not_fitted() -> None:
 class Lines:
     """A catalogue adapter for a machine whose COP is a formula of ``k_ov``; the model is the scale itself.
 
-    The row at outdoor temperature ``T0`` has ``COP = (4 + 0.05 T0 + 0.4 k_ov) / (1 + 0.5 k_ov)``, times
-    ``factor(k_ov)`` when that is given. ``highest`` gives the ``k_ov`` above which the row at a ``T0`` has no result.
+    For 1 kW of electricity at ``k_ov`` = 0 the row at outdoor temperature ``T0`` takes ``1 + 0.5 k_ov`` and gives
+    ``4 + 0.05 T0 + 0.4 k_ov``: straight lines, as the fit takes them. ``factor(k_ov)`` multiplies the COP of a machine
+    that does not keep to them. ``highest`` gives the ``k_ov`` above which the row at a ``T0`` has no result, and
+    ``diagnostics`` what else an outcome reports.
     """
 
     highest: Mapping[float, float] = field(default_factory=dict)
     factor: Callable[[float], float] = lambda k_ov: 1.0
-    outcome: PointOutcome = PointOutcome(True)
+    diagnostics: Mapping[str, float] = field(default_factory=dict)
     name: str = "lines"
 
     def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
-        """The COP of the formula at the published capacity."""
+        """The COP of the formula and its two shares, at the published capacity."""
         k = model.k_ov
         if k > self.highest.get(point.T0, math.inf):
             return PointOutcome(False, "capacity_short")
-        cop = (4.0 + 0.05 * point.T0 + 0.4 * k) / (1.0 + 0.5 * k) * self.factor(k)
-        return replace(self.outcome, cop=cop, Q=point.Q)
+        heat, power = 4.0 + 0.05 * point.T0 + 0.4 * k, 1.0 + 0.5 * k
+        return PointOutcome(
+            True,
+            cop=heat / power * self.factor(k),
+            power_share=0.5 * k / power,
+            heat_share=0.4 * k / heat,
+            Q=point.Q,
+            **self.diagnostics,
+        )
 
 
-def lines_catalogue(k_ov: float, T0: tuple[float, ...] = (-15.0, -7.0, 2.0, 7.0, 12.0)) -> pd.DataFrame:
-    """The rows of :class:`Lines` at ``k_ov``."""
-    model = CompressorMapScale(k_ov=k_ov)
+def lines_catalogue(
+    k_ov: float | tuple[float, ...], T0: tuple[float, ...] = (-15.0, -7.0, 2.0, 7.0, 12.0)
+) -> pd.DataFrame:
+    """The rows of :class:`Lines` at ``k_ov``: one value for all rows, or one for each."""
+    values = k_ov if isinstance(k_ov, tuple) else (k_ov,) * len(T0)
     rows = [CataloguePoint(T, 35.0, 5000.0, 1.0) for T in T0]
-    return pd.DataFrame([{**vars(p), "cop": Lines().solve(model, p).cop} for p in rows])
+    cops = [Lines().solve(CompressorMapScale(k_ov=k), p).cop for k, p in zip(values, rows, strict=True)]
+    return pd.DataFrame([{**vars(p), "cop": cop} for p, cop in zip(rows, cops, strict=True)])
 
 
 def fit_lines(table: pd.DataFrame, machine: Lines | None = None) -> CompressorCalibration:
@@ -152,58 +186,96 @@ def fit_lines(table: pd.DataFrame, machine: Lines | None = None) -> CompressorCa
     return calibrate_compressor(lambda scale: scale, table, adapter=machine or Lines())
 
 
-def test_one_pass_is_enough_where_the_cop_follows_the_curve() -> None:
-    """Three start values and one check: four solutions per row, also beyond the start values."""
+def test_two_values_are_enough_where_the_energies_are_straight_lines() -> None:
+    """The cycle at 1 gives the COP at every other ``k_ov``, so the fit solves 1 and the answer, and no more."""
     for k_ov in (0.4, 1.1, 2.7):
         cal = fit_lines(lines_catalogue(k_ov))
-        assert cal.k_ov == pytest.approx(k_ov, rel=1e-6)
-        assert len(cal.passes) == 1 and cal.converged and cal.cycle_evaluations == 4 * 5
+        assert cal.k_ov == k_ov and cal.passes == (1.0, k_ov) and cal.cycle_evaluations == 2 * 5
+    assert fit_lines(lines_catalogue(1.0)).passes == (1.0,)
+
+
+def random_catalogue(seed: int) -> pd.DataFrame:
+    """A table of 2 to 20 rows of :class:`Lines` whose published COPs scatter by 8 % about some ``k_ov``."""
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(2, 21))
+    table = lines_catalogue(float(rng.uniform(0.35, 2.8)), T0=tuple(rng.uniform(-20.0, 25.0, n)))
+    table["cop"] *= np.exp(rng.normal(0.0, 0.08, n))
+    return table
+
+
+def errors_at(table: pd.DataFrame, k_ov: np.ndarray) -> np.ndarray:
+    """The relative COP error of :class:`Lines`, written out: a line per value of ``k_ov``, a column per row."""
+    k = k_ov[:, None]
+    return (4.0 + 0.05 * table["T0"].to_numpy() + 0.4 * k) / (1.0 + 0.5 * k) / table["cop"].to_numpy() - 1.0
+
+
+#: Every ``k_ov`` the fit may return: 0.3 to 3 in steps of 0.001.
+ALL_K_OV = np.arange(300, 3001) / 1000
+
+
+@pytest.mark.filterwarnings("ignore:k_ov ends on its search limit")
+@pytest.mark.parametrize("seed", range(40))
+def test_no_other_k_ov_has_a_smaller_mean_error(seed: int) -> None:
+    """Of all values from 0.3 to 3 the fit returns the one with the smallest mean absolute error of its rows."""
+    table = random_catalogue(seed)
+    cal = fit_lines(table)
+    mean = np.abs(errors_at(table, ALL_K_OV)).mean(axis=1)
+    assert cal.k_ov == ALL_K_OV[mean.argmin()]
+    assert cal.mean_abs_error["cal"] == pytest.approx(mean.min(), rel=1e-9)
+    assert cal.mean_abs_error["cal"] <= cal.mean_abs_error["default"]
+
+
+@pytest.mark.filterwarnings("ignore:k_ov ends on its search limit")
+@pytest.mark.parametrize("seed", range(20))
+def test_a_held_out_error_is_that_of_a_fit_without_the_row(seed: int) -> None:
+    """``error_held_out`` of a row is its error at the ``k_ov`` that its table gives without it."""
+    table = random_catalogue(seed)
+    points = fit_lines(table).points
+    for i in table.index:
+        rest = fit_lines(table.drop(index=i))
+        assert points.loc[i, "error_held_out"] == pytest.approx(errors_at(table, np.array([rest.k_ov]))[0, i], rel=1e-9)
+    assert (points["error_held_out"].abs() >= points["error_cal"].abs() - 1e-12).all()
 
 
 def test_a_row_lost_on_the_way_stays_out_of_the_fit() -> None:
     """A row without a result at the first fitted ``k_ov`` is left out with that ``k_ov``, and does not come back.
 
-    Its published COP is 20 % low, which takes the first pass above the 2.05 up to which the row solves. Without it
-    the factor is 2.0, where the row would solve again.
+    Three of the five rows ask for 2.2 and have no result above 2.05; the other two then ask for 2, where the three
+    would solve again.
     """
-    table = lines_catalogue(2.0)
-    table.loc[0, "cop"] *= 0.8
-    cal = fit_lines(table, Lines(highest={-15.0: 2.05}))
-    assert cal.excluded == [{"row": 0, "k_ov": cal.passes[0], "reason": "capacity_short"}] and cal.passes[0] > 2.05
-    assert len(cal.passes) == 2 and cal.converged and cal.k_ov == pytest.approx(2.0, rel=1e-6)
-    assert cal.points["fitted"].tolist() == [False, True, True, True, True]
+    table = lines_catalogue((2.2, 2.2, 2.2, 2.0, 2.0))
+    cal = fit_lines(table, Lines(highest={-15.0: 2.05, -7.0: 2.05, 2.0: 2.05}))
+    assert cal.passes == (1.0, 2.2, 2.0) and cal.k_ov == 2.0
+    assert cal.excluded == [{"row": row, "k_ov": 2.2, "reason": "capacity_short"} for row in range(3)]
+    assert cal.points["fitted"].tolist() == [False, False, False, True, True]
     assert cal.points[["cop_default", "cop_cal"]].notna().all(axis=None)  # what the two models give is still listed
 
 
-def test_a_row_without_a_result_at_a_start_value_is_left_out_there() -> None:
+def test_a_left_out_row_names_the_first_value_without_a_result() -> None:
     """The ``k_ov`` of a left-out row is 1 if the default model has no result, otherwise the one that has none."""
     cal = fit_lines(lines_catalogue(1.2), Lines(highest={-15.0: 0.9, -7.0: 1.1}))
     assert cal.excluded == [
         {"row": 0, "k_ov": 1.0, "reason": "capacity_short"},
-        {"row": 1, "k_ov": START_VALUES[2], "reason": "capacity_short"},
+        {"row": 1, "k_ov": 1.2, "reason": "capacity_short"},
     ]
-    assert cal.k_ov == pytest.approx(1.2, rel=1e-6)
+    assert cal.k_ov == 1.2
 
 
-def test_a_row_whose_cops_follow_no_curve_is_left_out() -> None:
-    """COPs that rise again with ``k_ov`` give a curve with a pole or a zero in the range: the row is not fitted."""
-
-    class Kinked(Lines):
-        def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
-            out = super().solve(model, point)
-            return replace(out, cop=2.0 * out.cop) if point.T0 == -15.0 and model.k_ov == START_VALUES[2] else out
-
-    cal = fit_lines(lines_catalogue(1.1), Kinked())
-    assert cal.excluded == [{"row": 0, "k_ov": None, "reason": "no_cop_curve"}]
-    assert cal.k_ov == pytest.approx(1.1, rel=1e-6)
+def test_a_row_with_a_result_needs_its_cop_and_its_shares() -> None:
+    """An adapter that leaves one of the three out is told so; a row without a result needs none."""
+    whole = {"cop": 3.0, "power_share": 0.3, "heat_share": 0.1}
+    assert PointOutcome(True, **whole).feasible and not PointOutcome(False, "capacity_short").feasible
+    for name in whole:
+        with pytest.raises(ValueError, match="needs cop, power_share and heat_share"):
+            PointOutcome(True, **{key: value for key, value in whole.items() if key != name})
 
 
 def test_diagnostics_reject_no_row() -> None:
     """A discharge below the isentropic one (#275) and maps read outside their data are flagged; the rows count."""
-    flagged = PointOutcome(True, eta_ov=0.9, f_loss=0.15, Q_cmp_loss=200.0, extrapolated=True)
-    cal = fit_lines(lines_catalogue(1.2), Lines(outcome=flagged))
+    flagged = {"eta_ov": 0.9, "f_loss": 0.15, "Q_cmp_loss": 200.0, "extrapolated": True}
+    cal = fit_lines(lines_catalogue(1.2), Lines(diagnostics=flagged))
     assert cal.points[["below_isentropic", "extrapolated", "fitted"]].all(axis=None) and cal.excluded == []
-    usual = fit_lines(lines_catalogue(1.2), Lines(outcome=replace(flagged, eta_ov=0.8, extrapolated=False)))
+    usual = fit_lines(lines_catalogue(1.2), Lines(diagnostics={**flagged, "eta_ov": 0.8, "extrapolated": False}))
     assert not usual.points[["below_isentropic", "extrapolated"]].any(axis=None)
     assert usual.k_ov == cal.k_ov
 
@@ -213,35 +285,39 @@ def test_a_factor_beyond_the_limits_warns() -> None:
     for k_ov, limit in ((0.1, K_OV_LIMITS[0]), (6.0, K_OV_LIMITS[1])):
         with pytest.warns(UserWarning, match=r"k_ov ends on its search limit") as told:
             cal = fit_lines(lines_catalogue(k_ov))
-        assert len(told) == 1 and cal.at_limit and cal.k_ov == pytest.approx(limit, rel=K_OV_TOLERANCE)
+        assert len(told) == 1 and cal.at_limit and cal.k_ov == limit
     assert not fit_lines(lines_catalogue(2.9)).at_limit
 
 
-def test_a_factor_that_does_not_settle_warns() -> None:
-    """A machine whose COP is by turns 0.5 % too high and too low after the start values stops after ten passes."""
+def test_a_machine_that_does_not_settle_ends_at_the_best_value_solved() -> None:
+    """The fit stops when it asks for a value again, and takes the solved value with the smallest mean error.
+
+    The COP is 5 % low at the first value solved, 3 % low at the second and as the formula at the third, from which the
+    fit asks for the first again. The second is the one closest to the catalogue.
+    """
     asked: list[float] = []
 
-    def restless(k_ov: float) -> float:
+    def unsettled(k_ov: float) -> float:
         if k_ov not in asked:
             asked.append(k_ov)
-        n = asked.index(k_ov)
-        return 1.0 if n < 3 else 1.0 + 0.005 * (-1) ** n
+        return (0.95, 0.97, 1.0)[asked.index(k_ov)]
 
-    with pytest.warns(UserWarning, match=r"k_ov still moves after 10 passes") as told:
-        cal = fit_lines(lines_catalogue(1.2), Lines(factor=restless))
-    assert len(told) == 1 and not cal.converged and len(cal.passes) == 10 and len(asked) == 13
-    assert not CompressorCalibration.from_dict(cal.to_dict()).converged
+    cal = fit_lines(lines_catalogue(1.0), Lines(factor=unsettled))
+    first, second, third = cal.passes
+    assert first == 1.0 and second < third < first and cal.k_ov == second
+    assert cal.mean_abs_error["cal"] < 0.03 < cal.mean_abs_error["default"]
 
 
 def test_mean_errors_are_those_of_the_fitted_rows() -> None:
     """``mean_abs_error`` averages the absolute error over the fitted rows; the rows left out do not enter."""
-    table = lines_catalogue(1.2)
+    table = lines_catalogue(1.3)
     table["cop"] *= [1.5, 1.04, 0.97, 1.02, 0.96]
     cal = fit_lines(table, Lines(highest={-15.0: 1.1}))
     fitted = cal.points.iloc[1:]
+    assert cal.points["fitted"].tolist() == [False, True, True, True, True]
     for name in ("default", "cal", "held_out"):
         assert cal.mean_abs_error[name] == pytest.approx(fitted[f"error_{name}"].abs().mean())
-    assert cal.mean_abs_error["cal"] < cal.mean_abs_error["default"] < cal.mean_abs_error["held_out"] + 0.2
+    assert cal.mean_abs_error["cal"] < cal.mean_abs_error["held_out"] < cal.mean_abs_error["default"]
     # every row is listed before and after, also the ones the factor takes further off
     further = fitted["error_cal"].abs() > fitted["error_default"].abs()
     assert further.any() and not further.all()
@@ -250,74 +326,8 @@ def test_mean_errors_are_those_of_the_fitted_rows() -> None:
 def test_a_table_of_one_row_has_no_held_out_error() -> None:
     """One row is fitted exactly; there is no other row to predict it from."""
     cal = fit_lines(lines_catalogue(1.2, T0=(7.0,)))
-    assert cal.k_ov == pytest.approx(1.2, rel=1e-6)
-    assert math.isnan(cal.mean_abs_error["held_out"]) and cal.mean_abs_error["cal"] < 1e-6
-
-
-# ---------------------------------------------------------------------------
-# The steps of the fit, on random rows
-# ---------------------------------------------------------------------------
-def random_curves(rng: np.random.Generator, n: int) -> np.ndarray:
-    """``n`` rows of ``a, b, g`` with a COP that is positive and falls over every ``k_ov`` of the range."""
-    a, g = rng.uniform(1.5, 9.0, n), rng.uniform(0.1, 1.5, n)
-    return np.column_stack([a, a * g * rng.uniform(0.0, 0.9, n), g])
-
-
-def test_a_curve_goes_through_the_cops_it_was_made_from() -> None:
-    """Three COPs of ``(a + b k)/(1 + g k)`` at any three values give the same curve back, over the whole range."""
-    rng = np.random.default_rng(1)
-    for _ in range(200):
-        truth = random_curves(rng, 5)
-        k = np.sort(np.exp(rng.uniform(*np.log(K_OV_LIMITS), 3)))
-        if min(k[1] / k[0], k[2] / k[1]) < 1.02:  # three values this close do not determine a curve
-            continue
-        found = cop_curves(k, np.column_stack([curve_cop(truth, v) for v in k]))
-        assert positive_curves(found).all()
-        for v in np.geomspace(*K_OV_LIMITS, 7):
-            np.testing.assert_allclose(curve_cop(found, v), curve_cop(truth, v), rtol=1e-6)
-
-
-def test_the_k_ov_found_has_the_smallest_sum_of_squared_logarithms() -> None:
-    """:func:`best_k_ov` lies within a step of the best value of a fine grid, and its sum is not larger.
-
-    The sums may differ by 1e-8: the search stops that far short of a limit.
-    """
-    rng, grid = np.random.default_rng(2), np.geomspace(*K_OV_LIMITS, 2001)
-    for _ in range(100):
-        n = int(rng.integers(1, 20))
-        curves = random_curves(rng, n)
-        cop = curve_cop(curves, float(np.exp(rng.uniform(*np.log(K_OV_LIMITS))))) * np.exp(rng.normal(0.0, 0.08, n))
-        sums = [np.sum(np.log(curve_cop(curves, k) / cop) ** 2) for k in grid]
-        found = best_k_ov(curves, cop)
-        assert K_OV_LIMITS[0] <= found <= K_OV_LIMITS[1]
-        assert np.sum(np.log(curve_cop(curves, found) / cop) ** 2) <= min(sums) + 1e-8
-        assert abs(math.log(found / grid[int(np.argmin(sums))])) <= math.log(grid[1] / grid[0])
-
-
-def test_the_power_gives_the_same_k_ov_as_the_cop() -> None:
-    """At a given capacity the electricity is one over the COP; the squared logarithm does not tell them apart."""
-    rng = np.random.default_rng(3)
-    for _ in range(50):
-        curves = random_curves(rng, 12)
-        cop = curve_cop(curves, float(rng.uniform(0.6, 1.8))) * np.exp(rng.normal(0.0, 0.08, 12))
-        a, b, g = curves.T
-        power = np.column_stack([1.0 / a, g / a, b / a])  # (1 + g k)/(a + b k), written as a curve
-        assert best_k_ov(power, 1.0 / cop) == pytest.approx(best_k_ov(curves, cop), rel=1e-6)
-
-
-def test_a_held_out_cop_does_not_know_its_own_row() -> None:
-    """Changing the published COP of a row changes the prediction of other rows and not its own."""
-    rng = np.random.default_rng(4)
-    curves = random_curves(rng, 13)
-    cop = curve_cop(curves, 1.2) * np.exp(rng.normal(0.0, 0.05, 13))
-    before = held_out_cop(curves, cop)
-    assert np.isfinite(before).all()
-    for i in range(13):
-        moved = cop.copy()
-        moved[i] *= 1.5
-        after = held_out_cop(curves, moved)
-        assert after[i] == before[i]
-        assert (after != before).any()
+    assert cal.k_ov == 1.2
+    assert math.isnan(cal.mean_abs_error["held_out"]) and cal.mean_abs_error["cal"] < 1e-12
 
 
 # ---------------------------------------------------------------------------
@@ -335,9 +345,7 @@ def test_a_catalogue_in_kilowatts_is_refused_with_the_reasons() -> None:
 def test_a_catalogue_above_the_unit_is_refused_without_a_word_on_units() -> None:
     """Capacities the unit does not reach are no slip of the unit: the message gives the reason and the ``k_ov``."""
     table = catalogue().iloc[:2].assign(duty=60000.0)
-    values = ", ".join(f"{k:g}" for k in START_VALUES)
-    message = rf"none of the 2 catalogue rows at every k_ov of {values}: capacity_short \(2\)$"
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ValueError, match=r"none of the 2 catalogue rows at k_ov 1: capacity_short \(2\)$"):
         calibrate_compressor(make_model, table, columns=COLUMNS)
 
 
@@ -363,7 +371,7 @@ def test_solved_rows_that_look_like_kilowatts_warn() -> None:
     """A table whose rows have results is fitted; capacities all below 300 W still get a word on the unit."""
     with pytest.warns(UserWarning, match="Q is in watts") as told:
         cal = fit_lines(lines_catalogue(1.2).assign(Q=5.0))
-    assert len(told) == 1 and cal.k_ov == pytest.approx(1.2, rel=1e-6)
+    assert len(told) == 1 and cal.k_ov == 1.2
 
 
 @pytest.mark.parametrize(
@@ -394,7 +402,7 @@ def test_a_fit_is_deterministic_and_its_record_round_trips() -> None:
     assert text == json.dumps(b.to_dict(), allow_nan=False)
     back = CompressorCalibration.from_dict(json.loads(text))
     assert (back.scale, back.passes, back.excluded, back.adapter) == (a.scale, a.passes, a.excluded, "lines")
-    assert back.converged is True and back.cycle_evaluations == a.cycle_evaluations
+    assert back.cycle_evaluations == a.cycle_evaluations
     pd.testing.assert_frame_equal(back.points, a.points)
 
 
@@ -414,7 +422,8 @@ def test_the_fixed_figures_draw_a_calibration() -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    cal = fit_lines(lines_catalogue(1.2), Lines(highest={-15.0: 1.25}))
+    table = lines_catalogue((1.3, 1.3, 1.3, 1.2, 1.2))
+    cal = fit_lines(table, Lines(highest={-15.0: 1.25}))
     assert cal.points[["cop_default", "cop_cal"]].notna().all(axis=None) and len(cal.excluded) == 1
     parity = cal.plot_parity(title="Unit")
     assert [len(dots.get_offsets()) for ax in parity.axes for dots in ax.collections] == [4, 4]
@@ -450,17 +459,17 @@ def test_the_committed_calibrations_are_of_the_present_model() -> None:
 
 
 def test_a_committed_calibration_is_what_the_fit_gives() -> None:
-    """The catalogue whose fit loses a row on the way (WH-MXC16J9E8) is fitted again and gives its record."""
+    """The catalogue whose fit loses rows on the way (WH-MXC16J9E8) is fitted again and gives its record."""
     from validation.calibration import run as study
     from validation.parity.run import _build_model
 
     (catalog,) = study.catalogues(["panasonic_wh_mxc16j9e8"])
     committed = study.read(catalog.slug)
     cal = calibrate_compressor(lambda s: _build_model(catalog, {"compressor_scale": s}), study.table(catalog))
-    assert cal.passes == pytest.approx(committed.passes, rel=1e-4), HINT
+    assert cal.passes == committed.passes and cal.k_ov == committed.k_ov, HINT
     assert [(e["row"], e["reason"]) for e in cal.excluded] == [(e["row"], e["reason"]) for e in committed.excluded]
     np.testing.assert_allclose(cal.points["cop_cal"], committed.points["cop_cal"], rtol=1e-4, err_msg=HINT)
-    assert len(committed.passes) == 2 and committed.k_ov > START_VALUES[2] and len(committed.excluded) == 1
+    assert committed.excluded and all(lost["k_ov"] == committed.passes[1] for lost in committed.excluded)
 
 
 def signed(number: float) -> str:

@@ -3123,7 +3123,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ua = self._condenser_ua()
         level_max = self._coil_level_max()
         free = dict(T_makeup=cu.K2C(T_sup_w_K_n), T_amb=cu.K2C(self.T_sur_K))
-        delivered = dict(free, hx_ua=fraction * ua, q_hx=fraction * q_run)
+        delivered: dict[str, Any] = dict(free, hx_ua=fraction * ua, q_hx=fraction * q_run)
         args, held = delivered, False
         flow_state = self._settle_draw(ctx, T_sup_w_K_n, dt_s, args)
         end = tank.preview(dt_s, draw_flow=flow_state["dV_tank_w_out"], **args)

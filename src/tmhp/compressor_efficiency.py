@@ -210,6 +210,11 @@ def compression_work(rho_suction: float, h_suction: float, h_isentropic: float) 
     return rho_suction * (h_isentropic - h_suction)
 
 
+#: A compression work below this share of the discharge pressure is round-off. At a pressure ratio of 1 + e the share is
+#: about e.
+_NO_WORK = 1e-9
+
+
 def _relative_speed(rps: float) -> float:
     """``n = N / 60``; :class:`InvalidCompressorEfficiency` unless the speed is finite and positive."""
     if not (math.isfinite(rps) and rps > 0.0):
@@ -237,10 +242,11 @@ def map_eta_ov(work: float, P_discharge: float, rps: float) -> float:
     ``work`` is :func:`compression_work` [Pa] and ``P_discharge`` the
     discharge pressure [Pa]. Without a positive work (a discharge pressure at
     or below the suction pressure) the map has no value
-    (:class:`InvalidCompressorEfficiency`).
+    (:class:`InvalidCompressorEfficiency`). Between equal pressures the fluid
+    properties can leave a work of round-off size; it counts as none.
     """
     n = _relative_speed(rps)
-    if not (math.isfinite(work) and work > 0.0 and math.isfinite(P_discharge)):
+    if not (math.isfinite(work) and math.isfinite(P_discharge) and work > _NO_WORK * P_discharge > 0.0):
         raise InvalidCompressorEfficiency(f"no map value at w={work!r} Pa, p_c={P_discharge!r} Pa")
     w, p_c = work / _PA_PER_BAR, P_discharge / _PA_PER_BAR
     c_w, c_p, c_pn, c_n = MAP_COEFFICIENTS["eta_ov"]

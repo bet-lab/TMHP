@@ -104,8 +104,8 @@ __all__ = [
     "calibrate_compressor",
 ]
 
-#: Search limits of ``k_ov``: they take the best point of the default ``eta_ov`` map at an evaporating
-#: temperature of 0 °C, 0.66, to 0.87 and to 0.39.
+#: Search limits of ``k_ov``: with R290 they take the best point of the default ``eta_ov`` map at an
+#: evaporating temperature of 0 °C, 0.67, to 0.87 and to 0.40.
 K_OV_LIMITS: tuple[float, float] = (0.3, 3.0)
 #: The values the fit chooses from: all with three decimals between the limits.
 _K_OV = np.arange(round(1000 * K_OV_LIMITS[0]), round(1000 * K_OV_LIMITS[1]) + 1) / 1000

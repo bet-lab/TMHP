@@ -32,7 +32,7 @@ from tmhp.compressor_efficiency import (
     map_eta_v,
     map_f_loss,
 )
-from tmhp.refrigerant import compression_state
+from tmhp.refrigerant import calc_ref_state, compression_state
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "validation" / "coefficients" / COEFFICIENT_VERSION
@@ -200,13 +200,39 @@ def test_a_state_above_the_critical_pressure_or_outside_coolprop_is_refused():
     assert compression_state("R290", 0.0, 8.9)[0] < CP.PropsSI("Pcrit", "R290")
 
 
+@pytest.mark.parametrize("refrigerant", ["R290", "R32"])
+def test_a_superheat_too_small_for_a_flash_is_read_as_the_cycle_reads_it(refrigerant):
+    """Below the saturation margin the suction is saturated vapour; a negative or undefined superheat is refused."""
+    dry = compression_state(refrigerant, 0.0, 3.0, 0.0)
+    assert compression_state(refrigerant, 0.0, 3.0, 1e-6) == dry
+    P_evap = CP.PropsSI("P", "T", 273.15, "Q", 1, refrigerant)
+    T_cond = CP.PropsSI("T", "P", 3.0 * P_evap, "Q", 1, refrigerant)
+    cycle = calc_ref_state(273.15, T_cond, refrigerant, eta_ov=0.6, f_loss=0.1, dT_superheat=1e-6)
+    assert cycle["h_ref_cmp_in [J/kg]"] == CP.PropsSI("H", "T", 273.15, "Q", 1, refrigerant)
+    for bad in (-1.0, math.nan):
+        with pytest.raises(ValueError, match="dT_superheat"):
+            compression_state(refrigerant, 0.0, 3.0, bad)
+
+
+@pytest.mark.parametrize("refrigerant", ["R290", "R32", "R410A"])
+def test_eta_ov_has_no_value_between_equal_pressures(refrigerant):
+    """The fluid properties may leave a work of round-off size there, which is no work; just above, the map has a value."""
+    P_evap, _ = compression_state(refrigerant, 0.0, 1.0)
+    for work in (0.0, 1e-9, 1e-12 * P_evap):
+        with pytest.raises(ce.InvalidCompressorEfficiency):
+            ce.map_eta_ov(work, P_evap, 60.0)
+    P_discharge, work = compression_state(refrigerant, 0.0, 1.001)
+    assert 0.0 < ce.map_eta_ov(work, P_discharge, 60.0) < 0.01
+
+
 @pytest.mark.parametrize("bad", [0.0, -1.0, math.nan, math.inf])
 def test_an_undefined_argument_is_an_invalid_efficiency(bad):
-    """A pressure ratio, a speed, or a work that is no positive number has no map value, and nothing is divided by it."""
+    """A pressure ratio, speed, discharge pressure or work that is no positive number has no map value."""
     P_discharge, work = compression_state("R290", 0.0, 3.0)
     for call in (
         lambda: IDENTITY_SCALE.evaluate(bad, 60.0, P_discharge, work),
         lambda: IDENTITY_SCALE.evaluate(3.0, bad, P_discharge, work),
+        lambda: IDENTITY_SCALE.evaluate(3.0, 60.0, bad, work),
         lambda: IDENTITY_SCALE.evaluate(3.0, 60.0, P_discharge, bad),
     ):
         with pytest.raises(ce.InvalidCompressorEfficiency):

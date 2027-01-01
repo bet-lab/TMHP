@@ -20,7 +20,7 @@ that builds the model for a scale, and the catalogue as a table::
     cal = calibrate_compressor(make_model, table, columns={"T0": "air_C", "T_w_out": "water_C", "Q": "Q_W", "cop": "COP"})
     model = make_model(cal.scale)          # the calibrated machine
     print(cal.k_ov, cal.mean_abs_error)
-    cal.plot_parity(); cal.plot_map("eta_ov")
+    cal.plot_parity(); cal.plot_map("eta_ov", refrigerant=model.ref)
 
 The outdoor air, the leaving water, the heating capacity and the COP of each
 operating point are all it needs. Each row is solved with ``analyze_steady`` at

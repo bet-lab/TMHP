@@ -150,17 +150,21 @@ def compression_state(
     Returns ``(P_discharge, work)`` [Pa]: what the default ``eta_ov`` map
     (:func:`tmhp.compressor_efficiency.map_eta_ov`) reads besides the speed.
     The suction gas is superheated by ``dT_superheat`` [K] over the saturation
-    temperature ``T_evap_C`` [degC]. Use it to read the map away from a solved
-    cycle; a model takes the two from the cycle it solves. Raises
-    ``ValueError`` where the discharge pressure is not below the critical
-    pressure (no condensing temperature) or CoolProp has no state.
+    temperature ``T_evap_C`` [degC]; a superheat too small for a flash is read
+    as saturated vapour, as in :func:`calc_ref_state`. Use it to read the map
+    away from a solved cycle; a model takes the two from the cycle it solves.
+    Raises ``ValueError`` for a negative superheat, where the discharge
+    pressure is not below the critical pressure (no condensing temperature) or
+    where CoolProp has no state.
     """
+    if not dT_superheat >= 0.0:
+        raise ValueError(f"dT_superheat must be zero or positive, got {dT_superheat!r}")
     T_evap_K = T_evap_C + 273.15
     P_suction = props_si("P", "T", T_evap_K, "Q", 1, refrigerant)
     P_discharge = pressure_ratio * P_suction
     if not P_discharge < CP.PropsSI("Pcrit", refrigerant):
         raise ValueError(f"discharge pressure {P_discharge:g} Pa is not below the critical pressure of {refrigerant}")
-    if dT_superheat > 0.0:
+    if dT_superheat >= _SATURATION_MARGIN_K:
         h_1, s_1, rho_1 = _props("HSD", "T", T_evap_K + dT_superheat, "P", P_suction, refrigerant)
     else:
         h_1, s_1, rho_1 = _props("HSD", "T", T_evap_K, "Q", 1, refrigerant)

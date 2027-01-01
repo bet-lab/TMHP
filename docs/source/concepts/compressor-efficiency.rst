@@ -154,9 +154,9 @@ It is an energy per volume and has the unit of a pressure (1 bar = 100 kJ/m³).
 
 **The overall efficiency is written as an input.** :math:`w / \eta_{ov}` is the
 electrical input per 1 m³ of suction gas, and the lower line of the fraction is
-that input as a sum of four terms. One term is proportional to :math:`w`, so its
-share of the input is the same everywhere. The others are not: where the gas
-takes little work, at a low pressure ratio, they weigh more and
+that input as a sum of four terms. One term is proportional to :math:`w`: with
+it alone :math:`\eta_{ov}` would be the same everywhere. The others are not: where
+the gas takes little work, at a low pressure ratio, they weigh more and
 :math:`\eta_{ov}` falls; the term in :math:`1/n` grows towards low speed and the
 one in :math:`n^2` towards high speed. Four constants are enough for that.
 The polynomial the library used before needed eight, and its error at a left-out
@@ -227,8 +227,9 @@ ratio and speed; a scale can take it higher.
 
 **One compressor for every machine.** The maps describe one R290 scroll, and
 every default machine gets them, whatever its refrigerant, compressor type and
-capacity. The refrigerant enters through the fluid properties, not through the
-efficiencies. Applied without calibration, the defaults give a COP bias of
+capacity. No constant depends on the refrigerant. It enters through the fluid
+properties: those of the cycle, and the :math:`w` and :math:`p_c` that
+:math:`\eta_{ov}` reads. Applied without calibration, the defaults give a COP bias of
 +1.7 % for the ten scored air-to-water units (ASHPB) and −3.8 % for the five
 scored air-to-air units (ASHP), all rated to EN 14511, whose test conditions
 are in EN 14511-2 (CEN, 2022a); see :doc:`/validation/index`. The ASHPB mean

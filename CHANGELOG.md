@@ -16,18 +16,19 @@ The measurements behind a change are in its issue or pull request, not here.
 
 - Every heat exchanger of ASHP, GSHP, ASHPB, GSHPB and WSHPB takes a
   rating-point LMTD [K], and its conductance is `UA = hp_capacity / LMTD`
-  ([#311](https://github.com/bet-lab/TMHP/issues/311)): `LMTD_ou_cond_rated`,
-  `LMTD_ou_evap_rated` and `LMTD_iu_rated` (ASHP); `LMTD_ground_cond_rated`,
-  `LMTD_ground_evap_rated` and `LMTD_iu_rated` (GSHP); `LMTD_tank_hx_rated`
-  (the three boilers) with `LMTD_ou_rated` (ASHPB), `LMTD_ground_rated` (GSHPB)
-  or `LMTD_water_rated` (WSHPB). A value given for only one role of the ASHP
-  outdoor coil or of the GSHP ground exchanger serves both roles. `build_model`
-  takes these names in its `heat_exchanger` group. A tank coil without
-  circulating water (`m_dot_w_rated=0`) has no default. A model raises
-  `ValueError` when an LMTD and a deprecated conductance are given for the same
-  exchanger and role. GSHP also raises it for any of its LMTD inputs given with
-  `UA_cond`, `UA_evap`, `UA_cond_design` or `UA_evap_design`, and for
-  `LMTD_ground_cond_rated` given with `ground_hx_ua_per_capacity`.
+  ([#311](https://github.com/bet-lab/TMHP/issues/311), merged 2027-01-01):
+  `LMTD_ou_cond_rated`, `LMTD_ou_evap_rated` and `LMTD_iu_rated` (ASHP);
+  `LMTD_ground_cond_rated`, `LMTD_ground_evap_rated` and `LMTD_iu_rated`
+  (GSHP); `LMTD_tank_hx_rated` (the three boilers) with `LMTD_ou_rated`
+  (ASHPB), `LMTD_ground_rated` (GSHPB) or `LMTD_water_rated` (WSHPB). A value
+  given for only one role of the ASHP outdoor coil or of the GSHP ground
+  exchanger serves both roles. `build_model` takes these names in its
+  `heat_exchanger` group. A tank coil without circulating water
+  (`m_dot_w_rated=0`) has no default. A model raises `ValueError` when an LMTD
+  and a deprecated conductance are given for the same exchanger and role. GSHP
+  also raises it for any of its LMTD inputs given with `UA_cond`, `UA_evap`,
+  `UA_cond_design` or `UA_evap_design`, and for `LMTD_ground_cond_rated` given
+  with `ground_hx_ua_per_capacity`.
 - `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
   each step, so the drawn volume no longer depends on the step
   ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
@@ -45,18 +46,18 @@ The measurements behind a change are in its issue or pull request, not here.
 - The default heat-exchanger conductance is `hp_capacity` over one rating-point
   LMTD per exchanger kind and refrigerant role, instead of following from a
   leaving-end approach temperature at the rated flow
-  ([#311](https://github.com/bet-lab/TMHP/issues/311)): outdoor coil 6.5 K
-  evaporating and 5.0 K condensing; wall-mounted indoor coil (ASHP) 6.5 K;
-  water-to-air indoor coil (GSHP) 7.5 K; plate condenser of the boilers 4.0 K;
-  source exchanger of the ground- and water-source models 5.0 K condensing and
-  6.5 K evaporating. A default conductance does not change with the rated flow
-  of the exchanger's fluid. The ASHP indoor coil's was already proportional to
-  the capacity, `0.16 × hp_capacity` (6.25 K). Results of a model left at its
-  defaults change. `default_input_estimates` records these defaults under the
-  LMTD argument's name (`LMTD_ou_cond_rated` instead of `UA_ou_rated`, and so
-  on), and `tmhp.equipment_presets.validated_rule_set()` returns
-  `LMTD_tank_hx_rated` and `LMTD_ou_rated`, for the same conductances, instead
-  of `UA_tank_hx` and `UA_ou_rated`.
+  ([#311](https://github.com/bet-lab/TMHP/issues/311), merged 2027-01-01):
+  outdoor coil 6.5 K evaporating and 5.0 K condensing; wall-mounted indoor coil
+  (ASHP) 6.5 K; water-to-air indoor coil (GSHP) 7.5 K; plate condenser of the
+  boilers 4.0 K; source exchanger of the ground- and water-source models 5.0 K
+  condensing and 6.5 K evaporating. A default conductance does not change with
+  the rated flow of the exchanger's fluid. The ASHP indoor coil's was already
+  proportional to the capacity, `0.16 × hp_capacity` (6.25 K). Results of a
+  model left at its defaults change. `default_input_estimates` records these
+  defaults under the LMTD argument's name (`LMTD_ou_cond_rated` instead of
+  `UA_ou_rated`, and so on), and `tmhp.equipment_presets.validated_rule_set()`
+  returns `LMTD_tank_hx_rated` and `LMTD_ou_rated`, for the same conductances,
+  instead of `UA_tank_hx` and `UA_ou_rated`.
 - `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
   the load of the running heat pump for `runtime_fraction [-]` of the step and
   against the load that remains (a UV lamp) for the rest, and report the
@@ -80,9 +81,9 @@ The measurements behind a change are in its issue or pull request, not here.
 ### Deprecated
 
 - The heat-exchanger conductance inputs of the five models raise
-  `DeprecationWarning` ([#311](https://github.com/bet-lab/TMHP/issues/311)). A
-  conductance given is used as given. The replacements are the rating-point
-  LMTDs:
+  `DeprecationWarning` ([#311](https://github.com/bet-lab/TMHP/issues/311),
+  merged 2027-01-01). A conductance given is used as given. The replacements
+  are the rating-point LMTDs:
   - ASHP: `UA_ou_rated`, `UA_cond_rated` and `UA_cond_design` to
     `LMTD_ou_cond_rated` and `LMTD_ou_evap_rated`; `UA_ou_evap_rated` to
     `LMTD_ou_evap_rated`; `UA_iu_rated`, `UA_evap_rated` and `UA_evap_design`

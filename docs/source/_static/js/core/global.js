@@ -240,6 +240,7 @@
     const root = document.documentElement;
     let holds = Boolean(addressed()) && performance.getEntriesByType("navigation")[0]?.type === "navigate";
     let height = root.scrollHeight;
+    let jumped = false; // a link gave the address, and the reader has not moved since
     /** Whether the target is where an address brings it: under the header, or as near to it as the end of the page lets it. */
     const stands = () => {
       const target = addressed();
@@ -256,10 +257,12 @@
       holds = true;
       height = root.scrollHeight;
       // The browser brings the page to the target itself until it has loaded.
-      if (document.readyState === "complete") watcher.observe(document.body);
+      if (document.readyState !== "complete") return;
+      addressed()?.scrollIntoView();
+      watcher.observe(document.body);
     };
     const release = () => {
-      holds = false;
+      holds = jumped = false;
       watcher.disconnect();
     };
     for (const move of ["wheel", "touchstart", "pointerdown", "keydown", "click"]) {
@@ -271,8 +274,13 @@
       if (!stands() && root.scrollHeight === height) release();
       height = root.scrollHeight;
     }, { passive: true });
-    // A link within the page brings its target into view, a step back in the history the place the reader left.
-    window.addEventListener("hashchange", () => (stands() ? hold : release)());
+    // A link within the page brings its target into view, a step back in the history the place the reader left. A chart
+    // can draw before hashchange and push the target away, so the kind of the navigation tells them apart, not the place.
+    window.navigation?.addEventListener("navigate", ({ hashChange, navigationType }) => {
+      jumped = hashChange && navigationType !== "traverse";
+    });
+    // A browser that does not tell the kind has only the place.
+    window.addEventListener("hashchange", () => ((jumped ? addressed() : stands()) ? hold : release)());
     window.addEventListener("load", () => holds && hold());
   }
 

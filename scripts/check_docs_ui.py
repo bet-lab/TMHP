@@ -1740,6 +1740,16 @@ def line_breaks(page: Page, root: Path) -> None:
 
 #: A drag of the scroll bar: it moves the page frame by frame, and no other event tells of it.
 DRAG = "async () => { for (let i = 0; i < 4; i++) { scrollBy(0, -100); await new Promise(requestAnimationFrame); } }"
+#: The page hears of a new address a frame late: it has taken the new place, then moved by `away` and grown.
+LATE_HASHCHANGE = """addEventListener("hashchange", event => {
+    if (!event.isTrusted) return;
+    event.stopImmediatePropagation();
+    requestAnimationFrame(() => setTimeout(() => {
+        scrollBy(0, window.away);
+        document.querySelector("article").prepend(document.createElement("hr"));
+        dispatchEvent(new HashChangeEvent("hashchange", event));
+    }));
+})"""
 
 
 def late_charts(page: Page) -> None:
@@ -1820,6 +1830,20 @@ def late_charts(page: Page) -> None:
     )
     top = page.locator(":target").evaluate("table => table.getBoundingClientRect().top")
     assert top < 160, ("a page that grows as its address changes", top)
+
+    # A chart can also draw between the jump and hashchange. A link still brings its target into view, a step back the
+    # place the reader left. Chromium steps back to the target, and keeps its place in a page that grows. WebKit does
+    # neither, and here the page acts as it does there.
+    grown = page.context.new_page()
+    grown.add_init_script(LATE_HASHCHANGE)
+    grown.goto(BASE + "tutorials/borehole-field.html#borehole-field-arguments")
+    grown.add_style_tag(content="html { overflow-anchor: none }")
+    for move, away in (("location.hash = 'borehole-fields-result'", 0), ("history.back()", -400)):
+        grown.evaluate(f"() => {{ window.away = {away}; {move}; }}")
+        grown.wait_for_timeout(200)
+        top = grown.locator(":target").evaluate("section => section.getBoundingClientRect().top")
+        assert (top < 160) == (not away), (move, "before the page grows", top)
+    grown.close()
 
     # A reader can move while the page is still loading: a picture on its way holds the end of that back.
     slow = page.context.new_page()

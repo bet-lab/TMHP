@@ -160,6 +160,67 @@ borehole for GSHP/GSHPB, and the prescribed water inlet for WSHPB —
 live on each model's page under :doc:`../models/index`. The demand
 boundary (DHW tank or building load) is documented the same way.
 
+.. _fixed-superheat:
+
+Superheat and subcooling
+========================
+
+The vapour leaves the evaporator ``dT_superheat`` above the evaporating
+temperature, 5 K by default, at every operating point of all five
+families. This is a unit with an electronic expansion valve: when the load
+falls, the valve closes and passes less refrigerant, and the superheat
+stays.
+
+The vapour cannot leave hotter than the fluid that heats it, less the
+smallest temperature difference of the exchanger, ``dT_hx_min`` (0.5 K).
+The *evaporator approach*, which is the temperature of the entering air,
+water or brine less the evaporating temperature, therefore has a smallest
+value: ``dT_superheat + dT_hx_min``, 5.5 K by default.
+
+An exchanger sized for the nameplate duty could carry a small duty at a
+smaller approach. The unit does not go there. Its valve closes until the
+superheat is back, which leaves less liquid in the evaporator. The
+evaporating temperature falls, and the area that boiling no longer uses
+superheats the vapour. The model runs such a duty at the smallest approach,
+where the exchanger has *area to spare*: it could carry more than the duty.
+The compressor then works across a larger lift than the exchanger alone
+would require, so the COP at part load is lower than with an evaporator that
+is wetted throughout. The heat transferred is always that of the cycle;
+:doc:`/results/result-keys` says how the columns of the exchanger read there.
+
+The liquid subcooling is not controlled. A valve that holds the superheat
+does not hold the subcooling, which is what the refrigerant charge leaves in
+the condenser. TMHP has no charge balance. The subcooling is ``dT_subcool``
+wherever the condenser approach admits it, and less where it does not: the
+liquid leaves no colder than the entering water or air plus ``dT_hx_min``. A
+small condenser approach therefore lowers the subcooling and not the
+evaporating temperature.
+
+One ``dT_superheat`` applies at every load. For a unit whose superheat falls
+with the load, because of a thermostatic valve or a controller that lowers its
+set point, give the value at the load that matters most. The model itself
+lowers the superheat in one case only: with ``x_suction_min`` below 1, to hold
+the discharge temperature (:ref:`suction-cooling-option`).
+
+.. dropdown:: What the literature says about the two
+
+    **Superheat.** With an electronic valve a unit can at part load "keep the
+    superheat stable on the calculated value, for example 5 K" (Bruderer &
+    Hohl, 2008, section 2.2.2). With a thermostatic valve the superheat follows
+    the load; the example in the same section is 5.5 K at the smallest load and
+    11 K at full load.
+
+    **Subcooling.** A model with a charge balance can hold the superheat and find
+    the subcooling from the fixed charge (Oak Ridge National Laboratory, n.d.).
+
+    Bruderer, H., & Hohl, H. (2008). Effects of electronic expansion valves on
+    heat pump performance. *9th International IEA Heat Pump Conference*, Zürich,
+    20-22 May 2008. https://etkhpcorderapi.extweb.sp.se/api/file/908
+
+    Oak Ridge National Laboratory. (n.d.). *Notes on Predicting Off-Design
+    Performance*. DOE/ORNL Heat Pump Design Model.
+    https://web.ornl.gov/~wlj/hpdm/Predicting_Off_Design.html
+
 Composed subsystems
 ===================
 

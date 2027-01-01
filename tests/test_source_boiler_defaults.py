@@ -228,17 +228,16 @@ def test_min_speed_clamp_closes_tank_hx_on_delivered_heat(machines, family):
 @pytest.mark.parametrize("family", list(FAMILIES))
 @pytest.mark.parametrize(
     ("ref", "T_source", "T_tank"),
-    # R717 into a 50 °C tank discharges above its 135 °C limit with the 5 K superheat (#357): 45 °C here.
-    [("R290", 0.0, 55.0), ("R1234yf", 10.0, 55.0), ("R717", 10.0, 45.0)],
+    # R717 into a 45 °C tank discharges above its 135 °C limit at the speed floor with the 5 K superheat: 40 °C here.
+    [("R290", 0.0, 55.0), ("R1234yf", 10.0, 55.0), ("R717", 10.0, 40.0)],
 )
 def test_request_below_the_speed_floor_runs_at_the_floor_capacity(family, ref, T_source, T_tank):
     """The floor machine of a request below the minimum-speed capacity closes, whatever the refrigerant.
 
-    The evaporator approach of these points is about 1 K against the
-    capacity-scaled source conductance; the approach search used to stop at
-    1e-4 K, which left about 0.1 W of the source balance open and failed the
-    0.01 W check that follows (``hx_not_converged``). The request itself is the
-    unit off, with that machine's delivery as ``Q_min [W]``.
+    The capacity-scaled source conductance carries these duties at an
+    approach of about 1 K; the cycle runs at the 5.5 K its superheat needs
+    (#373), with area to spare. The request itself is the unit off, with that
+    machine's delivery as ``Q_min [W]``.
     """
     m = _quiet(FAMILIES[family], ref=ref, **(COLD_LOOP[family] if T_source < 5.0 else {}))
     call = dict(T_tank_w=T_tank, T_source=T_source, Q_ref_tank=400.0, T0=10.0)
@@ -283,21 +282,28 @@ def test_modulating_point_keeps_the_requested_approach(machines, family):
     assert abs(r["tank_hx_residual [W]"]) < 1e-6
 
 
+def _entering_fluid(m, r) -> float:
+    """Temperature of the source fluid entering the evaporator [°C]: the source outlet plus the pump heat."""
+    source = m.source_fluid
+    return r["T_bhe_f_out [°C]"] + r["E_pmp [W]"] / (m.dV_b_f_m3s * source.rho * source.cp)
+
+
 @pytest.mark.parametrize("family", list(FAMILIES))
 @pytest.mark.parametrize("ref", ["R290", "R134a"])
-def test_suction_is_not_hotter_than_the_entering_source(family, ref):
-    """C11: at low load the evaporator approach is below the nominal superheat."""
+def test_low_load_keeps_the_superheat_and_lowers_the_evaporating_temperature(family, ref):
+    """#373: the evaporator approach is at least the superheat plus ``dT_hx_min``; the superheat is not reduced (C11)."""
     m = _quiet(FAMILIES[family], ref=ref, **COLD_LOOP[family])
+    floor = m.dT_superheat + m.dT_hx_min
     for T_source, T_tank, load in ((0.0, 50.0, 2000.0), (10.0, 55.0, 400.0)):
         # 400 W is below the floor (the unit off in analyze_steady): the floor machine's suction.
         solve = _floor if load < 1000.0 else (lambda model, **kw: _quiet(model.analyze_steady, **kw))
         r = solve(m, T_tank_w=T_tank, T_source=T_source, Q_ref_tank=load, T0=10.0)
         assert r["failure_reason"] == "none"
-        approach = T_source - r["T_ref_evap_sat [°C]"]
-        assert approach < m.dT_superheat  # the cap binds here
-        # 0.3 K margin: the cap leaves dT_hx_min (0.5 K) less the pump heat (0.09 K).
-        assert r["T_ref_cmp_in [°C]"] <= T_source - 0.3
-        assert r["T_ref_cmp_in [°C]"] >= r["T_ref_evap_sat [°C]"] - 1e-9
+        assert _entering_fluid(m, r) - r["T_ref_evap_sat [°C]"] == pytest.approx(floor, abs=1e-6)
+        assert r["dT_ref_superheat [K]"] == m.dT_superheat
+        assert r["T_ref_cmp_in [°C]"] - r["T_ref_evap_sat [°C]"] == pytest.approx(m.dT_superheat, abs=1e-6)
+        # The heat exchanger could carry more than the cycle takes.
+        assert r["source_hx_residual [W]"] < -100.0
 
 
 def test_superheat_is_untouched_where_the_approach_allows_it(machines):
@@ -306,22 +312,23 @@ def test_superheat_is_untouched_where_the_approach_allows_it(machines):
     assert r["T_ref_cmp_in [°C]"] - r["T_ref_evap_sat [°C]"] == pytest.approx(m.dT_superheat, abs=1e-6)
 
 
-def test_low_speed_balance_below_1_K_approach_is_solved():
-    """R134a at 15 % against the capacity-scaled evaporator balances at 0.83 K (speed floor 10 rev/s).
+def test_low_speed_duty_runs_at_the_approach_its_superheat_needs():
+    """R134a at 15 % of its capacity against the capacity-scaled evaporator (speed floor 10 rev/s).
 
-    The approach search started at 1 K, reported ``hx_not_converged`` and took
-    its 1024-point scan to say so. (At 25 %, the point of before the
-    rotary-compressor default efficiencies and the approach-temperature
-    conductances, the evaporator balances at 1.37 K. With the default maps of
-    #217 the 15 % duty is below the 15 rev/s floor, where the running duty
-    balances at 1.06 K; a 10 rev/s floor runs it continuously.)
+    The heat exchanger carries that duty at an approach of 0.83 K, where the
+    vapour could have 0.33 K of superheat. The search tries nothing below the
+    5.5 K the 5 K superheat needs and runs there (#373); a smaller
+    ``dT_superheat`` runs at the approach that one needs.
     """
-    m = _quiet(GroundSourceHeatPumpBoiler, ref="R134a", t_max_s=86400.0, rps_min=10.0)
-    r = _quiet(m.analyze_steady, T_tank_w=55.0, T_source=-5.0, Q_ref_tank=1200.0)
-    assert r["failure_reason"] == "none"
-    rho_c = m.source_fluid.rho * m.source_fluid.cp
-    approach = r["T_bhe_f_out [°C]"] + r["E_pmp [W]"] / (m.dV_b_f_m3s * rho_c) - r["T_ref_evap_sat [°C]"]
-    assert 0.5 < approach < 1.0
+    for superheat in (5.0, 2.0, 0.0):
+        m = _quiet(GroundSourceHeatPumpBoiler, ref="R134a", t_max_s=86400.0, rps_min=10.0, dT_superheat=superheat)
+        r = _quiet(m.analyze_steady, T_tank_w=55.0, T_source=-5.0, Q_ref_tank=1200.0)
+        assert r["failure_reason"] == "none" and r["dT_ref_superheat [K]"] == superheat
+        approach = _entering_fluid(m, r) - r["T_ref_evap_sat [°C]"]
+        if superheat:
+            assert approach == pytest.approx(superheat + m.dT_hx_min, abs=1e-6)
+        else:
+            assert m.dT_hx_min < approach < 1.0  # the balance itself, above the 0.5 K
 
 
 def test_approach_bracket_decides_without_scanning():
@@ -332,19 +339,19 @@ def test_approach_bracket_decides_without_scanning():
         return 100.0 - x
 
     with pytest.raises(ValueError, match="cannot carry"):
-        approach_bracket(short)
-    assert len(calls) == 2
+        approach_bracket(short, 5.5)
+    assert calls == [5.5, 20.0]
     calls.clear()
 
-    def low(x):  # balance at 0.6 K
+    def low(x):  # balance at 0.6 K: carried with area to spare at the smallest approach
         calls.append(x)
         return 0.6 - x
 
-    assert approach_bracket(low) == (0.05, 1.0)
-    assert len(calls) == 3
+    assert approach_bracket(low, 5.5) == (5.5, 5.5)
+    assert calls == [5.5, 20.0]
     # A residual rising through the band is still bracketed by the sampled search.
-    lo, hi = approach_bracket(lambda x: x - 10.0)
-    assert lo < 10.0 <= hi or lo <= 10.0 < hi
+    lo, hi = approach_bracket(lambda x: 10.0 - x, 5.5)
+    assert 5.5 <= lo < 10.0 <= hi or lo <= 10.0 < hi
 
 
 # ---------------------------------------------------------------------------

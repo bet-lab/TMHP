@@ -398,7 +398,8 @@ case is far from the default size.
       - 16 °C undisturbed, 2.0 W/(m K), boreholes 6 m apart, one U-tube in a
         160 mm borehole
     * - Superheat and subcooling
-      - 5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)
+      - 5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB). The superheat
+        holds at every operating point (:ref:`fixed-superheat`)
     * - Room air when ``T_a_room`` is not given (ASHP, GSHP)
       - 27 °C, the cooling rating condition; give ``T_a_room`` for heating
 

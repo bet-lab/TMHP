@@ -232,20 +232,20 @@ z
    <g id="line2d_23"/>
    <g id="line2d_24">
     <path d="M 207.210292 98.924876 
-L 204.83286 89.837706 
-L 201.032301 88.690406 
-L 197.229087 88.65177 
-L 193.425873 88.629889 
-L 189.622659 88.625542 
-L 185.819446 88.639498 
-L 182.016232 88.672429 
-L 178.213018 88.724896 
-L 174.409805 88.797347 
+L 204.835514 93.099382 
+L 201.032301 92.136506 
+L 197.229087 91.255122 
+L 193.425873 90.442475 
+L 189.622659 89.914487 
+L 185.819446 89.541863 
+L 182.016232 89.255831 
+L 178.213018 89.057734 
 " clip-path="url(#p82c13b7b8d)" style="fill: none; stroke-dasharray: 6,4; stroke-dashoffset: 0; stroke: #4c6ef5; stroke-width: 2"/>
    </g>
    <g id="line2d_25">
-    <path d="M 174.409805 88.797347 
-L 170.606591 88.890136 
+    <path d="M 178.213018 89.057734 
+L 174.409805 88.948901 
+L 170.606591 88.930544 
 L 166.803377 89.001226 
 L 163.000164 89.112529 
 L 159.19695 89.406997 
@@ -290,23 +290,23 @@ L 41.297326 111.899561
    <g id="line2d_27"/>
    <g id="line2d_28">
     <path d="M 207.559725 117.69062 
-L 204.835514 110.52209 
-L 201.032301 110.342075 
-L 197.229087 110.176497 
-L 193.425873 110.025946 
-L 189.622659 109.891066 
-L 185.819446 109.77244 
-L 182.016232 109.670557 
-L 178.213018 109.58581 
+L 204.835514 114.13149 
+L 201.032301 113.340825 
+L 197.229087 112.607088 
+L 193.425873 111.922293 
+L 189.622659 111.297663 
+L 185.819446 110.866161 
+L 182.016232 110.489883 
+L 178.213018 110.169474 
 " clip-path="url(#p82c13b7b8d)" style="fill: none; stroke-dasharray: 6,4; stroke-dashoffset: 0; stroke: #fd7e14; stroke-width: 2"/>
    </g>
    <g id="line2d_29">
-    <path d="M 178.213018 109.58581 
-L 174.409805 109.518508 
-L 170.606591 109.468881 
-L 166.803377 109.4371 
-L 163.000164 109.423285 
-L 159.19695 109.561094 
+    <path d="M 178.213018 110.169474 
+L 174.409805 109.905648 
+L 170.606591 109.69913 
+L 166.803377 109.550613 
+L 163.000164 109.460719 
+L 159.19695 109.563821 
 L 155.393736 109.721797 
 L 151.590523 109.897573 
 L 147.787309 110.091227 
@@ -347,37 +347,37 @@ L 41.297326 124.599259
    </g>
    <g id="line2d_31"/>
    <g id="line2d_32">
-    <path d="M 207.186555 146.514269 
-L 204.832869 142.05794 
-L 201.032301 140.213612 
-L 197.229087 140.104719 
-L 193.425873 139.995381 
-L 189.622659 139.888573 
-L 185.819446 139.786388 
-L 182.016232 139.690343 
-L 178.213018 139.601568 
-L 174.409805 139.520915 
+    <path d="M 207.319503 146.789541 
+L 204.835514 146.30958 
+L 201.032301 145.638254 
+L 197.229087 145.027464 
+L 193.425873 144.465181 
+L 189.622659 143.943519 
+L 185.819446 143.457046 
+L 182.016232 143.001864 
+L 178.213018 142.575073 
 " clip-path="url(#p82c13b7b8d)" style="fill: none; stroke-dasharray: 6,4; stroke-dashoffset: 0; stroke: #339af0; stroke-width: 2"/>
    </g>
    <g id="line2d_33">
-    <path d="M 174.409805 139.520915 
-L 170.606591 139.449041 
-L 166.803377 139.386452 
-L 163.000164 139.333543 
-L 159.19695 139.290622 
-L 155.393736 139.257931 
-L 151.590523 139.235656 
-L 147.787309 139.223939 
-L 143.984095 139.222889 
-L 140.180881 139.232584 
-L 136.377668 139.25308 
-L 132.574454 139.284409 
-L 128.77124 139.342919 
-L 124.968027 139.459634 
-L 121.164813 139.594877 
-L 117.361599 139.748204 
-L 113.558386 139.919221 
-L 109.755172 140.107578 
+    <path d="M 178.213018 142.575073 
+L 174.409805 142.174448 
+L 170.606591 141.805689 
+L 166.803377 141.501916 
+L 163.000164 141.223942 
+L 159.19695 140.971186 
+L 155.393736 140.743167 
+L 151.590523 140.539475 
+L 147.787309 140.359756 
+L 143.984095 140.203689 
+L 140.180881 140.070981 
+L 136.377668 139.961353 
+L 132.574454 139.874534 
+L 128.77124 139.839491 
+L 124.968027 139.855591 
+L 121.164813 139.893551 
+L 117.361599 139.952999 
+L 113.558386 140.033545 
+L 109.755172 140.134777 
 L 105.951958 140.30872 
 L 102.148745 140.524697 
 L 98.345531 140.757253 
@@ -450,7 +450,7 @@ z
     </g>
    </g>
    <g id="line2d_39">
-    <path d="M 207.186555 146.514269 
+    <path d="M 207.319503 146.789541 
 " clip-path="url(#p82c13b7b8d)" style="fill: none; stroke: #339af0; stroke-linecap: square"/>
     <defs>
      <path id="m26b2a8db7c" d="M -0 3.5 
@@ -460,7 +460,7 @@ z
 " style="stroke: #339af0; stroke-linejoin: miter"/>
     </defs>
     <g clip-path="url(#p82c13b7b8d)">
-     <use xlink:href="#m26b2a8db7c" x="207.186555" y="146.514269" style="fill: #339af0; stroke: #339af0; stroke-linejoin: miter"/>
+     <use xlink:href="#m26b2a8db7c" x="207.319503" y="146.789541" style="fill: #339af0; stroke: #339af0; stroke-linejoin: miter"/>
     </g>
    </g>
    <g id="legend_1">
@@ -808,16 +808,16 @@ L 471.060472 191.52
 " style="fill: none; stroke: #000000; stroke-width: 0.3; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_35">
-    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="299.352" y="158.377047" transform="rotate(-0 299.352 158.377047)">A  -7/34 °C</text>
+    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="299.352" y="158.761908" transform="rotate(-0 299.352 158.761908)">A  -7/34 °C</text>
    </g>
    <g id="text_36">
-    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="367.239364" y="141.879552" transform="rotate(-0 367.239364 141.879552)">B  2/30 °C</text>
+    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="367.239364" y="144.841531" transform="rotate(-0 367.239364 144.841531)">B  2/30 °C</text>
    </g>
    <g id="text_37">
-    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="405.176421" y="117.439402" transform="rotate(-0 405.176421 117.439402)">C  7/27 °C</text>
+    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="405.176421" y="120.708636" transform="rotate(-0 405.176421 120.708636)">C  7/27 °C</text>
    </g>
    <g id="text_38">
-    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="445.110165" y="93.736514" transform="rotate(-0 445.110165 93.736514)">D  12/24 °C</text>
+    <text style="font-weight: 200; font-size: 6px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start; fill: #343a40" x="445.110165" y="97.373887" transform="rotate(-0 445.110165 97.373887)">D  12/24 °C</text>
    </g>
    <g id="text_39">
     <text style="font-weight: 500; font-size: 9px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="271.391754" y="12.629291" transform="rotate(-0 271.391754 12.629291)">b</text>
@@ -826,10 +826,10 @@ L 471.060472 191.52
     <text style="font-size: 8px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="280.931754" y="12.629291" transform="rotate(-0 280.931754 12.629291)">Load and flow temperature fall together (EN 14825)</text>
    </g>
    <g id="line2d_71">
-    <path d="M 295.352 148.377047 
-L 363.239364 131.879552 
-L 401.176421 107.439402 
-L 441.110165 83.736514 
+    <path d="M 295.352 148.761908 
+L 363.239364 134.841531 
+L 401.176421 110.708636 
+L 441.110165 87.373887 
 " clip-path="url(#pdc7fe6a396)" style="fill: none; stroke: #4c6ef5; stroke-width: 2; stroke-linecap: square"/>
    </g>
    <g id="legend_2">
@@ -910,8 +910,8 @@ z
 " style="stroke: #ffffff; stroke-width: 0.6"/>
     </defs>
     <g clip-path="url(#pdc7fe6a396)">
-     <use xlink:href="#m5e57432769" x="295.352" y="148.377047" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6"/>
-     <use xlink:href="#m5e57432769" x="363.239364" y="131.879552" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6"/>
+     <use xlink:href="#m5e57432769" x="295.352" y="148.761908" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6"/>
+     <use xlink:href="#m5e57432769" x="363.239364" y="134.841531" style="fill: #4c6ef5; stroke: #ffffff; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="PathCollection_3">
@@ -929,8 +929,8 @@ z
 " style="stroke: #4c6ef5; stroke-width: 2"/>
     </defs>
     <g clip-path="url(#pdc7fe6a396)">
-     <use xlink:href="#m2b6e713b31" x="401.176421" y="107.439402" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 2"/>
-     <use xlink:href="#m2b6e713b31" x="441.110165" y="83.736514" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 2"/>
+     <use xlink:href="#m2b6e713b31" x="401.176421" y="110.708636" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 2"/>
+     <use xlink:href="#m2b6e713b31" x="441.110165" y="87.373887" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 2"/>
     </g>
    </g>
   </g>

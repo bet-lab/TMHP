@@ -364,34 +364,25 @@ def test_the_request_and_the_delivered_duty_are_compared_as_the_page_says(page: 
 
 
 def test_the_discharge_limit_binds_at_the_set_superheat(page: str) -> None:
-    """The suction stays dry by default: the limit binds at the set superheat, capped by the approach (#357)."""
+    """The suction stays dry by default: the limit binds at the set superheat (#357, #373)."""
     cell = _capacity_binding_rows(page)["discharge_temperature"][0]
     assert "<discharge-control-stages>` holds the limit." in _flat(cell)
-    default_superheat, lowest = _in_sentence(
+    default_superheat = _in_sentence(
         page,
         r"By default the suction gas stays dry, and nothing but the duty is lowered to hold ``T_dis_max``\. The limit is "
-        rf"reached at the set superheat ``dT_superheat`` \({_N} K\), capped at the evaporator approach minus "
-        rf"``dT_hx_min`` and never below {_N} K\.",
+        rf"reached at the set superheat ``dT_superheat``, {_N} K \(:ref:`fixed-superheat`\)\.",
     )
-    assert _build(tmhp.AirSourceHeatPumpBoiler, ref="R32").dT_superheat == value(default_superheat)
-    # The set superheat; the approach minus dT_hx_min where that is less; the
-    # page's floor where that difference is below it.
-    cases = (
-        ("set", {"dT_superheat": 3.0}, -2.0),
-        ("capped", {"dT_superheat": 10.0}, 0.0),
-        ("floor", {"dT_hx_min": 10.0}, -5.0),
-    )
-    for case, settings, outdoor in cases:
+    assert _build(tmhp.AirSourceHeatPumpBoiler, ref="R32").dT_superheat == value(*default_superheat)
+    # The set superheat, whatever it is and whatever dT_hx_min leaves of the approach at the entering air.
+    for settings, outdoor in (({"dT_superheat": 3.0}, -2.0), ({"dT_superheat": 10.0}, 5.0), ({"dT_hx_min": 2.0}, -2.0)):
         model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", **settings)
         row = _steady(model, Q_ref_tank=15000.0, T_tank_w=55.0, T0=outdoor)
-        assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "discharge_temperature", case
-        assert row["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01, case
-        cap = row["T_ou_a_in [°C]"] - row["T_ref_evap_sat [°C]"] - model.dT_hx_min
-        actual = row["dT_ref_superheat [K]"]
-        assert actual == pytest.approx(max(value(lowest), min(model.dT_superheat, cap)), abs=1e-9), case
-        which = "set" if actual == pytest.approx(model.dT_superheat) else "floor" if cap < value(lowest) else "capped"
-        assert which == case, (case, actual, model.dT_superheat, cap)
-        assert row["quality_ref_cmp_in [-]"] == 1.0 and row["discharge_control"] is False, case
+        assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "discharge_temperature", settings
+        assert row["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01, settings
+        assert row["dT_ref_superheat [K]"] == pytest.approx(model.dT_superheat, abs=1e-9), settings
+        approach = row["T_ou_a_in [°C]"] - row["T_ref_evap_sat [°C]"]
+        assert approach >= model.dT_superheat + model.dT_hx_min - 1e-9, settings
+        assert row["quality_ref_cmp_in [-]"] == 1.0 and row["discharge_control"] is False, settings
 
 
 def test_a_long_step_charges_past_the_discharge_limit(page: str) -> None:
@@ -424,7 +415,7 @@ def test_an_off_row_at_the_floor_names_the_compressor(page: str, r32_boiler) -> 
         page,
         r"Its ``capacity_binding`` is ``\"(\w+)\"``, the compressor at ``rps_min``\.",
     )
-    point = dict(T_tank_w=50.0, T0=-10.0)
+    point = dict(T_tank_w=50.0, T0=0.0)
     below = _steady(r32_boiler, Q_ref_tank=1500.0, **point)
     assert below["failure_reason"] == reason and not below["hp_is_on"]
     assert below["capacity_clamped"] == clamped and below["capacity_binding"] == floor_binding
@@ -448,7 +439,7 @@ def test_an_off_row_at_the_floor_names_the_compressor(page: str, r32_boiler) -> 
             floor_binding,
         )
     # A small duty refused by the discharge limit is no speed-floor row: it names that limit as its reason.
-    refused = _steady(r32_boiler, T_tank_w=55.0, T0=-24.0, Q_ref_tank=1000.0)
+    refused = _steady(r32_boiler, T_tank_w=55.0, T0=-15.0, Q_ref_tank=1000.0)
     assert refused["failure_reason"] == "discharge_temp_above_max" and refused["capacity_clamped"] is None
 
 
@@ -946,7 +937,7 @@ _BELOW_THE_STEADY_DUTY = (
     "line, where ``analyze_steady`` asked for {} kW delivers {} W and asked for {} W delivers all of it)."
 )
 #: The line under frost: refrigerant, capacity [kW], outdoor [°C].
-_FROST_LINE_CASE = ("R290", 15.0, -7.0)
+_FROST_LINE_CASE = ("R290", 15.0, -3.0)
 
 
 #: Per refrigerant: the start and the set points [°C] of that step, 3 to 7 K above the machine's cut-out.
@@ -1199,7 +1190,7 @@ _TO_THE_BOILING_POINT = (
 #: The R600a charge the pressure-ratio ceiling withholds: T_cond_max, set points, step [s], start [°C].
 _WITHHELD_FIRST_CASE = (101.5, 98.0, 100.0, 600.0, 90.0)
 #: The R600a charge to the boiling point: outdoor, T_cond_max, set points, minimum run time, step [s], start.
-_BOILING_CASE = (15.0, 103.0, 97.0, 100.0, 5000.0, 2400.0, 90.0)
+_BOILING_CASE = (12.0, 101.5, 97.0, 100.0, 5000.0, 2400.0, 90.0)
 
 
 def _r600a_steps(T_cond_max, low, high, T0, T_init, dt, n, min_on=0.0):
@@ -1610,8 +1601,8 @@ _LIST_LEAD = (
 _LIST_ITEMS = (
     (
         "outdoor coil",
-        rf"outdoor {_N} °C, (\w+), set points {_N}–{_N} °C\. At the knee \({_N} °C\) the outdoor coil, at the fan's "
-        r"largest "
+        rf"outdoor {_N} °C, (\w+), with an outdoor coil of half the default conductance \(``LMTD_ou_rated={_N}``\), "
+        rf"set points {_N}–{_N} °C\. At the knee \({_N} °C\) that coil, at the fan's largest "
         rf"airflow, lets the cycle deliver {_N} of the {_N} kW the condensing limit would leave, so "
         r"``reduced_duty_withheld == \"(\w+)\"``\. The compressor runs to the nameplate cut-out and holds the tank "
         rf"there, {_N} to {_N} s of run time in the hour: {_N} °C, {_N} kWh of heat and {_N} kWh of electricity, the "
@@ -1688,7 +1679,8 @@ def test_an_air_source_case_of_the_list(charging: str, item: str, index: int) ->
     found, dt = items[item], steps[index]
     knee_T = None
     if item == "outdoor coil":
-        outdoor, ref, low, high, knee_T, knee_kW, of_kW, label, run_low, run_high, tank, heat, electricity = found[:-3]
+        outdoor, ref, lmtd, low, high, knee_T, knee_kW, of_kW, label, *rest = found[:-3]
+        run_low, run_high, tank, heat, electricity = rest
     elif item == "pressure ratio":
         outdoor, ref, low, high, knee_T, ceiling, knee_kW, label, tank, heat, electricity = found
     elif item == "discharge limit":
@@ -1702,6 +1694,12 @@ def test_an_air_source_case_of_the_list(charging: str, item: str, index: int) ->
     elif item == "speed ceiling":
         assert speed == speed_again
         kwargs["rps_max"] = value(speed)
+    elif item == "outdoor coil":
+        # "half the default conductance": the rating point's duty over the log-mean difference.
+        default = _build(tmhp.AirSourceHeatPumpBoiler, **kwargs)
+        kwargs["LMTD_ou_rated"] = value(lmtd)
+        coil = _build(tmhp.AirSourceHeatPumpBoiler, **kwargs)
+        assert coil.UA_ou_rated == pytest.approx(0.5 * default.UA_ou_rated, rel=1e-6)
     kwargs.update(T_tank_w_lower_bound=value(low), T_tank_w_upper_bound=value(high))
     model, df, (T, asked, cycle) = _reduce_duty_run(
         tmhp.AirSourceHeatPumpBoiler, kwargs, value(start), value(outdoor), 3600.0, dt
@@ -1894,13 +1892,24 @@ _TABLE_INTRO = (
     r"dry outdoor coil \(``outdoor_wet_coil=False``\) the edges are others; the second table gives them\."
 )
 _AIR_TABLE = "ASHPB, outdoor air from"
-#: A row of the air-source table: the verdict, and whether no cycle runs at the knee.
-_VERDICT_ROW = r'qualifies|withheld, ``"(\w+)"``( \(no cycle at the knee\))?'
+#: A row of the air-source table: the verdict, and at which end of the stretch no cycle runs.
+_VERDICT_ROW = r'qualifies|withheld, ``"(\w+)"``(?: \(no cycle at the (knee|stop)\))?'
+#: Key of the row whose cycle at the stop does not run, though the one at the knee does.
+_AT_THE_STOP = "discharge_temp_above_max, stop"
+
+
+def _reason_of(row: str | None) -> str | None:
+    """The verdict of a row of the table, without the end of the stretch it is found at."""
+    return row.removesuffix(", stop") if row is not None else None
 
 
 @functools.cache
 def _air_table(page: str) -> tuple[float, float, float, dict[str, dict[str | None, list]], frozenset[str]]:
-    """The air-source table: capacity, outdoor range, per refrigerant the ranges of each verdict, and no-cycle rows."""
+    """The air-source table: capacity, outdoor range, per refrigerant the ranges of each verdict, and no-cycle rows.
+
+    The no-cycle rows are those without a cycle at the knee; the row without one at the stop has a key of its own
+    (:data:`_AT_THE_STOP`).
+    """
     caption, (header, *rows) = _cells(page, _AIR_TABLE)
     capacity, low, high = _whole(caption, rf"The {_N} kW ASHPB, outdoor air from {_N} to {_N} °C")
     assert header == ["verdict", "R290", "R32"]
@@ -1908,8 +1917,10 @@ def _air_table(page: str) -> tuple[float, float, float, dict[str, dict[str | Non
     no_cycle = set()
     for label, *cells in rows:
         verdict, without_cycle = _whole(label, _VERDICT_ROW)
-        assert verdict not in verdicts["R290"], label  # one row per verdict
-        if without_cycle:
+        if without_cycle == "stop":
+            verdict = f"{verdict}, stop"
+        assert verdict not in verdicts["R290"], label  # one row per verdict and end of the stretch
+        if without_cycle == "knee":
             no_cycle.add(verdict)
         for ref, cell in zip(header[1:], cells, strict=True):
             verdicts[ref][verdict] = _degrees(cell)
@@ -1934,10 +1945,11 @@ def test_the_conditions_of_the_tables(charging: str) -> None:
             if not ranges:
                 continue
             T0 = ranges[0][1]
-            assert _verdict(ref, T0, other_run=True)[0] == verdict == _verdict(ref, T0)[0], (ref, T0)
-        # The dry coil's edges are others: an end of the coldest qualifying range is not one there.
-        coldest_range = min(verdicts[ref][None])
-        assert any(_verdict(ref, T0, wet=False)[0] is not None for T0 in coldest_range), ref
+            assert _verdict(ref, T0, other_run=True)[0] == _reason_of(verdict) == _verdict(ref, T0)[0], (ref, T0)
+        # The dry coil's edges are others: this degree qualifies with the wet coil and not with the dry one.
+        T0 = {"R290": 0.0, "R32": 4.0}[ref]
+        assert any(low <= T0 <= high for low, high in verdicts[ref][None]), ref
+        assert _verdict(ref, T0)[0] is None and _verdict(ref, T0, wet=False)[0] is not None, ref
 
 
 @pytest.mark.parametrize("ref", ["R290", "R32"])
@@ -1950,10 +1962,10 @@ def test_the_per_degree_table_of_the_air_source_boilers(charging: str, ref: str)
         for a, b in ranges:
             for T0 in (a, b):
                 withheld, cycle = _verdict(ref, T0)
-                assert withheld == verdict, (ref, T0)
+                assert withheld == _reason_of(verdict), (ref, T0)
                 if verdict in no_cycle:
                     assert not _runs(cycle) and cycle["failure_reason"] == verdict, (ref, T0)
-                elif verdict is not None:
+                elif verdict not in (None, _AT_THE_STOP):
                     assert _runs(cycle) and cycle["capacity_binding"] == verdict, (ref, T0)
                 else:
                     assert _runs(cycle), (ref, T0)
@@ -1961,14 +1973,15 @@ def test_the_per_degree_table_of_the_air_source_boilers(charging: str, ref: str)
 
 
 _FROST_PARAGRAPH = (
-    rf"Between {_N} and {_N} °C the knee cycle reaches the condensing limit at {_N} to {_N} of the {_N} kW, more "
-    rf"than {_N} % short of the nameplate duty, so the limit it names is the condensing one\. For the R290 unit "
-    r"that is the frost correction: with ``defrost=False`` it qualifies at every whole degree from "
-    rf"{_N} to {_N} °C\. The R32 unit, with its suction dry at the set superheat, is held at the knee by its "
-    rf"discharge limit from {_N} to {_N} °C \({_N} kW at {_N} °C, {_N} kW at {_N} °C\), and colder than that no "
-    r"cycle runs at its knee\. In colder air the outdoor coil at its largest airflow holds the R290 knee cycle "
-    rf"below the nameplate duty \({_N} kW at {_N} °C\), and colder still the pressure ratio at its ceiling does "
-    rf"\({_N} kW at {_N} °C\)\. Where no cycle runs at the knee the verdict is that cycle's ``failure_reason``\. "
+    rf"At {_N} °C the R32 knee cycle reaches the condensing limit at {_N} of the {_N} kW, more than {_N} % short of "
+    r"the nameplate duty, so the limit it names is the condensing one\. That is the frost correction: with "
+    r"``defrost=False`` the unit qualifies there\. With its suction dry at the set superheat, the R32 unit is short "
+    rf"of a cycle at the other end of the stretch at {_N} and {_N} °C: at the stop the compressor runs at low speed, "
+    r"where its efficiency is lower and the discharge is above the limit, although the knee cycle delivers the "
+    rf"{_N} kW\. From {_N} to {_N} °C the discharge limit holds the knee cycle itself \({_N} kW at {_N} °C, {_N} kW "
+    rf"at {_N} °C\), and colder than that no cycle runs at its knee\. For the R290 unit it is the pressure ratio at "
+    rf"its ceiling that holds the knee cycle below the nameplate duty in cold air \({_N} kW at {_N} °C, {_N} kW at "
+    rf"{_N} °C\)\. Where no cycle runs at the knee the verdict is that cycle's ``failure_reason``\. "
     r"Below the cut-out the pressure ratio or the discharge limit then stops the compressor or keeps it off, and "
     rf"whether the tank gets to the cut-out first depends on the step\. The R290 unit at {_N} °C, set points "
     rf"{_N}–{_N} °C, one hour from {_N} °C without a draw, stops at {_N} °C in {_N} s steps, and its rows carry the "
@@ -1981,8 +1994,7 @@ _FROST_PARAGRAPH = (
 
 #: One phrase of each of the paragraphs that ``_FROST_PARAGRAPH`` reads as one text, in their order.
 _FROST_PARAGRAPHS = (
-    "the knee cycle reaches the condensing limit at",
-    "is held at the knee by its discharge limit from",
+    "the R32 knee cycle reaches the condensing limit at",
     "Where no cycle runs at the knee the verdict is",
 )
 
@@ -2000,44 +2012,54 @@ def _knee(ref: str, T0: float, label: str, capacity: float) -> dict:
     return cycle
 
 
+def _stop_cycle(ref: str, T0: float) -> tuple[dict, float]:
+    """The cycle at the stop of the stretch at ``T0``, solved as the stretch check solves it, and its speed [1/s]."""
+    from tmhp.compressor_envelope import smallest_duty_on_condensing_limit, steady_smallest_duty
+
+    model = _build(tmhp.AirSourceHeatPumpBoiler, ref=ref, defrost=False)
+    duty = smallest_duty_on_condensing_limit(model, steady_smallest_duty(model, T0=T0))
+    assert duty is not None, (ref, T0)
+    tank = condensing_tank_reach(model) - duty / model.K_tank_hx
+    return _steady(model, Q_ref_tank=duty, T_tank_w=tank, T0=T0), duty
+
+
 def test_what_withholds_it_in_the_air_source_table(charging: str) -> None:
     """The paragraph after the table: which cycle withholds each band, and the duty it leaves at the knee."""
     (
-        between_low,
-        between_high,
-        short_low,
-        short_high,
+        frost_at,
+        short_kW,
         nameplate,
         rtol,
-        frost_low,
-        frost_high,
+        stop_low,
+        stop_high,
+        knee_kW,
         discharge_low,
         discharge_high,
         discharge_kW_low,
         discharge_at_low,
         discharge_kW_high,
         discharge_at_high,
-        coil_kW,
-        coil_at,
-        ratio_kW,
-        ratio_at,
-    ) = _frost_paragraph(charging)[:18]
+        ratio_kW_high,
+        ratio_at_high,
+        ratio_kW_low,
+        ratio_at_low,
+    ) = _frost_paragraph(charging)[:17]
     capacity, _, _, verdicts, no_cycle_rows = _air_table(charging)
-    assert value(nameplate) == capacity and value(rtol) / 100.0 == DUTY_MATCH_RTOL
-    # The condensing band of both units is the one named, and the knee cycle is short on the limit there.
-    cond_bands = [_band_of(verdicts[ref], "condensing_temperature") for ref in ("R290", "R32")]
-    assert (value(between_low), value(between_high)) == (min(a for a, _ in cond_bands), max(b for _, b in cond_bands))
-    delivered = []
-    for ref, (a, b) in zip(("R290", "R32"), cond_bands, strict=True):
-        for T0 in (a, b):
-            delivered.append(_knee(ref, T0, "condensing_temperature", capacity)["Q_ref_tank [W]"] / 1000.0)
-    _quotes(short_low, min(delivered), "least knee duty on the condensing limit")
-    _quotes(short_high, max(delivered), "largest knee duty on the condensing limit")
-    # R290: without the frost correction every degree named qualifies, its condensing band among them.
-    r290_low, r290_high = cond_bands[0]
-    assert value(frost_low) <= r290_low and r290_high <= value(frost_high)
-    for T0 in np.arange(value(frost_low), value(frost_high) + 0.5):
-        assert _verdict("R290", float(T0), frost=False)[0] is None, T0
+    assert value(nameplate) == value(knee_kW) == capacity and value(rtol) / 100.0 == DUTY_MATCH_RTOL
+    # R32, the condensing band: one degree, its knee cycle short on the limit; without frost it qualifies.
+    assert _band_of(verdicts["R32"], "condensing_temperature") == (value(frost_at), value(frost_at))
+    assert not verdicts["R290"]["condensing_temperature"]
+    cycle = _knee("R32", value(frost_at), "condensing_temperature", capacity)
+    _quotes(short_kW, cycle["Q_ref_tank [W]"] / 1000.0, "R32 knee duty on the condensing limit")
+    assert _verdict("R32", value(frost_at), frost=False)[0] is None
+    # R32, no cycle at the stop: the knee delivers the nameplate duty, and the discharge refuses the stop's.
+    band = _band_of(verdicts["R32"], _AT_THE_STOP)
+    assert band == (value(stop_low), value(stop_high)) and band[1] == band[0] + 1.0
+    for T0 in band:
+        withheld, cycle = _verdict("R32", T0)
+        assert withheld == _reason_of(_AT_THE_STOP) and _runs(cycle), T0
+        assert cycle["Q_ref_tank [W]"] == pytest.approx(capacity * 1000.0, rel=DUTY_MATCH_RTOL), T0
+        assert cycle["cmp_rpm [rpm]"] / 60.0 > 3.0 * _build(tmhp.AirSourceHeatPumpBoiler, ref="R32").rps_min, T0
     # R32: the discharge band, its knee duties at both ends, and no cycle at the knee colder than it.
     band = _band_of(verdicts["R32"], BINDING_DISCHARGE)
     assert band == (value(discharge_low), value(discharge_high))
@@ -2047,22 +2069,16 @@ def test_what_withholds_it_in_the_air_source_table(charging: str) -> None:
         _quotes(kW, cycle["Q_ref_tank [W]"] / 1000.0, f"R32 knee duty at {T0:g} °C")
     colder = [r for verdict in no_cycle_rows for r in verdicts["R32"][verdict]]
     assert colder and max(b for _, b in colder) == band[0] - 1.0
-    assert not verdicts["R32"]["outdoor_coil"] and not verdicts["R32"][BINDING_PRESSURE_RATIO]
-    # R290, colder: the outdoor coil at its largest airflow, then the pressure ratio at its ceiling, then no cycle.
+    assert not verdicts["R32"][BINDING_PRESSURE_RATIO]
+    # R290, colder than it qualifies: the pressure ratio at its ceiling, then no cycle.
     model = _build(tmhp.AirSourceHeatPumpBoiler)
-    bands = [_band_of(verdicts["R290"], v) for v in ("outdoor_coil", BINDING_PRESSURE_RATIO)]
-    bands.append(_band_of(verdicts["R290"], "pr_above_max"))
-    assert all(c[1] < w[0] for w, c in zip(bands, bands[1:], strict=False)), bands
-    assert bands[0][1] < r290_low
-    for label, kW, at in (("outdoor_coil", coil_kW, coil_at), (BINDING_PRESSURE_RATIO, ratio_kW, ratio_at)):
-        warmest = _band_of(verdicts["R290"], label)[1]
-        assert value(at) == warmest, label
-        cycle = _knee("R290", warmest, label, capacity)
-        if label == "outdoor_coil":
-            assert bool(cycle["ou_fan_flow_max_limit"]) and not bool(cycle["ou_fan_flow_min_limit"])
-        else:
-            assert _pressure_ratio(cycle) == pytest.approx(model.PR_cycle_max, rel=1e-3)
-        _quotes(kW, cycle["Q_ref_tank [W]"] / 1000.0, f"R290 knee duty at {warmest:g} °C")
+    ratio, none = (_band_of(verdicts["R290"], v) for v in (BINDING_PRESSURE_RATIO, "pr_above_max"))
+    assert none[1] == ratio[0] - 1.0 and ratio[1] == min(a for a, _ in verdicts["R290"][None]) - 1.0
+    assert (value(ratio_at_low), value(ratio_at_high)) == ratio
+    for kW, T0 in ((ratio_kW_low, ratio[0]), (ratio_kW_high, ratio[1])):
+        cycle = _knee("R290", T0, BINDING_PRESSURE_RATIO, capacity)
+        assert _pressure_ratio(cycle) == pytest.approx(model.PR_cycle_max, rel=1e-3), T0
+        _quotes(kW, cycle["Q_ref_tank [W]"] / 1000.0, f"R290 knee duty at {T0:g} °C")
     # Where no cycle runs at the knee: the verdict is its failure reason.
     for ref in ("R290", "R32"):
         for verdict in no_cycle_rows:
@@ -2074,7 +2090,7 @@ def test_what_withholds_it_in_the_air_source_table(charging: str) -> None:
 
 def test_the_rows_where_no_cycle_runs_at_the_knee(charging: str) -> None:
     """Below the cut-out the pressure ratio stops the compressor; whether the tank gets to the cut-out depends on the step."""
-    outdoor, low, high, start, stopped, short, no_cycle, long, cut_out, label = _frost_paragraph(charging)[18:]
+    outdoor, low, high, start, stopped, short, no_cycle, long, cut_out, label = _frost_paragraph(charging)[17:]
     _, _, _, verdicts, no_cycle_rows = _air_table(charging)
     coldest, warmest = _band_of(verdicts["R290"], no_cycle)
     assert no_cycle in no_cycle_rows and coldest <= value(outdoor) <= warmest and label == no_cycle
@@ -2279,17 +2295,17 @@ def test_what_qualifying_adds_in_warm_air(charging: str) -> None:
 #: ``"same"`` (it did not) -- and what its rows name: the ``reduced_duty_withheld`` of the steps at the cut-out, or,
 #: where the cut-out did not act, the ``failure_reason`` of the steps that are off.
 _WITHHELD = [
-    ("ASHPB R32", 3.0, "between", "condensing_temperature"),  # the frost correction
-    ("ASHPB R32", -3.0, "between", "discharge_temperature"),
-    ("ASHPB R290", -14.0, "most", "outdoor_coil"),
+    ("ASHPB R32", 5.0, "between", "condensing_temperature"),  # the frost correction
+    ("ASHPB R32", 3.0, "between", "discharge_temp_above_max"),  # no cycle at the stop of the stretch
+    ("ASHPB R32", -1.0, "between", "discharge_temperature"),
+    ("ASHPB R290", -13.0, "most", "pressure_ratio"),
     ("ASHPB R290", -16.0, "between", "pressure_ratio"),
     ("WSHPB R290", 5.0, "between", "source_fluid_freezing"),
     ("WSHPB R290", 4.0, "least", "source_fluid_freezing"),
-    ("ASHPB R32", -23.0, "same", "discharge_temp_above_max"),  # off below the cut-out; at the knee, pr_above_max
+    ("ASHPB R32", -2.0, "same", "discharge_temp_above_max"),  # the warmest degree without a cycle at the knee
+    ("ASHPB R32", -18.0, "same", "discharge_temp_above_max"),
+    ("ASHPB R32", -23.0, "same", "pr_above_max"),
     ("ASHPB R290", -21.0, "same", "pr_above_max"),
-    ("ASHPB R32", -7.0, "between", "discharge_temp_above_max"),  # the warmest degree: the tank gets to the cut-out
-    ("ASHPB R32", -8.0, "same", "discharge_temp_above_max"),  # and stops below it in the next
-    ("ASHPB R32", -22.0, "same", "discharge_temp_above_max"),
     ("WSHPB R290", 3.0, "same", "source_fluid_freezing"),  # no cycle at all
     ("WSHPB R290", 2.0, "same", "source_fluid_freezing"),
 ]
@@ -2359,13 +2375,11 @@ def test_the_knee_speed_and_the_lower_speed_ceilings(charging: str) -> None:
         r"It does occur for a compressor given a lower ceiling \(``rps_max``\): the "
         rf"{_N} kW R290 unit with {_N} rev/s is withheld as ``\"compressor\"`` from {_N} to {_N} °C \({_N} kW at "
         rf"the knee at {_N} °C\), with {_N} rev/s from {_N} to {_N} °C \({_N} kW at {_N} °C\); in colder air the "
-        r"pressure ratio holds the first, and the outdoor coil and then the pressure ratio the second\.",
+        r"pressure ratio holds both\.",
     )
     assert _build(tmhp.AirSourceHeatPumpBoiler, ref="R290").hp_capacity == value(capacity) * 1000.0
-    ratio_warmest = _band_of(verdicts["R290"], BINDING_PRESSURE_RATIO)[1]
-    # The degree below each compressor band: the pressure ratio's for the first, the outdoor coil's for the second.
-    colder = (BINDING_PRESSURE_RATIO, "outdoor_coil")
-    for (ceiling, coldest, warmest, kW, at), below in zip((found[:5], found[5:]), colder, strict=True):
+    ratio_coldest = _band_of(verdicts["R290"], BINDING_PRESSURE_RATIO)[0]
+    for ceiling, coldest, warmest, kW, at in (found[:5], found[5:]):
         rps = value(ceiling)
         assert rps < value(default) and value(coldest) < value(warmest) and value(at) == value(warmest)
         assert _verdict("R290", value(warmest) + 1.0, rps)[0] is None
@@ -2374,8 +2388,9 @@ def test_the_knee_speed_and_the_lower_speed_ceilings(charging: str) -> None:
             assert withheld == BINDING_COMPRESSOR, (rps, T0)
             assert cycle["cmp_rpm [rpm]"] / 60.0 == pytest.approx(rps), (rps, T0)
         _quotes(kW, _verdict("R290", value(warmest), rps)[1]["Q_ref_tank [W]"] / 1000.0, f"knee duty at {rps:g} rev/s")
-        assert _verdict("R290", value(coldest) - 1.0, rps)[0] == below
-        assert _verdict("R290", ratio_warmest, rps)[0] == BINDING_PRESSURE_RATIO
+        # The degree below the compressor's band, and the coldest at which the ratio holds the default unit.
+        assert _verdict("R290", value(coldest) - 1.0, rps)[0] == BINDING_PRESSURE_RATIO
+        assert _verdict("R290", ratio_coldest, rps)[0] == BINDING_PRESSURE_RATIO
 
 
 # ---------------------------------------------------------------------------

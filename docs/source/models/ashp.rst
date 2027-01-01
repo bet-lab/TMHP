@@ -14,7 +14,7 @@ Air-source heat pump (ASHP)
 for heating and a positive load for cooling.
 
 **Validation:** compared with the catalogues of 5 Daikin units, with the library's defaults: COP
-MAPE 12.3 %, bias −11.8 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
+MAPE 12.3 %, bias −11.9 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
 are shown but not scored (:doc:`/validation/ashp-parity`).
 
 .. container:: model-navigation

@@ -82,18 +82,19 @@ variable fan: the unit runs at a smaller duty when its search finds one that
 runs (``capacity_clamped == "max"``). ASHPB runs at the duty its search of
 smaller duties finds the coil to carry (``capacity_binding ==
 "outdoor_coil"``); ASHP and GSHP whose indoor fan is the constant one run at
-the duty the indoor coil carries (``capacity_binding == "cycle"``). A request
-below the least the coil carries at its one airflow has no operating point,
-and a smaller duty does not help: the unit is off with ``failure_reason ==
-"hx_not_converged"`` (ASHPB: ``failure_detail ==
-"outdoor_coil_excess_at_min_airflow"``).
+the duty the indoor coil carries (``capacity_binding == "cycle"``). A coil that
+evaporates carries any smaller request: at the smallest approach the superheat admits it
+has area to spare (:ref:`fixed-superheat`). A coil that condenses does not, and a
+request below the least it carries at its one airflow has no operating point: the unit
+is off with ``failure_reason == "hx_not_converged"``.
 
 .. note::
 
    With a constant-speed fan the approach-temperature search domain is the only
    freedom the coil has, so it can become the capacity limit. The largest duty
    of an ASHP is then what the coil carries at the upper bound of
-   ``dT_approach_bounds`` (1–30 K by default), reported with
+   ``dT_approach_bounds`` (1–30 K by default; the coil that evaporates starts at
+   the approach its superheat needs, 5.5 K), reported with
    ``capacity_binding == "cycle"``. Widen the bounds if the coil is meant to
    run a larger approach.
 

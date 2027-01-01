@@ -15,7 +15,7 @@ another liquid.
 .. chart:: xy-chart
    :data: loop-liquid-limit
    :name: loop-liquid-limit-chart
-   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.5 °C, 30 % propylene glycol from −7.4 and −9.4 °C, and water from 5.8 and 3.7 °C. In warmer liquid all three reach the ceiling of the compressor, 9.7 kW at −16 °C and 16.7 kW at 12 °C.
+   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.6 °C, 30 % propylene glycol from −7.4 and −9.4 °C, and water from 5.8 and 3.6 °C. In warmer liquid all three reach the ceiling of the compressor, 9.7 kW at −16 °C and 16.7 kW at 12 °C.
 
    The largest duty of the default 8 kW GSHPB with a 50 °C tank, against the temperature of the
    liquid that arrives from the ground (``T_source``). Each liquid has its curve; at temperatures
@@ -25,7 +25,7 @@ another liquid.
 Between the open circle and the grey line the liquid sets the largest duty, not the compressor. The
 curves are steep because the liquid cools in proportion to the heat taken from it, by about 3 K at
 the nameplate duty. With the default liquid the machine delivers its 8 kW down to −5.5 °C and stops
-at −7.5 °C.
+at −7.6 °C.
 
 A larger loop flow cools less. At twice the default flow the machine delivers its 8 kW down to
 −6.7 °C. The larger flow also needs more pump power. The default ``E_pmp`` follows the capacity and
@@ -88,12 +88,12 @@ The comments of this example give the duty and the temperature of the liquid tha
 
    gshpb = tmhp.GroundSourceHeatPumpBoiler()  # 25 % ethylene glycol
    gshpb.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # 8.0 kW at −2.6 °C
-   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.2 kW at −7.9 °C
+   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.4 kW at −8.0 °C
    gshpb.analyze_steady(T_tank_w=50, T_source=-10, Q_ref_tank=8000)   # off
 
    water = tmhp.GroundSourceHeatPumpBoiler(source_fluid="water")
    water.analyze_steady(T_tank_w=50, T_source=10, Q_ref_tank=8000)    # 8.0 kW at 7.1 °C
-   water.analyze_steady(T_tank_w=50, T_source=5, Q_ref_tank=8000)     # 5.7 kW at 3.0 °C
+   water.analyze_steady(T_tank_w=50, T_source=5, Q_ref_tank=8000)     # 5.8 kW at 3.0 °C
    water.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # off
 
 In ``analyze_dynamic`` the limit is held on the liquid while the compressor runs

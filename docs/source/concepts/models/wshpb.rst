@@ -78,7 +78,7 @@ Where the machine runs
 
 The :ref:`operating map <wshpb-operating-map>` shows the smallest and the largest duty of the default
 machine over the temperature of the entering liquid. ``analyze_steady`` does not run a request below the
-smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.78 kW at its lowest speed,
+smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.56 kW at its lowest speed,
 which the off row gives in ``Q_min [W]``. How such a row reads, and why a dynamic run does not meet the
 case, is the same as for the GSHPB (:ref:`boiler-steady-min-capacity`).
 

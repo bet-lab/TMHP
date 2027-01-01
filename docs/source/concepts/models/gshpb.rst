@@ -131,7 +131,7 @@ A request below the smallest is not run. The compressor delivers more than it ev
 and ``analyze_steady`` reports no part-time average: the row is off, with no heat, no power and a NaN COP.
 It has ``failure_reason == "compressor_min_speed"`` and ``capacity_clamped == "min"``, and
 ``Q_min [W]`` says how much the machine would have delivered. With liquid at 0 °C and a 35 °C tank the
-default machine delivers 2.12 kW at its lowest speed, so a request of 1 kW is not run.
+default machine delivers 1.90 kW at its lowest speed, so a request of 1 kW is not run.
 
 A dynamic run does not meet this case: the thermostat asks for ``hp_capacity`` whenever it calls, and the
 machine then runs for part of the step.
@@ -141,10 +141,10 @@ Cycle closures
 
 Two rules hold in every running row.
 
-- **Superheat.** The gas leaves the evaporator no hotter than the liquid that enters it. The superheat
-  is ``dT_superheat``, or the evaporator approach (the entering liquid less the evaporating refrigerant)
-  less ``dT_hx_min``, whichever is smaller. With ``x_suction_min`` below 1 the discharge limit can lower
-  it further (:ref:`suction-cooling-option`).
+- **Superheat.** The gas leaves the evaporator ``dT_superheat`` above the evaporating temperature, so the
+  refrigerant evaporates at least ``dT_superheat + dT_hx_min`` (5.5 K) below the entering liquid
+  (:ref:`fixed-superheat`). With ``x_suction_min`` below 1 the discharge limit can lower the superheat
+  (:ref:`suction-cooling-option`).
 - **Tank heat exchanger.** The condensing temperature follows from the heat that is delivered, not from
   the request: ``Q_ref_tank = K_tank_hx × dT_ref_tank``. ``dT_ref_tank [K]``, the condensing refrigerant
   less the tank water, is the difference the cycle ran at. This matters where the compressor is at its
@@ -152,9 +152,10 @@ Two rules hold in every running row.
 
 .. dropdown:: How the approaches are found
 
-   The evaporator approach is searched between 1 and 20 K. Where the heat exchanger carries the duty
-   already at 1 K, because a compressor at low speed meets an evaporator sized for the full capacity,
-   the search goes down to 0.05 K.
+   The evaporator approach, which is the entering liquid less the evaporating refrigerant, is found between
+   the smallest value the superheat admits, 5.5 K by default, and 20 K. Where the heat exchanger could
+   carry more than the duty at the smallest one, because a compressor at low speed meets an evaporator
+   sized for the full capacity, the cycle runs there, with area to spare.
 
    ``tank_hx_residual [W]`` is the imbalance that remains at the tank heat exchanger. It is zero unless
    the closure could not be bracketed, as at the lowest pressure ratio.

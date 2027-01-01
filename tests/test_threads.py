@@ -110,11 +110,11 @@ def test_two_threads_in_one_heat_pump_get_the_sequential_results(cooled: dict[st
     expected = [solve(tmhp.AirSourceHeatPump(**cooled), T0) for T0 in outdoor]
     assert all(row["discharge_control"] == bool(cooled) for row in expected)
     shared = tmhp.AirSourceHeatPump(**cooled)
-    settings = (shared.dT_superheat, shared._x_suction)
+    settings = (shared.dT_superheat, shared._superheat_held, shared._x_suction)
     with ThreadPoolExecutor(2) as pool:
         rows = list(pool.map(lambda T0: solve(shared, T0), outdoor))
     pd.testing.assert_frame_equal(pd.DataFrame(rows), pd.DataFrame(expected), check_exact=True)
-    assert (shared.dT_superheat, shared._x_suction) == settings
+    assert (shared.dT_superheat, shared._superheat_held, shared._x_suction) == settings
 
 
 def test_two_threads_in_one_solar_boiler_get_the_sequential_runs() -> None:
@@ -173,7 +173,7 @@ def test_no_solve_enters_catch_warnings_or_redirects_stdout(monkeypatch: pytest.
     watch(warnings, "catch_warnings")
     watch(contextlib, "redirect_stdout")
     air = tmhp.AirSourceHeatPumpBoiler()
-    assert air.analyze_steady(65.0, -20.0, 20000.0)["capacity_clamped"] == "max"
+    assert air.analyze_steady(65.0, -10.0, 20000.0)["capacity_clamped"] == "max"
     ground = tmhp.GroundSourceHeatPumpBoiler()  # its constructor builds the borehole's dynamic response
     assert ground.analyze_steady(65.0, -6.0, 15000.0, -6.0)["capacity_binding"] == "source_fluid_freezing"
     ground.analyze_dynamic(1200, 600, 40.0, np.zeros(2), np.zeros(2))  # solves the tank balance

@@ -12,7 +12,7 @@ speed*. The speed limits then give the smallest and the largest duty.
 .. chart:: xy-chart
    :data: compressor-sizing
    :name: compressor-sizing-chart
-   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 57 rev/s, 4.4 kW at 15 rev/s and 27.6 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 43 rev/s.
+   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 57 rev/s, 4.0 kW at 15 rev/s and 27.6 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 43 rev/s.
 
    The default 15 kW ASHPB (air-to-water) at its rating condition, 7 °C outdoor air
    and water leaving at 55 °C, with its own displacement of 84 cm³ per revolution
@@ -22,7 +22,7 @@ speed*. The speed limits then give the smallest and the largest duty.
 A larger displacement delivers the same capacity at a lower speed. It raises
 both ends of the range: more duty at the ceiling, and a larger duty at the floor,
 below which the unit is off. With the default displacement the machine of the
-chart runs from 4.4 to 27.6 kW. At other temperatures the range is another one,
+chart runs from 4.0 to 27.6 kW. At other temperatures the range is another one,
 and other limits than the speed can end it: :doc:`/results/operating-limits` shows
 it for the five default machines.
 
@@ -310,7 +310,7 @@ smaller duty, or the row is off and says why (:doc:`/results/failure-reasons`).
     **Displacement.** R600a has a low pressure and needs a large
     displacement. On the 45 cm³ of
     an R32 machine, ``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-    9,395 W of its 15 kW at the speeds the search samples from ``rps_min``,
+    9,226 W of its 15 kW at the speeds the search samples from ``rps_min``,
     15 rev/s, to 150 rev/s. With ``rps_max=250`` it reaches 15 kW at
     205.2 rev/s and builds. The default displacement follows the refrigerant: a machine
     with 203 cm³/rev for R600a builds too.

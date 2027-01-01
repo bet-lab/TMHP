@@ -66,7 +66,7 @@ ground- and water-source models have the same cycle, but no unit data has been c
       - 6.3 %
     * - ASHP (air-to-air)
       - 5
-      - −11.8 %
+      - −11.9 %
       - 12.3 %
     * - GSHP, GSHPB, WSHPB
       - none
@@ -84,7 +84,7 @@ High lift: hot water in cold weather
 
 At outdoor temperatures below about 2 °C and leaving water at 55 °C or more, the model gives three
 machines with a single-stage compressor a COP 1 to 7 % below their catalogues. It has no vapour
-injection: a machine with injection runs from 16 % below its catalogue (9 kW) to 1.1 % above it
+injection: a machine with injection runs from 16 % below its catalogue (9 kW) to 1.0 % above it
 (16 kW) at these points.
 
 .. dropdown:: The three single-stage machines
@@ -107,9 +107,9 @@ injection: a machine with injection runs from 16 % below its catalogue (9 kW) to
          - At the solved point
        * - WH-UQ09HE8 (R410A, 9 kW)
          - 2.02
-         - 1.885
+         - 1.884
          - −6.7 %
-         - pressure ratio 7.0, 65 rev/s, overall efficiency 0.577
+         - pressure ratio 7.0, 65 rev/s, overall efficiency 0.576
        * - WH-UQ12HE8 (R410A, 12 kW)
          - 1.92
          - 1.896
@@ -135,10 +135,10 @@ injection: a machine with injection runs from 16 % below its catalogue (9 kW) to
 
    The Panasonic T-CAP M units (WH-WXG09/12/16, R290) are sold with an injection scroll. A single-stage
    cycle cannot hold their efficiency or their discharge temperature at these pressure ratios. Their
-   A−7/W55 and A−7/W65 points (−15.7 and −11.7 % at 9 kW, −7.4 and −5.0 % at 12 kW, +0.6 and +1.1 % at
+   A−7/W55 and A−7/W65 points (−15.7 and −12.2 % at 9 kW, −7.4 and −5.7 % at 12 kW, +0.6 and +1.0 % at
    16 kW) are therefore reported beside the gate, not part of it. They stay in the parity results of
    :doc:`/validation/index`, where the four injection machines (with the Samsung flash-injection unit) run
-   −1.3 % on average and the six without injection +2.7 %.
+   −1.4 % on average and the six without injection +2.7 %.
 
 Simplified: computed, but approximately
 =======================================
@@ -162,13 +162,16 @@ The refrigerant cycle
 - **Discharge temperature held by the duty alone.** A point whose discharge gas would be above
   ``T_dis_max`` runs at a smaller duty or is off, where a real unit may cool its suction or inject liquid
   or vapour. The limit binds on 17 of the 153 air-to-water catalogue points of the scored units, all R32:
-  10 are delivered short and 7 are off. None of them is scored
+  6 are delivered short and 11 are off. None of them is scored
   (:ref:`the limit against the catalogues <discharge-limit-against-catalogues>`). ``x_suction_min`` below
   1 lets the model cool the suction (:ref:`suction-cooling-option`), on maps fitted to dry suction and
   without evaluating whether the compressor tolerates it.
 - **No pressure drop.** Heat exchangers and lines are isobaric, so ``P_ref_cmp_out [Pa]`` equals the
-  condensing pressure. Superheat and subcooling are values you set (``dT_superheat``, ``dT_subcool``),
-  not the work of a valve or a charge.
+  condensing pressure.
+- **Superheat and subcooling as set values.** The suction superheat is ``dT_superheat`` at every operating
+  point, that of an expansion valve that always holds its set point. The subcooling is ``dT_subcool``, or
+  less where the approach of the condenser admits only that. The refrigerant charge, which sets it in a
+  unit, is not modelled (:ref:`fixed-superheat`).
 - **One conductance for each heat exchanger.** A coil is one ε-NTU exchanger against the saturation
   temperature, with a ``UA`` that follows the flow. Desuperheating, fins and the distribution of the
   refrigerant are not resolved. Give the rating-point LMTD of your exchanger where you know it;
@@ -195,7 +198,7 @@ Air side
   takes one with ``request_basis="sensible"`` (:ref:`ashp-sensible-request`).
 - **Fans at the flow of least power.** Each operating point is the one of least total input that the fan
   limits allow, which is the favourable end of what a controller does. With the indoor flow of the default
-  4 kW ASHP held at half of its largest, the COP is 12 to 16 % lower at half load and 25 to 33 % lower at
+  4 kW ASHP held at half of its largest, the COP is 13 to 16 % lower at half load and 25 to 33 % lower at
   nameplate load, which the unit then falls 1 to 3 % short of (:ref:`ashp-fan-control`). Equal limits hold
   a fan at one flow, for example ``dV_iu_fan_a_min`` and ``dV_iu_fan_a_max``
   (:doc:`/concepts/shared/fans`).
@@ -255,7 +258,7 @@ the limit named in ``capacity_binding``.
 - **Two-stage compression, injection and economisers.** The cycle is single-stage. Where a real unit needs
   them, the duty is reduced, the point is off (``"pr_above_max"``, ``"discharge_temp_above_max"``), or it
   runs with the COP of a single stage: the injection machines of the validation set run up to 16 % below
-  their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below and the 16 kW one up to 1.1 %
+  their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below and the 16 kW one up to 1.0 %
   above (:ref:`high-lift-deficit`).
 - **Operation beyond the compressor envelope.** Condensing above ``T_cond_max``, discharge above
   ``T_dis_max`` or a pressure ratio above 11 gives a reduced duty or the off state

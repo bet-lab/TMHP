@@ -64,7 +64,7 @@ the largest one that runs.
 .. chart:: xy-chart
    :data: request-and-delivery
    :name: request-and-delivery-chart
-   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW.
+   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.0 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW.
 
    An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
    delivers 8,979 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or
@@ -81,9 +81,8 @@ change for each.
   ``failure_reason == "compressor_max_speed"``, ``capacity_clamped == "max"``
   and ``capacity_binding`` ``None``;
 * a request that fails for a reason a smaller duty does not cure:
-  ``cycle_invalid`` in most cases, ``t_cond_below_t_in``,
-  ``optimizer_failed``, and ASHPB's ``hx_not_converged`` with
-  ``failure_detail == "outdoor_coil_excess_at_min_airflow"``.
+  ``cycle_invalid`` in most cases, ``t_cond_below_t_in`` and
+  ``optimizer_failed``.
 
 .. dropdown:: Which limits a smaller duty cures, and which one the row names
 
@@ -215,11 +214,7 @@ The meaning and the advice are the words of the warnings
 
       A boiler reports it when its search of smaller duties finds none that
       runs: otherwise it runs at the duty the search finds
-      (``capacity_clamped == "max"``). ASHPB reports it at once, without a
-      search, when its outdoor coil absorbs more than the cycle takes at the
-      smallest airflow (``failure_detail ==
-      "outdoor_coil_excess_at_min_airflow"``): a smaller duty makes that worse.
-      :ref:`failure-detail` lists the fan limits.
+      (``capacity_clamped == "max"``). :ref:`failure-detail` lists the fan limits.
 
 .. failure-reason:: pr_above_max
    :models: All five models
@@ -247,10 +242,10 @@ The meaning and the advice are the words of the warnings
       The default 15 kW R32 boiler does not deliver its nameplate duty in the
       A−7/W55, A−10/W55 and A−15/W55 rows of ``operating_range()`` (the
       EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-      the nameplate duty): the limit holds it at 12.1, 9.2 and 3.0 kW, and
-      without the limit (``T_dis_max=None``) it discharges at 160, 170 and
-      190 °C there. The same boiler against a 55 °C tank runs at −9 °C from its
-      speed floor (2.61 kW) to about 3.5 kW, and at −10 °C no duty runs: every
+      the nameplate duty): the limit holds it at 12.1 kW in the first and turns
+      it off in the other two. Without the limit (``T_dis_max=None``) it
+      discharges at 160, 170 and 190 °C there. The same boiler against a 55 °C tank runs at −3 °C from its
+      speed floor (2.57 kW) to about 10.1 kW, and at −4 °C no duty runs: every
       request from 0.5 to 15 kW is refused for the discharge temperature.
 
       Real units at such conditions cool the suction, or use injection (liquid
@@ -428,12 +423,6 @@ It is ``None`` when no detail applies.
             absorbs less than the evaporator duty even at the fan's largest
             flow. A smaller ``LMTD_ou_rated`` (a larger coil), a larger
             ``dV_fan_a_max``, or a smaller request moves the point into range.
-        * - ``outdoor_coil_excess_at_min_airflow``
-          - ``hx_not_converged`` (ASHPB)
-          - At every outdoor approach, down to 1 K, the outdoor coil absorbs more
-            than the evaporator duty even at the fan's smallest flow: the fan
-            cannot turn down far enough. A smaller ``dV_fan_a_min`` moves the
-            point into range; a real unit would cycle its fan.
         * - ``outdoor_coil_no_band``
           - ``hx_not_converged`` (ASHPB)
           - The coil is short at the largest flow at some approaches and in

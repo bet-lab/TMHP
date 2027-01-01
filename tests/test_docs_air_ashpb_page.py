@@ -156,8 +156,8 @@ LOW_END = (
 FRS_W55 = (
     "The default {} kW {w} boiler does not deliver its nameplate duty in the A−7/W55, A−10/W55 and A−15/W55 rows of "
     "``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C at the nameplate "
-    "duty): the limit holds it at {}, {} and {} kW, and without the limit (``T_dis_max=None``) it discharges at {}, {} "
-    "and {} °C there."
+    "duty): the limit holds it at {} kW in the first and turns it off in the other two. Without the limit "
+    "(``T_dis_max=None``) it discharges at {}, {} and {} °C there."
 )
 FRS_LOW_END = (
     "The same boiler against a {} °C tank runs at {} °C from its speed floor ({} kW) to about {} kW, and at {} °C no "
@@ -166,8 +166,8 @@ FRS_LOW_END = (
 ASHPB_W55 = (
     "With {w} the default {} kW unit does not deliver its nameplate duty in the A−7/W55, A−10/W55 and A−15/W55 rows of "
     "``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C at the nameplate "
-    "duty): the discharge limit ``T_dis_max`` ({} °C) holds it at {}, {} and {} kW, at pressure ratios {}, {} and {}. "
-    "Without the limit (``T_dis_max=None``) it delivers the {} kW and discharges at {}, {} and {} °C there."
+    "duty): the discharge limit ``T_dis_max`` ({} °C) holds it at {} kW in the first, at a pressure ratio of {}, and "
+    "turns it off in the other two. Without the limit (``T_dis_max=None``) it delivers the {} kW and discharges at {}, {} and {} °C there."
 )
 #: The requests tried where no duty runs [W].
 COLD_REQUESTS = (500.0, 1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0, 9000.0, 15000.0)
@@ -207,31 +207,28 @@ def test_the_discharge_limit_at_the_w55_rating_rows(page: str, reasons_page: str
     table = model.operating_range()
     table = table[~table["meets_request"]]
     assert list(table["condition"]) == ["A-7/W55", "A-10/W55", "A-15/W55"]
-    held, uncontrolled = [], []
-    for _, row in table.iterrows():
-        assert row["runs"]
-        held.append(model.analyze_steady(**row["inputs"]))
-        uncontrolled.append(free.analyze_steady(**row["inputs"]))
-    for r in held:
-        assert r["capacity_clamped"] == "max" and r["capacity_binding"] == "discharge_temperature"
-        assert r["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01
+    assert table["runs"].tolist() == [True, False, False]
+    held, *off = (model.analyze_steady(**row["inputs"]) for _, row in table.iterrows())
+    uncontrolled = [free.analyze_steady(**row["inputs"]) for _, row in table.iterrows()]
+    assert held["capacity_clamped"] == "max" and held["capacity_binding"] == "discharge_temperature"
+    assert held["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01
+    for r in off:
+        assert r["Q_ref_tank [W]"] == 0.0 and r["failure_reason"] == "discharge_temp_above_max"
     for r in uncontrolled:
         assert r["Q_ref_tank [W]"] == pytest.approx(model.hp_capacity, rel=1e-9)
-    water_in, water_out, limit, *rest = ashpb
-    duties, ratios, full, discharges = rest[:3], rest[3:6], rest[6], rest[7:]
+    water_in, water_out, limit, duty, pr, full, *ashpb_dis = ashpb
     assert _value(limit) == model.T_dis_max and _value(full) * 1000.0 == model.hp_capacity
-    for where, (w_in, w_out, qs, dis) in {
-        "ashpb.rst": (water_in, water_out, duties, discharges),
-        "failure-reasons.rst": (*reasons[:2], reasons[2:5], reasons[5:]),
-    }.items():
-        assert len(qs) == len(dis) == len(table)
+    frs_in, frs_out, frs_duty, *frs_dis = reasons
+    for where, w_in, w_out, q, dis in (
+        ("ashpb.rst", water_in, water_out, duty, ashpb_dis),
+        ("failure-reasons.rst", frs_in, frs_out, frs_duty, frs_dis),
+    ):
+        _quotes(q, held["Q_ref_tank [W]"] / 1000.0, f"{where}, duty held by the limit, A-7/W55")
+        assert len(dis) == len(table)
         for i, (_, row) in enumerate(table.iterrows()):
-            condition = row["condition"]
             assert (_value(w_in), _value(w_out)) == (row["T_tank_w [°C]"], row["T_load_side [°C]"])
-            _quotes(qs[i], held[i]["Q_ref_tank [W]"] / 1000.0, f"{where}, duty held by the limit, {condition}")
-            _quotes(dis[i], uncontrolled[i]["T_ref_cmp_out [°C]"], f"{where}, without the limit, {condition}")
-    for i, pr in enumerate(ratios):
-        _quotes(pr, held[i]["pr_cmp [-]"], f"ashpb.rst, pressure ratio of {table['condition'].iat[i]}")
+            _quotes(dis[i], uncontrolled[i]["T_ref_cmp_out [°C]"], f"{where}, without the limit, {row['condition']}")
+    _quotes(pr, held["pr_cmp [-]"], "ashpb.rst, pressure ratio of A-7/W55")
 
 
 # ---------------------------------------------------------------------------

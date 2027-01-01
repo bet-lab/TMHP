@@ -246,7 +246,10 @@ def test_every_column_lies_on_the_axes_and_names_what_the_script_can_say() -> No
                     assert run.get("limit") in {None, *limits}
                 for less in column["held"]:
                     assert set(less["by"]) <= limits
-                    assert max(less["kW"]) <= column["runs"][-1]["kW"][1]
+                    if column["runs"]:
+                        assert max(less["kW"]) <= column["runs"][-1]["kW"][1]
+                    else:  # the range is one duty between two steps: only a larger request finds it
+                        assert max(less["kW"]) - min(less["kW"]) < 0.01
                 assert {reason for *_, reason in column["off"]} <= reasons
 
 

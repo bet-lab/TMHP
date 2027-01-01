@@ -161,10 +161,10 @@ No standby power is added while the unit is off.
 
 .. dropdown:: Four requests at the bottom of the range
 
-   The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
+   The least the speed floor delivers is about 0.96 kW in heating from a 0 °C
    borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-   room): 27 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
-   smallest airflow, and the COP falls (3.00 against 3.96 at 2 kW).
+   room): 24 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
+   smallest airflow, and the COP falls (2.81 against 3.79 at 2 kW).
 
    .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
       :name: gshp-heating-example
@@ -184,23 +184,23 @@ No standby power is added while the unit is off.
         - NaN
         - 0 W
         - 200 W
-      * - 1 000 W
+      * - 900 W
         - 0 W (off)
         - 0 W
         - NaN
         - 0 W
-        - 1 000 W
-      * - 1 065 W (just above ``Q_min``)
-        - 1 065 W
-        - 356 W
-        - 3.00
-        - 755 W
+        - 900 W
+      * - 960 W (just above ``Q_min``)
+        - 960 W
+        - 343 W
+        - 2.81
+        - 661 W
         - 0 W
       * - 2 000 W
         - 2 000 W
-        - 511 W
-        - 3.96
-        - 1 565 W
+        - 534 W
+        - 3.79
+        - 1 546 W
         - 0 W
 
 .. dropdown:: How the smallest and the largest duty are found

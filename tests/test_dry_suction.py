@@ -1,11 +1,11 @@
 """By default every model compresses a dry suction (issue #357).
 
 With the default ``x_suction_min=1`` no state any model computes has a suction quality below 1: the cycle runs at the
-given superheat, capped by the evaporator approach, and a discharge above ``T_dis_max`` is answered with a smaller duty
-or the unit off. A spy on the one function every family computes its suction state with records the quality of every
-cycle evaluated, the operating-point searches' candidates included, over steady points where the discharge limit binds
-and over short dynamic runs. The spy sees the wet suction of the optional discharge-temperature control
-(``x_suction_min=0.9``), and a mutation that wets the suction without reporting it is caught by the row check.
+given superheat, and a discharge above ``T_dis_max`` is answered with a smaller duty or the unit off. A spy on the one
+function every family computes its suction state with records the quality of every cycle evaluated, the operating-point
+searches' candidates included, over steady points where the discharge limit binds and over short dynamic runs. The spy
+sees the wet suction of the optional discharge-temperature control (``x_suction_min=0.9``), and a mutation that wets the
+suction without reporting it is caught by the row check.
 """
 
 from __future__ import annotations

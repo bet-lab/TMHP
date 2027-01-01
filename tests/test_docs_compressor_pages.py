@@ -179,7 +179,8 @@ def test_the_refrigerants_that_reach_their_limit() -> None:
 
 def test_the_printed_values_of_the_point_held_by_the_limit() -> None:
     page, model = _page("discharge-limit"), _boiler(ref="R32")
-    row = _steady(model, -7.0, 55.0, 15000.0)
+    ((tank, outdoor, request),) = re.findall(r"T_tank_w=(\d+), T0=(-?\d+), Q_ref_tank=(\d+)\n    \)\n    print", page)
+    row = _steady(model, float(outdoor), float(tank), float(request))
     for key in ("capacity_clamped", "capacity_binding"):
         assert _printed(page, f'row["{key}"]') == row[key]
     for key in ("Q_ref_tank [W]", "T_ref_cmp_out [°C]"):
@@ -189,10 +190,10 @@ def test_the_printed_values_of_the_point_held_by_the_limit() -> None:
         "Without the limit (``T_dis_max=None``) the machine would deliver the {} kW, and its gas would leave the "
         "compressor at {} °C.",
     )
-    free = _steady(_boiler(ref="R32", T_dis_max=None), -7.0, 55.0, 15000.0)
+    free = _steady(_boiler(ref="R32", T_dis_max=None), float(outdoor), float(tank), float(request))
     assert free["Q_ref_tank [W]"] == pytest.approx(1000.0 * value(duty))
     quotes(gas, free["T_ref_cmp_out [°C]"], "discharge temperature without the limit")
-    (superheat,) = sentence(page, "with the superheat ``dT_superheat``, {} K, which is capped")
+    (superheat,) = sentence(page, "It leaves the evaporator with the superheat ``dT_superheat``, {} K, at every load")
     assert value(superheat) == model.dT_superheat
 
 

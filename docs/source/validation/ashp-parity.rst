@@ -3,13 +3,13 @@ ASHP parity
 ===========
 
 With the default inputs and compressor maps, the COP of the five Daikin units
-runs 11.8 % below their catalogues on average, in cooling more than in heating. The
+runs 11.9 % below their catalogues on average, in cooling more than in heating. The
 two Fujitsu units run high: their bias is +13.9 % (all 244).
 
 .. chart:: xy-chart
     :data: parity-ashp
     :name: parity-ashp-chart
-    :alt: COP bias of the Daikin points against the outdoor temperature. In heating the mean is +1.8 % at −15 °C, −10.1 % at −10 °C, −12.8 % at 0 °C and −6.4 % at 6 °C, and without the frost adjustment it is +15.5 % at −15 °C and +8.2 % at 0 °C. In cooling it stays between −16.7 and −14.7 % from 20 to 40 °C.
+    :alt: COP bias of the Daikin points against the outdoor temperature. In heating the mean is +0.5 % at −15 °C, −10.5 % at −10 °C, −12.9 % at 0 °C and −6.4 % at 6 °C, and without the frost adjustment it is +14.1 % at −15 °C and +8.1 % at 0 °C. In cooling it stays between −16.7 and −14.7 % from 20 to 40 °C.
 
     The 360 points of the five Daikin units: each dot is one point, the lines are
     the means. The dashed line is the same heating points without the frost and
@@ -79,7 +79,7 @@ moves the two Fujitsu units from −1.9 % to +1.8 % and from +6.6 % to +12.6 %.
 **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
 published at maximum capacity, with the compressor pinned at full speed
 where its efficiency is worst. The harness asks for that same duty and the
-model meets it well below its speed ceiling (median 72 and 75 rev/s of
+model meets it well below its speed ceiling (median 73 and 75 rev/s of
 120). Because the two operating points differ, the comparison flatters
 the model.
 
@@ -228,7 +228,7 @@ deliver 164 to 167 % of it.
           - 0 / 360
           - 100.00 %
           - 100.00 %
-          - 360 (164.06 %)
+          - 360 (164.03 %)
           - 0
           - 0
         * - ASHP

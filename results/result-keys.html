@@ -39,7 +39,7 @@
 <meta name="description" content="Look up a key of the dictionary analyze_steady returns or a column of the table analyze_dynamic returns. Keys of solar and battery variants Renamed keys Check a run in code Diagnose a failure How t..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -600,17 +600,19 @@ over the whole step; temperatures, pressures and speed are those of the running 
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">When it is the condensing limit</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">On a step in which the compressor envelope stopped the run, or kept it at the duty that holds the water around the
-coil at the envelope stop, while the thermostat called (or a minimum run time held it). The envelope stop is the tank
-temperature at which the nameplate duty would condense above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>. The row’s heat and power are the step
-means.</p>
+coil at its stop, while the thermostat called (or a minimum run time held it). The stop is the end of the
+reduced-duty charge; with <code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;stop&quot;</span></code>, and where the reduced duty is withheld, it is
+the tank temperature at which the nameplate duty would condense above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>. The row’s heat and power
+are the step means.</p>
 </div>
 </details></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-reduced_duty_fraction"><span class="pre">reduced_<wbr class="in-cell"/>duty_<wbr class="in-cell"/>fraction</span> <span class="pre">[-]</span></code></p>
 <p>dynamic only: ASHPB, GSHPB, WSHPB with reduced-duty charging</p>
 </td>
-<td><p>With <code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;reduce_<wbr/>duty&quot;</span></code>: share of the step the compressor ran at reduced duty on the
-condensing limit, a part of <code class="docutils literal notranslate"><span class="pre">runtime_<wbr class="in-cell"/>fraction</span> <span class="pre">[-]</span></code>. 0 on a step that did not.</p>
+<td><p>Share of the step the compressor ran at reduced duty on the condensing limit, a part of <code class="docutils literal notranslate"><span class="pre">runtime_<wbr class="in-cell"/>fraction</span> <span class="pre">[-]</span></code>.
+0 on a step that did not. A boiler that always stops at the limit has neither this key nor the next: one with
+<code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;stop&quot;</span></code>, or a GSHPB with a stratified or hybrid tank.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3 key-more">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">What such a row reports</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -623,16 +625,16 @@ full-duty and the reduced stretch, its temperatures, pressures and speed those o
 <tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-reduced_duty_withheld"><span class="pre">reduced_<wbr class="in-cell"/>duty_<wbr class="in-cell"/>withheld</span></code></p>
 <p>dynamic only: ASHPB, GSHPB, WSHPB with reduced-duty charging</p>
 </td>
-<td><p>With <code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;reduce_<wbr/>duty&quot;</span></code>: why a step that ended on the condensing limit
+<td><p>Why a step that ended on the condensing limit
 (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_<wbr class="in-cell"/>limit&quot;</span></code>) did not go on at reduced duty. <code class="docutils literal notranslate"><span class="pre">None</span></code> on every other row, a stop at
 the boiling point included.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3 key-more">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">What each value says</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the
-charging limit; that is checked once per source state, with three cycles
-(<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging</span></a>). Elsewhere the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it,
-and this key names what withheld the charging:</p>
+<p class="sd-card-text">Reduced-duty charging applies where the condensing limit governs the whole stretch from the tank
+temperature at which it leaves the nameplate duty to the charging limit; that is checked once per
+source state, with three cycles (<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging</span></a>). Elsewhere
+the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it, and this key names what withheld the charging:</p>
 <ul class="simple">
 <li><p>the <code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span></code> of the cycle that was held below the limit’s duty, for example
 <code class="docutils literal notranslate"><span class="pre">&quot;source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_<wbr class="in-cell"/>ratio&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temperature&quot;</span></code> or

@@ -37,7 +37,7 @@
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water), the class tmhp.AirSourceHeatPumpBoiler, takes heat from the outdoor air and gives it to a hot-water tank. In..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -375,29 +375,29 @@ tanks of <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB
 (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), its starts (<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code>) and heat and power averaged over the step.
 <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> and <code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code> (0 by default) hold the compressor to a minimum run and rest
 time. The <a class="reference internal" href="../../getting-started/first-dynamic-simulation.html"><span class="doc">24-hour example</span></a> runs one.</p>
-<p>The upper set point has to lie below the <em>cut-out</em>, the tank temperature at which the nameplate duty
-condenses at the refrigerant’s limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> (<a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>). The plate puts
-it 7.0 K below that limit: at 68.0 °C for the default R290 unit, which keeps its 60–⁠65 °C, and at
-58.0 °C with R32, where the constructor lowers the set points to 53–⁠58 °C and warns. At the cut-out
-the compressor stops even if <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> has not passed. The row is an ordinary one with
-<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>. A solar collector may heat the tank past the cut-out, up to
-its own storage limit.</p>
+<p>The refrigerant’s condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> can end a charge before the upper set point
+(<a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>). The tank temperature at which the nameplate duty condenses at that
+limit is the <em>cut-out</em>. The plate puts it 7.0 K below the limit: at 68.0 °C for the default R290 unit,
+which keeps its 60–⁠65 °C, and at 58.0 °C with R32. Above the cut-out a dynamic run charges on at a
+reduced duty (below). With R32 at 7 °C outdoor that takes the tank to 63.2 °C, so the constructor lowers
+the set points to 60–⁠63.2 °C and warns. At the end of the charge the compressor stops even if
+<code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> has not passed. The row is an ordinary one with
+<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>. A solar collector may heat the tank further, up to its own
+storage limit.</p>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>steady</span></code> has no thermostat: against a tank warmer than the cut-out it returns the duty the
 limit leaves (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>), or the off state with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code>.</p>
 <section id="charging-past-the-cut-out-at-reduced-duty">
 <span id="ashpb-reduced-duty-charging"></span><h3>Charging past the cut-out at reduced duty<a class="headerlink" href="#charging-past-the-cut-out-at-reduced-duty" title="Link to this heading">#</a></h3>
-<p>An inverter unit does not stop at the cut-out: it slows its compressor and goes on. With
-<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code> a dynamic run does the same. The duty falls as the tank
-warms, and the charge ends at the set point or where the limit leaves less than the smallest duty the
-compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C, instead of 58.0 °C with the
-default, <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>.</p>
-<p>Where another limit or the frost correction acts first, the reduced duty is <em>withheld</em>: the charge goes
-no further than the cut-out, and where it gets there <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names the reason. At the
-default outdoor humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32
-in air up to 5 °C, except near 4 °C.
+<p>At the cut-out an inverter unit slows its compressor and goes on, and a dynamic run does the same. The
+duty falls as the tank warms, and the charge ends at the set point or where the limit leaves less than
+the smallest duty the compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C.
+<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;stop&quot;</span></code> ends the charge at the cut-out, 58.0 °C, as a fixed-speed unit does.</p>
+<p>Where another limit acts first, the reduced duty is <em>withheld</em>: the charge goes no further than the
+cut-out, and where it gets there <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names the reason. At the default outdoor
+humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32 from 1 °C down.
 <a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> shows the charge, the temperatures at
-which it is withheld, and what to weigh before choosing the option.</p>
+which it is withheld, and what to keep in mind with either option.</p>
 </section>
 </section>
 <section id="steady-state-below-the-minimum-capacity">
@@ -682,7 +682,7 @@ scored.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../../_static/shibuya.js?v=50760d75"></script>
-      <script defer="defer" src="../../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>

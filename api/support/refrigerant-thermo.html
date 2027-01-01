@@ -36,7 +36,7 @@
 <meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, COP correlations, and the compressor maps with their scale factors and cata..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -441,6 +441,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_envelope.resolve_condensing_limit_control"><code class="docutils literal notranslate"><span class="pre">resolve_<wbr />condensing_<wbr />limit_<wbr />control()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.smallest_continuous_duty"><code class="docutils literal notranslate"><span class="pre">smallest_<wbr />continuous_<wbr />duty()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.smallest_duty_on_condensing_limit"><code class="docutils literal notranslate"><span class="pre">smallest_<wbr />duty_<wbr />on_<wbr />condensing_<wbr />limit()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.steady_cycle"><code class="docutils literal notranslate"><span class="pre">steady_<wbr />cycle()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.steady_smallest_duty"><code class="docutils literal notranslate"><span class="pre">steady_<wbr />smallest_<wbr />duty()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit"><code class="docutils literal notranslate"><span class="pre">limit_<wbr />tank_<wbr />setpoints_<wbr />to_<wbr />charge_<wbr />limit()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.on_condensing_limit"><code class="docutils literal notranslate"><span class="pre">on_condensing_<wbr />limit()</span></code></a></li>
@@ -2682,9 +2683,10 @@ tank temperature at which the nameplate duty condenses on the limit
 <a class="reference internal" href="simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a>. A dynamic step solves one cycle and applies its heat over
 the step, so without the cap a long step overran the limit and the
 temperature at which the heat pump stopped depended on the step.</p>
-<p>That is the boiler constructors’ <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;stop&quot;</span></code>, the
-default: a fixed-speed unit, or one whose controller ends the charge on
-its high-pressure protection. <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> is the inverter unit,
+<p>That is the boiler constructors’ <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;stop&quot;</span></code>: a
+fixed-speed unit, or one whose controller ends the charge on its
+high-pressure protection. <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>, the default (but for the
+multi-node tanks of the ground-source boiler), is the inverter unit,
 which slows the compressor on the limit and keeps charging: a dynamic step
 then runs past the nameplate cut-out at the largest duty inside the limit,
 <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">-</span> <span class="pre">T)</span></code> (<a class="reference internal" href="#tmhp.compressor_envelope.condensing_tank_reach" title="tmhp.compressor_envelope.condensing_tank_reach"><code class="xref py py-func docutils literal notranslate"><span class="pre">condensing_tank_reach()</span></code></a>), which is what
@@ -3082,7 +3084,7 @@ model can solve a cycle (<a class="reference internal" href="#tmhp.compressor_en
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.smallest_continuous_duty">
-<span class="sig-name descname"><span class="pre">smallest_<wbr/>continuous_<wbr/>duty</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solve</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Q_ref_tank</span> <span class="pre">[W]'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#smallest_continuous_duty"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.smallest_continuous_duty" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">smallest_<wbr/>continuous_<wbr/>duty</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solve</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Q_ref_tank</span> <span class="pre">[W]'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">at_most</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#smallest_continuous_duty"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.smallest_continuous_duty" title="Link to this definition">#</a></dt>
 <dd><p>Smallest duty a boiler’s compressor runs at continuously at one operating point [W].</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
 <p><code class="docutils literal notranslate"><span class="pre">solve(q)</span></code> solves the point at duty <code class="docutils literal notranslate"><span class="pre">q</span></code>. The probe is the smallest
@@ -3099,13 +3101,21 @@ speed): the smallest duty that runs above it
 (<a class="reference internal" href="#tmhp.compressor_envelope.raise_duty_within_envelope" title="tmhp.compressor_envelope.raise_duty_within_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">raise_<wbr class="in-text"/>duty_<wbr class="in-text"/>within_<wbr class="in-text"/>envelope()</span></code></a>).</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">None</span></code> when no such duty runs (the point is beyond the condensing limit
-at every duty, or refused for another reason). The solves run silently.</p>
+at every duty, or refused for another reason). <code class="docutils literal notranslate"><span class="pre">at_most</span></code> [W] is the
+largest duty of interest, the condensing limit’s duty at this point.
+Where the discharge limit refuses that duty as well as the probe, the
+compressor does not run on the condensing limit here, whatever its
+smallest duty is, and <code class="docutils literal notranslate"><span class="pre">None</span></code> is returned without a search for it. (A
+duty between the two, held by the discharge limit with the condenser
+below its own limit, may still run; the models do not follow it,
+<a class="reference internal" href="#tmhp.compressor_envelope.smallest_duty_on_condensing_limit" title="tmhp.compressor_envelope.smallest_duty_on_condensing_limit"><code class="xref py py-func docutils literal notranslate"><span class="pre">smallest_<wbr class="in-text"/>duty_<wbr class="in-text"/>on_<wbr class="in-text"/>condensing_<wbr class="in-text"/>limit()</span></code></a>.) The solves run silently.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
 <li><p><strong>solve</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
 <li><p><strong>delivered_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>at_most</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -3117,43 +3127,84 @@ at every duty, or refused for another reason). The solves run silently.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.smallest_duty_on_condensing_limit">
-<span class="sig-name descname"><span class="pre">smallest_<wbr/>duty_<wbr/>on_<wbr/>condensing_<wbr/>limit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">floor_at</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#smallest_duty_on_condensing_limit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.smallest_duty_on_condensing_limit" title="Link to this definition">#</a></dt>
-<dd><p>Smallest continuous duty of a boiler where that duty condenses on the limit [W].</p>
+<span class="sig-name descname"><span class="pre">smallest_<wbr/>duty_<wbr/>on_<wbr/>condensing_<wbr/>limit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">floor_at</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">line</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solve</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#smallest_duty_on_condensing_limit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.smallest_duty_on_condensing_limit" title="Link to this definition">#</a></dt>
+<dd><p>Smallest duty a boiler’s compressor runs at continuously on the condensing limit [W].</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
+<p>The limit leaves the duty <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">-</span> <span class="pre">T)</span></code> at tank temperature
+<code class="docutils literal notranslate"><span class="pre">T</span></code> [degC] (<a class="reference internal" href="#tmhp.compressor_envelope.condensing_tank_reach" title="tmhp.compressor_envelope.condensing_tank_reach"><code class="xref py py-func docutils literal notranslate"><span class="pre">condensing_tank_reach()</span></code></a>), or <code class="docutils literal notranslate"><span class="pre">K</span> <span class="pre">(T_zero</span> <span class="pre">-</span> <span class="pre">T)</span></code> on
+another duty line <code class="docutils literal notranslate"><span class="pre">line</span> <span class="pre">=</span> <span class="pre">(T_zero,</span> <span class="pre">K)</span></code> (a frosting coil’s: the duties
+are then the mean over frosting and defrost,
+<code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Boiler.<wbr class="in-text"/>_duty_<wbr class="in-text"/>line</span></code>). The duty returned is that one at
+the hottest tank at which the compressor runs at it. The tank temperature
+it gives, <code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">-</span> <span class="pre">duty</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>, is the charging limit of
+<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">floor_<wbr/>at(T)</span></code> is the smallest continuous duty at tank temperature <code class="docutils literal notranslate"><span class="pre">T</span></code>
-[degC] (<a class="reference internal" href="#tmhp.compressor_envelope.smallest_continuous_duty" title="tmhp.compressor_envelope.smallest_continuous_duty"><code class="xref py py-func docutils literal notranslate"><span class="pre">smallest_continuous_duty()</span></code></a> at the source of interest). The
-tank temperature at which it condenses on the limit is
-<code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">-</span> <span class="pre">floor</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> (<a class="reference internal" href="#tmhp.compressor_envelope.condensing_tank_reach" title="tmhp.compressor_envelope.condensing_tank_reach"><code class="xref py py-func docutils literal notranslate"><span class="pre">condensing_tank_reach()</span></code></a>), or
-<code class="docutils literal notranslate"><span class="pre">T_zero</span> <span class="pre">-</span> <span class="pre">floor</span> <span class="pre">/</span> <span class="pre">K</span></code> on another duty line <code class="docutils literal notranslate"><span class="pre">line</span> <span class="pre">=</span> <span class="pre">(T_zero,</span> <span class="pre">K)</span></code> (a
-frosting coil’s: the duties are then the mean over frosting and defrost,
-<code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Boiler.<wbr class="in-text"/>_duty_<wbr class="in-text"/>line</span></code>); the floor
-depends on that temperature only through the condensing pressure, weakly,
-so a fixed-point iteration from the nameplate cut-out closes in two or
-three evaluations (to <code class="xref py py-data docutils literal notranslate"><span class="pre">_FLOOR_CLOSE_K</span></code>). A trial the limit refuses
-is retried half-way back.</p>
+(<a class="reference internal" href="#tmhp.compressor_envelope.smallest_continuous_duty" title="tmhp.compressor_envelope.smallest_continuous_duty"><code class="xref py py-func docutils literal notranslate"><span class="pre">smallest_continuous_duty()</span></code></a> at the source of interest). Where the
+compressor’s speed floor sets it, it depends on that temperature only
+through the condensing pressure, weakly, so a fixed-point iteration from
+the nameplate cut-out closes in two or three evaluations (to
+<code class="xref py py-data docutils literal notranslate"><span class="pre">_FLOOR_CLOSE_K</span></code>), where the limit’s duty is that smallest one.</p>
+<p>Where the discharge limit acts first, the iteration does not close: the
+smallest duty rises with the tank by about as much per kelvin as the
+condensing limit’s duty falls, or by more, or the condensing limit’s own
+duty discharges too hot while a smaller one, with the condenser below the
+limit, still runs. The next trial then lies past the temperature looked
+for. That temperature is bracketed by the last trial that ran and the one
+that did not, and halved to <code class="xref py py-data docutils literal notranslate"><span class="pre">_FLOOR_CLOSE_K</span></code> by asking whether the
+compressor runs at the limit’s own duty: <code class="docutils literal notranslate"><span class="pre">solve(T,</span> <span class="pre">q)</span></code>, the cycle at
+tank temperature <code class="docutils literal notranslate"><span class="pre">T</span></code> asked for <code class="docutils literal notranslate"><span class="pre">q</span></code> [W], one solve per trial. (Without
+<code class="docutils literal notranslate"><span class="pre">solve</span></code> that duty is compared with <code class="docutils literal notranslate"><span class="pre">floor_at</span></code>, which does not see the
+second of the two cases.) The duty returned is the limit’s at the last
+temperature that ran, so the stop it gives is one the compressor was seen
+to run at.</p>
 <p>The search stays where a tank can be: no trial is above the boiling point
 of the stored water (<a class="reference internal" href="simulation.html#tmhp.dynamic_context.T_WATER_BOIL_C" title="tmhp.dynamic_context.T_WATER_BOIL_C"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>T_<wbr class="in-text"/>WATER_<wbr class="in-text"/>BOIL_C</span></code></a>, the
 upper end of the tank temperatures the models accept). A refrigerant
 whose limit lies high enough (R600a with <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> above about
-101 °C) meets its smallest duty above 100 °C; the duty returned is then
-the one at 100 °C, the tank temperature it gives
+101.5 °C, in outdoor air of 12 °C) meets its smallest duty above 100 °C; the
+duty returned is then the one at 100 °C, the tank temperature it gives
 (<code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">-</span> <span class="pre">duty</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>) is above the boiling point, and the
 boiling cut-out, not the condensing limit, ends the charge.</p>
-<p>Above the tank temperature the returned duty gives,
-<code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">-</span> <span class="pre">duty</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>, no duty runs: the charging limit of
-<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">None</span></code> without a condensing
-limit, or when no duty below the nameplate runs at the nameplate cut-out
-(there is then no reduced stretch: the cut-out is the limit).</p>
+<p>Above the tank temperature the returned duty gives the compressor does not
+run on the condensing limit. In the second case above it could run on at
+less than that limit’s duty, held by the discharge limit, for a few tenths
+of a kelvin (0.6 K for a 15 kW R32 ASHPB without frost at 1 °C outdoor);
+the models do not follow that limit, and the charge ends at the temperature
+given. <code class="docutils literal notranslate"><span class="pre">None</span></code> without a condensing limit, or when no duty below the
+nameplate runs at the nameplate cut-out (there is then no reduced stretch:
+the cut-out is the limit).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
 <li><p><strong>floor_at</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span>]</span>)</p></li>
 <li><p><strong>line</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
+<li><p><strong>solve</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
+</dd>
+</dl>
+</details>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.steady_cycle">
+<span class="sig-name descname"><span class="pre">steady_<wbr/>cycle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">source</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#steady_cycle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.steady_cycle" title="Link to this definition">#</a></dt>
+<dd><p><code class="docutils literal notranslate"><span class="pre">solve</span></code> of <a class="reference internal" href="#tmhp.compressor_envelope.smallest_duty_on_condensing_limit" title="tmhp.compressor_envelope.smallest_duty_on_condensing_limit"><code class="xref py py-func docutils literal notranslate"><span class="pre">smallest_<wbr class="in-text"/>duty_<wbr class="in-text"/>on_<wbr class="in-text"/>condensing_<wbr class="in-text"/>limit()</span></code></a> from a boiler’s <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
+<p><code class="docutils literal notranslate"><span class="pre">source</span></code> are the steady call’s source arguments (<code class="docutils literal notranslate"><span class="pre">T0=...</span></code> or
+<code class="docutils literal notranslate"><span class="pre">T_source=...</span></code>). The solves run silently.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
+<li><p><strong>**source</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>]</span></p>
 </dd>
 </dl>
 </details>
@@ -3187,24 +3238,30 @@ to the smallest duty that runs (<a class="reference internal" href="#tmhp.compre
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit">
-<span class="sig-name descname"><span class="pre">limit_<wbr/>tank_<wbr/>setpoints_<wbr/>to_<wbr/>charge_<wbr/>limit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">what</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">floor_at</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#limit_tank_setpoints_to_charge_limit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">limit_<wbr/>tank_<wbr/>setpoints_<wbr/>to_<wbr/>charge_<wbr/>limit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">what</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">floor_at</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solve</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#limit_tank_setpoints_to_charge_limit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit" title="Link to this definition">#</a></dt>
 <dd><p>Cap a reduced-duty boiler’s thermostat band at its charging limit.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
 <p>The counterpart of <a class="reference internal" href="#tmhp.compressor_envelope.limit_tank_setpoints_to_envelope" title="tmhp.compressor_envelope.limit_tank_setpoints_to_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">limit_<wbr class="in-text"/>tank_<wbr class="in-text"/>setpoints_<wbr class="in-text"/>to_<wbr class="in-text"/>envelope()</span></code></a> for
 <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>, called at the end of
 construction (it solves cycles). Past the nameplate cut-out the compressor
-charges on at the duty the condensing limit leaves, down to its smallest
-continuous duty; the charging limit is the tank temperature at which that
-duty condenses on the limit,
+charges on at the duty the condensing limit leaves, down to the smallest
+one it runs at continuously there; the charging limit is the tank
+temperature at which the limit leaves that duty,
 <code class="docutils literal notranslate"><span class="pre">T_reach</span> <span class="pre">-</span> <span class="pre">Q_min</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> (<a class="reference internal" href="#tmhp.compressor_envelope.smallest_duty_on_condensing_limit" title="tmhp.compressor_envelope.smallest_duty_on_condensing_limit"><code class="xref py py-func docutils literal notranslate"><span class="pre">smallest_<wbr class="in-text"/>duty_<wbr class="in-text"/>on_<wbr class="in-text"/>condensing_<wbr class="in-text"/>limit()</span></code></a>
-with <code class="docutils literal notranslate"><span class="pre">floor_at</span></code>). An upper set point above it becomes it, the lower one
+with <code class="docutils literal notranslate"><span class="pre">floor_at</span></code> and <code class="docutils literal notranslate"><span class="pre">solve</span></code>). Where reduced-duty charging is withheld
+at the source the cap is evaluated at (<a class="reference internal" href="#tmhp.compressor_envelope.condensing_stretch" title="tmhp.compressor_envelope.condensing_stretch"><code class="xref py py-func docutils literal notranslate"><span class="pre">condensing_stretch()</span></code></a>, the
+check a step makes: another limit governs the stretch, or no smaller duty
+runs), it is the nameplate cut-out, where the charge ends at that source.
+An upper set point above the charging limit becomes it, the lower one
 keeps the band’s width, the values asked for stay in
 <code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-text"/>w_<wbr class="in-text"/>setpoints_<wbr class="in-text"/>requested</span></code> and an
-<a class="reference internal" href="simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a> says what was changed.</p>
+<a class="reference internal" href="simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a> says what was changed. A band capped
+at the cut-out is that of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>, so no step of the run charges at a
+reduced duty, on a warmer source either.</p>
 <p>The smallest continuous duty depends on the source (a warmer source gives
 the compressor denser suction gas, so more duty at its lowest speed, and
 the limit is met at a colder tank). The cap is evaluated once, at the
-source <code class="docutils literal notranslate"><span class="pre">floor_at</span></code> solves at – <code class="docutils literal notranslate"><span class="pre">reference</span></code> names it in the warning –
+source <code class="docutils literal notranslate"><span class="pre">floor_at</span></code> and <code class="docutils literal notranslate"><span class="pre">solve</span></code> solve at – <code class="docutils literal notranslate"><span class="pre">reference</span></code> names it in the warning –
 and each dynamic step applies the stop of its own source: below the cap
 the compressor then stops at that stop
 (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>) and, while the call stands,
@@ -3221,6 +3278,7 @@ blend the warning names the bubble point the tank is held below as well as
 <li><p><strong>what</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
 <li><p><strong>floor_at</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span>]</span>)</p></li>
 <li><p><strong>reference</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>solve</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>], <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>

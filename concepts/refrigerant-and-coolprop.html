@@ -37,7 +37,7 @@
 <meta name="description" content="Choose a working fluid with the ref constructor argument. TMHP takes the properties of every state point from CoolProp, so a model runs with a pure or pseudo-pure CoolProp refrigerant as long as th..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T07:47:28+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -263,7 +263,7 @@ data-aria-dark="Switch to auto color mode">
 properties of every state point from <a class="reference external" href="https://www.coolprop.org">CoolProp</a>, so
 a model runs with a pure or pseudo-pure CoolProp refrigerant as long as the
 cycle stays subcritical. How hot it can condense is set by the compressor:</p>
-<figure aria-label="Condensing limits of nine refrigerants from 65 °C for R32, R407C and R410A to 100 °C for R600a, each below the critical temperature of the fluid." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/refrigerant-limits.json?v=a5846298" id="refrigerant-limits-theory" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Limits in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Limits in numbers"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Condensing limit [°C]</th><th scope="col">Highest tank set point [°C]</th><th scope="col">Critical temperature [°C]</th><th scope="col">Boiling point at 1 atm [°C]</th></tr></thead><tbody><tr><td>R32</td><td>65</td><td>58.0</td><td>78.1</td><td>−51.6</td></tr><tr><td>R407C</td><td>65</td><td>54.1</td><td>86.2</td><td>−43.6</td></tr><tr><td>R410A</td><td>65</td><td>57.9</td><td>71.3</td><td>−51.4</td></tr><tr><td>R717</td><td>70</td><td>63.0</td><td>132.4</td><td>−33.3</td></tr><tr><td>R1234yf</td><td>75</td><td>68.0</td><td>94.7</td><td>−29.5</td></tr><tr><td>R290</td><td>75</td><td>68.0</td><td>96.7</td><td>−42.1</td></tr><tr><td>R134a</td><td>80</td><td>73.0</td><td>101.1</td><td>−26.1</td></tr><tr><td>R1234ze(E)</td><td>90</td><td>83.0</td><td>109.4</td><td>−19.0</td></tr><tr><td>R600a</td><td>100</td><td>93.0</td><td>134.7</td><td>−11.8</td></tr></tbody></table></div></details><figcaption><p>Each bar ends at the default <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the condensing temperature of the
+<figure aria-label="Condensing limits of nine refrigerants from 65 °C for R32, R407C and R410A to 100 °C for R600a, each below the critical temperature of the fluid." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/refrigerant-limits.json?v=202d8e24" id="refrigerant-limits-theory" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Limits in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Limits in numbers"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Condensing limit [°C]</th><th scope="col">Highest tank set point [°C]</th><th scope="col">Critical temperature [°C]</th><th scope="col">Boiling point at 1 atm [°C]</th></tr></thead><tbody><tr><td>R32</td><td>65</td><td>63.2</td><td>78.1</td><td>−51.6</td></tr><tr><td>R407C</td><td>65</td><td>59.4</td><td>86.2</td><td>−43.6</td></tr><tr><td>R410A</td><td>65</td><td>63.2</td><td>71.3</td><td>−51.4</td></tr><tr><td>R717</td><td>70</td><td>63.0</td><td>132.4</td><td>−33.3</td></tr><tr><td>R1234yf</td><td>75</td><td>73.6</td><td>94.7</td><td>−29.5</td></tr><tr><td>R290</td><td>75</td><td>73.4</td><td>96.7</td><td>−42.1</td></tr><tr><td>R134a</td><td>80</td><td>78.5</td><td>101.1</td><td>−26.1</td></tr><tr><td>R1234ze(E)</td><td>90</td><td>88.7</td><td>109.4</td><td>−19.0</td></tr><tr><td>R600a</td><td>100</td><td>93.0</td><td>134.7</td><td>−11.8</td></tr></tbody></table></div></details><figcaption><p>Each bar ends at the default <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the condensing temperature of the
 highest pressure the compressors sold for that fluid work at. It always lies
 below the critical temperature, where the cycle of TMHP would end. On the
 right is the highest set point this leaves for the tank of the default ASHPB.</p>
@@ -474,7 +474,7 @@ calculated from first principles for each without a curve fit of its own.</p></l
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
-      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../_static/js/widgets/range-chart.js?v=33154133"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

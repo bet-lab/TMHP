@@ -36,7 +36,7 @@
 <meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component, so that a plant, a controller or a building model in another tool can drive it ( Programs that run the FMU). The F..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T07:47:28+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -636,14 +636,14 @@ approach at the nominal capacity, so the set points above hold with or
 without the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset and building the model issues no
 warning.</p>
 <p class="sd-card-text">A refrigerant whose compressor envelope ends lower caps the upper set point
-at the bubble point at its condensing limit’s pressure less that approach,
-and building the model issues a warning. For a pure refrigerant that bubble
-point is the condensing limit itself; for a blend it lies lower by the
-glide. The R32 condensing limit is 65 °C: with <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the tank is
-charged from 53.0 °C to 58.0 °C without a preset, with a 7.0 K approach, and
-from 55.0 °C to 60.0 °C with the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose tank
-heat exchanger works against the tank temperature without circulating water
-and has a 5.0 K approach.</p>
+at the bubble point at its condensing limit’s pressure less the approach at the
+smallest duty the compressor runs at, and building the model issues a warning. For a
+pure refrigerant that bubble point is the condensing limit itself; for a blend it
+lies lower by the glide. The R32 condensing limit is 65 °C: with <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the
+tank is charged from 60.0 °C to 63.2 °C without a preset, with a 1.8 K approach at
+that duty, and from 60.0 °C to 63.9 °C with the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose
+tank heat exchanger works against the tank temperature without circulating water
+and has a 1.1 K approach.</p>
 </div>
 </details></section>
 </section>

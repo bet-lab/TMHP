@@ -37,7 +37,7 @@
 <meta name="description" content="In heating the outdoor coil is colder than the outdoor air. Below about 5 °C outdoors it is below freezing and colder than the air’s dew point, so frost builds on it: capacity and power fall, and f..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -752,12 +752,12 @@ reaches its speed ceiling at a frost-free 28.0 kW, a mean of 21.8 kW, which is
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Charging on the condensing limit</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">With <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code> a step can charge on the
-condensing limit past the envelope stop. Over that stretch the duty falls
-along a line in the tank temperature (<a class="reference internal" href="condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>), and
-the line is straight only with one frost state. So the line holds one frost
-correction and one defrost heat over the whole stretch; the stretch’s own
-cycles are solved with their own frost.</p>
+<p class="sd-card-text">A dynamic step can charge on the condensing limit past the envelope stop
+(<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>, the default). Over that stretch the duty
+falls along a line in the tank temperature (<a class="reference internal" href="condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>), and the
+line is straight only with one frost state.
+So the line holds one frost correction and one defrost heat over the whole stretch;
+the stretch’s own cycles are solved with their own frost.</p>
 </div>
 </details></section>
 </section>
@@ -1122,7 +1122,7 @@ from nothing at 5 °C to all of it at 2 °C, and runs frost-free for the rest.
       <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
-      <script defer="defer" src="../../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>

@@ -38,7 +38,7 @@
 <meta name="description" content="The boilers heat a tank of domestic hot water. By default it is one fully mixed volume with one temperature, T_tank_w [°C]: the tank to start with, and the only one of ASHPB and WSHPB. A GSHPB can ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:14:59+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -532,7 +532,8 @@ large draw a hot top still gives the scheduled heat, where the mixed tank would 
 </ul>
 <p>A layered tank takes no collector, PV array or UV lamp (<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>), stays full
 (<code class="docutils literal notranslate"><span class="pre">prevent_<wbr class="in-text"/>simultaneous_<wbr class="in-text"/>flow=<wbr class="in-text"/>True</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) and refuses
-<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>: a charge ends at the cut-out, where the mixed tank by
+default charges on at a reduced duty (<a class="reference internal" href="condensing-limit-charging.html"><span class="doc">Charging at the condensing limit</span></a>).</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The heat each layer takes, and the temperature the cycle condenses at</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">

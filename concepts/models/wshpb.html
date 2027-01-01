@@ -36,7 +36,7 @@
 <meta name="description" content="The heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or the loop of another simulation. It is the ground-source boiler with water in place of the ground, and ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -345,8 +345,15 @@ smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers
 which the off row gives in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. How such a row reads, and why a dynamic run does not meet the
 case, is the same as for the GSHPB (<a class="reference internal" href="gshpb.html#boiler-steady-min-capacity"><span class="std std-ref">Where the machine runs</span></a>).</p>
 <p>Against a hot tank the largest duty is the one the <a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a> leaves. A
-unit that charges on at this duty (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>) has
-its set points capped for one source temperature: that of <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, also when you pass a schedule.</p>
+dynamic run charges on at this duty (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>),
+and the constructor caps the set points at the end of that charge for one source temperature: that of
+<code class="docutils literal notranslate"><span class="pre">Ts</span></code>, also when you pass a schedule.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">Ts</span></code> at 5 °C or colder the freezing limit of the loop water withholds the reduced duty, and the
+cap is the <em>cut-out</em>, the tank temperature at which the nameplate duty meets the condensing limit. That
+cap holds in the whole run, so for warmer water in <code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code> give a <code class="docutils literal notranslate"><span class="pre">Ts</span></code> typical of it.
+The loop liquid is colder than the source water by the coil’s approach. With <code class="docutils literal notranslate"><span class="pre">Ts</span></code> just above 5 °C, up
+to 5.6 °C with R290 and 5.9 °C with R32, the higher cap therefore stands although steps on water at
+<code class="docutils literal notranslate"><span class="pre">Ts</span></code> are withheld, and the tank is held at the cut-out.</p>
 </section>
 <section id="loop-liquid-and-its-freezing-limit">
 <h2>Loop liquid and its freezing limit<a class="headerlink" href="#loop-liquid-and-its-freezing-limit" title="Link to this heading">#</a></h2>

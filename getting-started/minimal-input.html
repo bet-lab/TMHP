@@ -37,7 +37,7 @@
 <meta name="description" content="You name the machine, its capacity and its refrigerant. TMHP chooses the rest: the compressor, the heat exchangers, the fans, the pump and the boreholes all follow the nameplate, so a 3 kW and a 30..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -690,9 +690,11 @@ default GSHP, 47 ASHP, 49–53 WSHPB, 55–61 ASHPB and 63–74 GSHPB</p></td>
 <td><p>150 °C for R32, 135 °C for every other refrigerant</p></td>
 </tr>
 <tr class="row-odd"><td><p>Highest tank set point (boilers)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less 7.0 K at the nameplate duty: 58 °C for R32, 68 °C for
-R290. A higher <code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code> is lowered to it with a
-<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less the tank heat-exchanger approach at the smallest duty
+the compressor runs at: 63 °C for R32, 73 °C for R290. A higher
+<code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code> is lowered to it with a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>. The
+layered tanks of the GSHPB, and <code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;stop&quot;</span></code>, end
+at the approach of the nameplate duty, 7.0 K: 58 °C and 68 °C</p></td>
 </tr>
 </tbody>
 </table>
@@ -863,7 +865,7 @@ way. <a class="reference internal" href="../concepts/scope-and-limits.html"><spa
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
-      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

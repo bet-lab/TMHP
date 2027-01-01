@@ -37,7 +37,7 @@
 <meta name="description" content="analyze_steady answers for one moment. analyze_dynamic follows the same machine through a schedule: at every time step it solves the refrigerant cycle, then updates the tank the cycle heats. This p..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -292,13 +292,16 @@ For a ground or water source, or for heating and cooling a room,
 </span><span data-line="20"><span class="p">)</span>
 </span></pre></div>
 </div>
-<figure aria-label="Two short runs of the compressor in 24 hours. The first lifts the tank from 50 to 58 °C at once, the second starts at 21:42 when the tank has cooled to 53 °C." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/first-day.json?v=e52c9070" id="first-day-run" role="group"><span id="id1"></span><div class="tc-view"></div><details class="tc-table"><summary>Hourly values</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Hourly values"><table><thead><tr><th scope="col">Hour</th><th scope="col">Tank at the end [°C]</th><th scope="col">Compressor on [min]</th><th scope="col">Heat [kWh]</th><th scope="col">Electricity [kWh]</th></tr></thead><tbody><tr><td>00:00</td><td>57.77</td><td>5.7</td><td>1.41</td><td>0.62</td></tr><tr><td>01:00</td><td>57.52</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>02:00</td><td>57.28</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>03:00</td><td>57.04</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>04:00</td><td>56.79</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>05:00</td><td>56.55</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>06:00</td><td>56.32</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>07:00</td><td>56.08</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>08:00</td><td>55.85</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>09:00</td><td>55.61</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>10:00</td><td>55.38</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>11:00</td><td>55.15</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>12:00</td><td>54.92</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>13:00</td><td>54.69</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>14:00</td><td>54.47</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>15:00</td><td>54.24</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>16:00</td><td>54.02</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>17:00</td><td>53.80</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>18:00</td><td>53.58</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>19:00</td><td>53.36</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>20:00</td><td>53.14</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>21:00</td><td>57.93</td><td>3.6</td><td>0.88</td><td>0.40</td></tr><tr><td>22:00</td><td>57.69</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>23:00</td><td>57.44</td><td>0.0</td><td>0.00</td><td>0.00</td></tr></tbody></table></div></details><figcaption><p>The run of the code above. The R32 condensing temperature limit caps the default
-60–⁠65 °C thermostat band at 53–⁠58 °C, shown by the dashed lines.</p>
+<figure aria-label="Three short runs of the compressor in 24 hours. The first lifts the tank from 50 to 63 °C at once, the others start at 11:59 and 23:50 when the tank has cooled to 60 °C. The heat to the tank falls as the tank warms, in the second and third run from their start." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/first-day.json?v=892e66a0" id="first-day-run" role="group"><span id="id1"></span><div class="tc-view"></div><details class="tc-table"><summary>Hourly values</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Hourly values"><table><thead><tr><th scope="col">Hour</th><th scope="col">Tank at the end [°C]</th><th scope="col">Compressor on [min]</th><th scope="col">Heat [kWh]</th><th scope="col">Electricity [kWh]</th></tr></thead><tbody><tr><td>00:00</td><td>62.98</td><td>14.0</td><td>2.32</td><td>1.07</td></tr><tr><td>01:00</td><td>62.70</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>02:00</td><td>62.42</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>03:00</td><td>62.14</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>04:00</td><td>61.87</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>05:00</td><td>61.60</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>06:00</td><td>61.32</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>07:00</td><td>61.06</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>08:00</td><td>60.79</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>09:00</td><td>60.52</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>10:00</td><td>60.26</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>11:00</td><td>60.50</td><td>0.6</td><td>0.09</td><td>0.04</td></tr><tr><td>12:00</td><td>62.94</td><td>5.6</td><td>0.48</td><td>0.24</td></tr><tr><td>13:00</td><td>62.66</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>14:00</td><td>62.38</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>15:00</td><td>62.10</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>16:00</td><td>61.83</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>17:00</td><td>61.56</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>18:00</td><td>61.29</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>19:00</td><td>61.02</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>20:00</td><td>60.75</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>21:00</td><td>60.49</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>22:00</td><td>60.22</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>23:00</td><td>63.18</td><td>6.2</td><td>0.56</td><td>0.28</td></tr></tbody></table></div></details><figcaption><p>The run of the code above. The R32 condensing temperature limit caps the default
+60–⁠65 °C thermostat band at 60–⁠63 °C, shown by the dashed lines.</p>
 </figcaption></figure>
 <p>The tank starts below the lower line, so the compressor starts at once
-and stops 5.7 minutes later at 58 °C. Nobody draws water, and the tank
-loses only about 40 W through its wall. It takes until 21:42 to cool to
-53 °C, where the second and last start of the day begins.</p>
+and stops 14.0 minutes later at 63 °C. Above about 56 °C the condensing limit
+leaves less than the full 15 kW, and the compressor lowers its duty as the
+tank warms (<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html"><span class="doc">Charging at the condensing limit</span></a>). Nobody draws
+water, and the tank loses only about 50 W through its wall. It takes until
+11:59 to cool to 60 °C, where the second run of the day begins. The third
+and last starts at 23:50.</p>
 </section>
 <section id="what-the-result-contains">
 <h2>What the result contains<a class="headerlink" href="#what-the-result-contains" title="Link to this heading">#</a></h2>
@@ -333,7 +336,8 @@ time step. These columns describe the run above:</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span></code></p></td>
 <td><p>The limit that held the heat below what was asked, if one did.
-Here it is <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>temperature</span></code> at the end of both runs</p></td>
+Here it is <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>temperature</span></code> while the compressor heats
+the tank above 56 °C</p></td>
 </tr>
 </tbody>
 </table>
@@ -521,7 +525,7 @@ compressor: <a class="reference internal" href="../concepts/shared/thermostat.ht
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
-      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../_static/js/widgets/run-chart.js?v=79b76160"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>

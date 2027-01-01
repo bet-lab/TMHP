@@ -36,7 +36,7 @@
 <meta name="description" content="The heats a hot-water tank with heat from boreholes. Its capacity and its refrigerant set the size of every other part. The ground answers each load with a lower temperature, so the source is a res..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -349,18 +349,25 @@ the constructor lowers the set points to that temperature and warns.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
-<span class="sd-summary-text">The stop temperature with other refrigerants, and charging past it</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<span class="sd-summary-text">The hottest tank with other refrigerants</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The cycle condenses at the tank temperature plus the approach of the tank heat exchanger,
 <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> (7.0 K for the default machine), where <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the heat the
 exchanger carries per kelvin between the tank water and the condensing refrigerant. The hottest tank
-the nameplate duty can heat is therefore <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less this approach: 57.9 °C for R410A,
-58.0 °C for R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C to stay 10 K
-below the upper one. With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=57</span></code> or lower; 60 is cut back
-to 57.9 °C with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>. <code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-text"/>w_<wbr class="in-text"/>setpoints_<wbr class="in-text"/>requested</span></code> keeps the values you
-asked for.</p>
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;reduce_<wbr/>duty&quot;</span></code> models an inverter unit, which charges on past this
-temperature at the duty the limit leaves (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>). It is for the lumped tank. The multi-node tanks keep the stop, and the
-constructor refuses the combination.</p>
+the nameplate duty can heat, the <em>cut-out</em>, is therefore <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less this approach: 57.9 °C
+for R410A, 58.0 °C for R32 and 54.2 °C for R407C.</p>
+<p class="sd-card-text">With the lumped tank a dynamic run charges on past the cut-out at the duty the limit leaves, as an
+inverter unit does (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>). The constructor
+lowers an upper set point above the end of that charge to it, with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>: the
+default machine is capped at 62.8 °C for R410A, 62.7 °C for R32 and 58.8 °C for R407C, and the lower
+set point stays at 55 °C. With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=62</span></code> or lower.
+<code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-text"/>w_<wbr class="in-text"/>setpoints_<wbr class="in-text"/>requested</span></code> keeps the values you asked for.</p>
+<p class="sd-card-text">The cap is evaluated with the fluid from the ground at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>. Where another limit withholds the
+reduced duty with that fluid, it is the cut-out. Each step applies the end of the charge that the
+ground, as the step finds it, gives.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;stop&quot;</span></code> models a fixed-speed unit: the charge ends at the cut-out, and the
+set points are capped there. For R407C the lower one then moves from 55 to 44.2 °C to stay 10 K below
+the upper one. The multi-node tanks always stop. Their coil has its own cut-out
+(<a class="reference internal" href="../shared/tank.html"><span class="doc">Hot-water tank</span></a>), and the constructor refuses <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> with them.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -370,7 +377,7 @@ constructor refuses the combination.</p>
 <li><p>a field you describe carries more than 80 W/⁠m at the rated point;</p></li>
 <li><p>the default flow is laminar in the U-tubes (<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>), as with many boreholes on a small
 machine or with a viscous mixture (<a class="reference internal" href="../shared/loop-liquid.html"><span class="doc">Loop liquid</span></a>);</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">T_tank_<wbr/>w_<wbr/>upper_<wbr/>bound</span></code> lies above the stop temperature, or so high that the refrigerant has no
+<li><p><code class="docutils literal notranslate"><span class="pre">T_tank_<wbr/>w_<wbr/>upper_<wbr/>bound</span></code> lies above the end of the charge, or so high that the refrigerant has no
 cycle there: at or above its critical temperature less the approach of the tank heat exchanger.</p></li>
 </ul>
 <p class="sd-card-text">Older names of some arguments are listed under <a class="reference internal" href="../../api/models/gshpb.html#api-gshpb-deprecated-arguments"><span class="std std-ref">Deprecated arguments</span></a>.</p>

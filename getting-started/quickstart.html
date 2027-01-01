@@ -38,7 +38,7 @@
 <meta name="description" content="Trace R290 through an ASHPB (air-to-water), then change the tank heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and the heating request at 8 kW. Install TMHP with uv and Python 3.1..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -485,11 +485,12 @@ user-defined <code class="docutils literal notranslate"><span class="pre">HEOS::
 <span id="why-you-see-a-warning"></span><span id="first-cycle-warning"></span><h3>Why R32 and R410A warn<a class="headerlink" href="#why-r32-and-r410a-warn" title="Link to this heading">#</a></h3>
 <p>Creating the R32 or the R410A boiler shows an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>.
 At rated duty the default tank heat exchanger needs a 7 K temperature
-difference. The compressor’s 65 °C condensing limit then leaves about
-58 °C for the tank, so TMHP shifts the default thermostat range from
-60–⁠65 °C to about <strong>53–⁠58 °C</strong>. A 55 °C tank lies inside that range: the
-8 kW request above still runs in full with either refrigerant. R290 and
-R134a keep the 60–⁠65 °C range.</p>
+difference, so the compressor’s 65 °C condensing limit leaves about
+58 °C for the tank. Above that the compressor reduces its duty, down to its
+lowest speed at about 63 °C. TMHP therefore shifts the default thermostat
+range from 60–⁠65 °C to about <strong>60–⁠63 °C</strong>. The 8 kW request above, against a
+55 °C tank, still runs in full with either refrigerant. R290 and R134a keep
+the 60–⁠65 °C range.</p>
 </section>
 </section>
 <section id="next-steps">

@@ -38,7 +38,7 @@
 <meta name="description" content="failure_reason says why a row is off although the compressor was asked to run. A unit that runs but delivers less than its request reports&quot;none&quot; and names the limit in capacity_binding in..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -606,10 +606,10 @@ condensing limit (<code class="docutils literal notranslate"><span class="pre">d
 temperature refuses it). Where a tenth of it is also at or above the
 critical point, the request is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p>
 <p class="sd-card-text">In a dynamic run the thermostat normally stops the heat pump before the
-limit, because an upper set point above the envelope is capped at
-construction. A called step past that cut-out (a stratified tank whose
-coil-side water is hotter than the sensor, or a minimum run time) runs
-at the reduced duty or is an off row with this reason.
+limit, because an upper set point above the end of the charge is capped
+there at construction (<a class="reference internal" href="operating-limits.html"><span class="doc">Operating limits</span></a>). A called step
+past it, such as a stratified tank whose coil-side water is hotter than
+the sensor, runs at the reduced duty or is an off row with this reason.
 <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> removes the limit for a sensitivity study.</p>
 </div>
 </details></section>
@@ -965,7 +965,7 @@ test conditions of a machine before a simulation is set up: see
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
-      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>

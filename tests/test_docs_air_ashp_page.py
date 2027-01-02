@@ -447,7 +447,14 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
     # suction, air from the coil inlet to the coil outlet (before the fan).
     balance = row["X_ref_exp_out [W]"] + row["X_a_iu_in [W]"] - row["X_ref_cmp_in [W]"] - row["X_a_iu_mid [W]"]
     assert balance < 0.0  # negative: not a destruction
-    assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))
+    columns = ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]")
+    assert all(math.isnan(row[key]) for key in columns)
+    assert "``RH_room=0`` gives them at every cooling point that runs." in _flat(page)
+    for request, runs in ((300.0, False), (1000.0, True), (2000.0, True), (4000.0, True), (12000.0, True)):
+        dry = _unit().analyze_steady(request, 35.0, 27.0, RH_room=0.0, return_dict=True)
+        assert (dry["failure_reason"] == "none") is runs, request
+        # An off row has no efficiency at any humidity.
+        assert all(math.isfinite(dry[key]) is runs for key in columns[1:]) and math.isfinite(dry[columns[0]]), request
 
 
 def _edge(state: Callable[[float], object], low: float, high: float) -> float:

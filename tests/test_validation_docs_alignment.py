@@ -591,7 +591,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"and the coil removes water on {(wet_coil.q_latent_W_wet > 0.0).sum()} of the {len(wet_coil)}. A dry" in ashp
     )
     scope = re.sub(r"\s+", " ", _read("docs/source/concepts/scope-and-limits.rst"))
-    assert "with a sensible heat ratio that is on average above that of the catalogues" in scope
+    assert "with a sensible heat ratio on average above that of the catalogues" in scope
     higher = wet_coil.shr_net_wet - wet_coil.shr_catalog
     assert higher.mean() > 0.0 > higher.min()  # on average, not on every row
     heating = daikin[daikin["mode"] == "heating"]

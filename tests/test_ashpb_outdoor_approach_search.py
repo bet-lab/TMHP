@@ -17,7 +17,7 @@ import pytest
 from tests._min_capacity import solve_running
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp._opt_utils import margin_feasible_interval
-from tmhp.air_source_heat_pump_boiler import OUTDOOR_COIL_EXCESS, OUTDOOR_COIL_SHORT
+from tmhp.air_source_heat_pump_boiler import OUTDOOR_COIL_SHORT
 from tmhp.dynamic_context import unphysical_cycle_detail
 
 _FLOW_STATE = {
@@ -56,8 +56,8 @@ def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
     # above ~7.5 K it over-absorbs at minimum airflow; both requests returned
     # hx_not_converged before. Without the limit the 7500 W point discharges at
     # 155 degC (eta_is 0.64 on the compressor maps of 2026-11-21, #222; 233 degC
-    # at eta_is 0.34 on the earlier map), where the discharge-temperature control
-    # would move it; the search is tested with the limit off.
+    # at eta_is 0.34 on the earlier map), where the limit would refuse it; the
+    # search is tested with the limit off.
     # Frost-free: a frosted row reports its air flow as a mean over frosting and defrost, which
     # at the fan's smallest airflow -- where a small duty now runs (#278) -- is below that flow.
     model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None, defrost=False)
@@ -69,12 +69,12 @@ def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
 
 
 def test_search_is_not_beaten_by_a_dense_scan():
-    """The band search returns at least as good a point as a 0.1 K scan of the range."""
-    model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)  # 155 degC: under discharge control otherwise
+    """The band search returns at least as good a point as a 0.1 K scan of the approaches the superheat admits."""
+    model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)  # 155 degC: above the limit otherwise
     point = {"T_tank_w": 55.0, "Q_ref_tank": 7500.0, "T0": -7.0}
     opt = model._optimize_operation(point["T_tank_w"], point["Q_ref_tank"], point["T0"], flow_state=_FLOW_STATE)
     best_scan = math.inf
-    for x in np.arange(1.0, 20.0 + 1e-9, 0.1):
+    for x in np.arange(model.dT_superheat + model.dT_hx_min, 20.0 + 1e-9, 0.1):
         perf = model._calc_state(float(x), point["T_tank_w"], point["Q_ref_tank"], point["T0"], flow_state=_FLOW_STATE)
         if perf is None or not perf.get("converged", False) or unphysical_cycle_detail(perf, model.hp_capacity):
             continue
@@ -86,15 +86,15 @@ def test_search_is_not_beaten_by_a_dense_scan():
 def test_request_below_minimum_speed_is_off_and_names_the_floor_capacity():
     """Same convention as ASHP and GSHP: the floor machine runs at rps_min within the nameplate, and a smaller request is off."""
     # The running machine is the undecorated solve (``defrost=False``: no frost mean either,
-    # which this point at -7 degC has).
+    # which this point at -7 degC has). Against a 50 degC tank the discharge temperature refuses this floor.
     model = AirSourceHeatPumpBoiler(ref="R32", defrost=False)
-    result = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
+    result = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(model, T_tank_w=45.0, T0=-7.0, Q_ref_tank=750.0)
     _assert_running(model, result)
     assert result["capacity_clamped"] == "min"
     assert result["cmp_rpm [rpm]"] == pytest.approx(60.0 * model.rps_min)
     assert 750.0 < result["Q_ref_tank [W]"] <= model.hp_capacity
     # ``analyze_steady`` answers the request with the unit off, and that machine's duty (tmhp.min_capacity).
-    off = _steady(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
+    off = _steady(model, T_tank_w=45.0, T0=-7.0, Q_ref_tank=750.0)
     assert off["failure_reason"] == "compressor_min_speed" and off["capacity_clamped"] == "min"
     assert off["Q_ref_tank [W]"] == 0.0 and off["Q_request [W]"] == 750.0
     assert off["Q_min [W]"] == pytest.approx(result["Q_ref_tank [W]"], rel=1e-9)
@@ -111,14 +111,14 @@ def test_narrow_fan_range_still_finds_the_band(min_fraction):
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
 def test_coil_short_at_every_approach_is_named():
-    # UA_ou 1/7 of the default: even at full airflow and the largest approach
+    # UA_ou 2/13 of the default: even at full airflow and the largest approach
     # the search admits (20 K), the outdoor coil absorbs less than the duty.
-    model = AirSourceHeatPumpBoiler(ref="R32", UA_ou_rated=300.0)
+    model = AirSourceHeatPumpBoiler(ref="R32", UA_ou_rated=325.0)
     opt = model._optimize_operation(50.0, 10000.0, 7.0, flow_state=_FLOW_STATE)
     assert opt.failure_detail == OUTDOOR_COIL_SHORT
     # The machine does not stop: it runs at the largest duty the coil carries
-    # at full airflow and that approach (9000 W), and the coil is what the next
-    # larger duty runs into. (On the earlier efficiency map, at UA_ou 1/14 of
+    # at full airflow and that approach (9375 W; the duty search resolves 1 % of
+    # the request), and the coil is what the next larger duty runs into. (On the earlier efficiency map, at UA_ou 1/14 of
     # the default, the discharge temperature held by wet suction bound first;
     # on the compressor maps of 2026-11-21, #222, the discharge stays below
     # T_dis_max at the coil's limit.)
@@ -130,14 +130,24 @@ def test_coil_short_at_every_approach_is_named():
     assert result["ou_fan_flow_max_limit"]
 
 
-def test_coil_excess_at_every_approach_is_named():
-    # The fan cannot turn down below 9 m3/s, and at that flow the coil
-    # absorbs more than the cycle hands it even at a 1 K approach.
-    model = AirSourceHeatPumpBoiler(ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, UA_ou_rated=3.0e4)
-    result = _steady(model, T_tank_w=30.0, T0=15.0, Q_ref_tank=3000.0)
-    assert result["failure_reason"] == "hx_not_converged"
-    assert result["failure_detail"] == OUTDOOR_COIL_EXCESS
-    assert result["converged"] is False
+def test_a_coil_with_area_to_spare_at_the_smallest_airflow_runs():
+    """#373: a coil that carries more than the duty at every approach runs at the smallest one its superheat admits.
+
+    The fan cannot turn down below 9 m3/s, and at that flow the coil could
+    carry several times the evaporator duty even at 5.5 K (superheat 5 K plus
+    ``dT_hx_min`` 0.5 K). The evaporating temperature falls no further than
+    that approach, the coil transfers what the cycle takes, and the
+    effectiveness and conductance reported are those of the area in use.
+    """
+    model = AirSourceHeatPumpBoiler(ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, UA_ou_rated=3.0e4, defrost=False)
+    result = solve_running(model, T_tank_w=45.0, T0=5.0, Q_ref_tank=8000.0)
+    _assert_running(model, result)
+    assert result["T0 [°C]"] - result["T_ref_evap_sat [°C]"] == pytest.approx(5.5, abs=1e-9)
+    assert result["dT_ref_superheat [K]"] == model.dT_superheat
+    assert result["dV_ou_a [m3/s]"] == pytest.approx(9.0, rel=1e-12)
+    assert result["Q_ref_ou [W]"] == pytest.approx(
+        result["Q_ref_tank [W]"] + result["Q_cmp_loss [W]"] - result["E_cmp [W]"], rel=1e-9
+    )
 
 
 def test_samples_narrow_the_bracket_without_moving_the_roots():

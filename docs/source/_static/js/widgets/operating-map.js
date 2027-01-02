@@ -79,7 +79,9 @@
     const { runs, held, off } = columns.reduce((best, column) => Math.abs(column.at - at) < Math.abs(best.at - at) ? column : best);
     const asked = Math.round(kW / step);
     const within = ({ steps: [first, last] }) => asked >= first && asked <= last;
-    const span = runs.length ? [runs[0].kW[0], runs.at(-1).kW[1]] : null;
+    // Where no step is met, a larger request can still come down to the one duty the machine runs at.
+    const only = held.flatMap(less => less.kW);
+    const span = runs.length ? [runs[0].kW[0], runs.at(-1).kW[1]] : only.length ? [Math.min(...only), Math.max(...only)] : null;
     const run = runs.find(within);
     if (run) return { state: "runs", span, kW, cop: run.cop[asked - run.steps[0] + 1], rps: run.rps[asked - run.steps[0] + 1] };
     const less = held.find(within);
@@ -336,8 +338,9 @@
           : result.state === "held" ? ["Held by ", link(data.limits[result.why], data.limits[result.why].words), "."]
             : ["Off: ", link(data.reasons[result.why], data.reasons[result.why].words), "."];
         const open = result.span && result.span[1] > machine.top * 0.998;
-        const span = result.span
-          ? " At " + degrees(at) + " it runs from " + number(result.span[0], digits()) + " to " + (open ? "at least " : "") + kilowatts(result.span[1]) + "."
+        const single = result.span && number(result.span[0], digits()) === number(result.span[1], digits());
+        const span = single ? " At " + degrees(at) + " it runs at " + kilowatts(result.span[1]) + " only."
+          : result.span ? " At " + degrees(at) + " it runs from " + number(result.span[0], digits()) + " to " + (open ? "at least " : "") + kilowatts(result.span[1]) + "."
           : " At " + degrees(at) + " it runs at no duty.";
         says.replaceChildren(...words, span);
         const text = machine.source + " " + degrees(at) + ", request " + kilowatts(request) + ": " + says.textContent + (runs ? " COP " + values.cop.textContent : "");

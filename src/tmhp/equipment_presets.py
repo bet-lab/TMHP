@@ -28,17 +28,19 @@ def validated_rule_set(
     fluid itself remains a top-level model constructor argument.
 
     The rule set states its own conductances, sized for a condenser without
-    circulating water (``UA_tank_hx`` working against the tank temperature), so
-    it selects that form (``m_dot_w_rated = 0``); a caller that passes the
-    loop flow to ``analyze_steady`` (``m_dot_w``) gets the plate condenser at
-    that flow, as before.
+    circulating water (``UA_tank_hx = hp_capacity / 5`` working against the
+    tank temperature, ``UA_ou_rated = 0.7 UA_tank_hx``), given as their
+    rating-point LMTDs (``UA = hp_capacity / LMTD``, #311: 5 K and 5 / 0.7 K).
+    It selects the no-flow form (``m_dot_w_rated = 0``); a caller that passes
+    the loop flow to ``analyze_steady`` (``m_dot_w``) gets the plate condenser
+    at that flow, as before. ``hp_capacity`` is accepted as part of the
+    common preset contract; the conductances follow it through the model.
     """
-    del ref
-    UA_tank_hx = hp_capacity / 5.0
+    del ref, hp_capacity
     return {
         "V_cmp_ref": V_cmp_disp_cc * 1.0e-6,
-        "UA_tank_hx": UA_tank_hx,
-        "UA_ou_rated": 0.7 * UA_tank_hx,
+        "LMTD_tank_hx_rated": 5.0,
+        "LMTD_ou_rated": 5.0 / 0.7,
         "m_dot_w_rated": 0.0,
         "dV_fan_a_rated": dV_fan_a_rated,
         "dT_superheat": 5.0,

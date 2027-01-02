@@ -50,7 +50,7 @@ GRID: dict[str, tuple[tuple[float, ...], tuple[float, ...]]] = {
 
 # Grid points left out because a margin sits within the check tolerance on the
 # reference platform. (The two suction-check exclusions went with #96 C11: the
-# GSHPB/WSHPB superheat is capped at the evaporator approach less dT_hx_min, so
+# GSHPB/WSHPB evaporator approach is never less than dT_superheat + dT_hx_min, so
 # the suction stays 0.4 K or more below the source.)
 _EXCLUDED: set[tuple[str, str, float, float, float]] = set()
 # What each grid defect is allowed to produce. A known-failing point that shows any
@@ -62,7 +62,7 @@ _EXPECTED_CTOR_ERROR: dict[str, tuple[type[Exception], str]] = {}
 _WHY: dict[str, str] = {}
 
 # (family, refrigerant) -> {defect ID: [(T_source, T_demand, part_load), ...]} failing on 7fbd20c.
-# C11 (WSHPB R134a/R290/R410A at 0.25: suction hotter than the source water) fixed by the superheat cap.
+# C11 (WSHPB R134a/R290/R410A at 0.25: suction hotter than the source water) fixed: see _EXCLUDED.
 KNOWN_FAILURES: dict[tuple[str, str], dict[str, list[tuple[float, float, float]]]] = {}
 
 

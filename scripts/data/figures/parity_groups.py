@@ -48,7 +48,7 @@ def build() -> dict[str, Any]:
             ]
         )
     return {
-        "x": {"name": "COP error", "unit": "%", "domain": [-15, 30], "ticks": [-10, 0, 10, 20, 30]},
+        "x": {"name": "COP error", "unit": "%", "domain": [-20, 30], "ticks": [-20, -10, 0, 10, 20, 30]},
         "marks": [{"at": 0}],
         "left": 140,
         "right": 122,

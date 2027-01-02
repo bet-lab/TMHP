@@ -50,7 +50,7 @@ The three structural limits of curve fits
         below its critical temperature at the family's rating point and
         at the condensing temperatures the duty needs. With default
         settings the rating point condenses at about 57 °C in the water
-        heaters, 44 °C in ``AirSourceHeatPump`` and 33 °C in
+        heaters, 45 °C in ``AirSourceHeatPump`` and 33 °C in
         ``GroundSourceHeatPump``. R41 (critical temperature 44.1 °C) is
         therefore refused by the water heaters although their delivery
         set point is 40 °C; with these settings R744 (31.0 °C) is refused
@@ -71,8 +71,9 @@ ASHPB (air-to-water) and GSHPB, through the same three winter days. Both have th
 refrigerant (R290), nominal capacity (8 kW) and duty (6 kW into a
 50 °C tank). Otherwise each runs the defaults of its family, which
 differ: the air-source unit has 5 K of superheat and 5 K of subcooling,
-the ground-source unit 3 K of each. Giving the ground-source unit the
-air-source settings changes its COP by less than 0.1, so the difference
+the ground-source unit 5 K of superheat and 3 K of subcooling. Giving the
+ground-source unit the air-source settings changes its COP by less than 0.1,
+so the difference
 between their COP curves comes mainly from the temperature each one
 draws heat from. The outdoor air swings below freezing every
 night, and below about 5 °C the outdoor coil frosts and has to be
@@ -86,16 +87,16 @@ either machine.
 .. figure:: ../_static/source_cop_timeseries.svg
     :alt: Two stacked panels over 72 hours. Panel (a): outdoor air
         swinging between about -8 and +4 °C, and ground-loop fluid
-        between about 12 and 15 °C. Panel (b): system COP of the
+        between about 12.5 and 15.4 °C. Panel (b): system COP of the
         air-source unit between about 2.1 and 2.6, and of the
-        ground-source unit between about 3.4 and 3.6.
+        ground-source unit between about 3.2 and 3.4.
     :align: center
     :width: 100%
 
     Source temperature (a) and system COP at the same duty (b) of an
     air-source and a ground-source unit over three winter days. The
     load is hot water only and the ground starts near its undisturbed
-    temperature, so the loop stays at 12–15 °C: in midwinter, with a
+    temperature, so the loop stays at 12.5–15.4 °C: in midwinter, with a
     space-heating load drawing on the field, the loop runs colder than
     this. The outdoor air is a synthetic profile (a 5 K daily swing on
     a 3 K cold spell), and each COP is the steady state of the running
@@ -124,12 +125,14 @@ coefficients.
     * - Compressor work
       - Three measured maps — volumetric efficiency η\ :sub:`v`,
         overall efficiency η\ :sub:`ov` (at the inverter input) and
-        heat-loss share f\ :sub:`loss` — fitted to 134 measured points of
-        one 46 cm³ R290 scroll compressor. η\ :sub:`v` and η\ :sub:`ov`
-        are evaluated at pressure ratio, shaft speed and evaporating
-        temperature, f\ :sub:`loss` at pressure ratio and shaft speed. No
+        heat-loss share f\ :sub:`loss` — with ten constants in all, fitted
+        to 134 measured points of one 46 cm³ R290 scroll compressor.
+        η\ :sub:`v` and f\ :sub:`loss` are evaluated at pressure ratio
+        and shaft speed, η\ :sub:`ov` at the isentropic work per m³ of
+        suction gas, the discharge pressure and the shaft speed. No
         isentropic or electromechanical efficiency is defined. A specific
-        machine is matched with :class:`~tmhp.CompressorMapScale` or
+        machine is matched with
+        :class:`~tmhp.CompressorMapScale` or
         :func:`~tmhp.calibrate_compressor`.
     * - Condenser / evaporator
       - |epsilon-ntu| heat exchanger model.

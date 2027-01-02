@@ -11,7 +11,7 @@ outdoor air. This is the model used in the
 :doc:`quick start </getting-started/quickstart>`.
 
 **Validation:** compared with the catalogues of 10 units, with the library's defaults: COP MAPE
-6.4 %, bias +1.2 %, 145 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
+6.0 %, bias +1.7 %, 138 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
 
 .. container:: model-navigation
 
@@ -57,7 +57,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-2.95. The model reports ``failure_reason == "none"`` and
+2.76. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the outdoor fan. In dynamic results,
 read ``runtime_fraction [-]`` for the share of each step the compressor
@@ -72,7 +72,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-ashpb
    :name: ashpb-operating-map
-   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.9 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.7 kW to over 40 kW. Requests below the smallest duty are off.
+   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.7 kW at −15 °C to 8.4 kW at 35 °C, and the largest from 16.2 kW to over 40 kW. Requests below the smallest duty are off.
 
    Steady results of the default 15 kW machine. The line is the largest duty, with the limit that
    holds it; select its name for the way past it. The step at 5 °C is the frost correction, which
@@ -88,7 +88,7 @@ Common failures
 ===============
 
 With R32 or R410A the controller lowers the tank limits from 60–65 °C
-to about 53–58 °C and says so in an
+to about 60–63 °C and says so in an
 :ref:`OperatingLimitWarning <first-cycle-warning>`. If ``failure_reason``
 is ``condensing_temp_above_max``, check the tank temperature and the
 compressor's condensing limit.

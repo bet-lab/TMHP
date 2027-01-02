@@ -35,7 +35,7 @@ Compressor maps and scale factors
 =================================
 
 .. automodule:: tmhp.compressor_efficiency
-    :members: CompressorMapScale, CompressorEfficiencies, check_efficiencies, map_eta_v, map_eta_ov, map_f_loss, InvalidCompressorEfficiency, COEFFICIENT_VERSION
+    :members: CompressorMapScale, CompressorEfficiencies, check_efficiencies, compression_work, map_eta_v, map_eta_ov, map_f_loss, InvalidCompressorEfficiency, COEFFICIENT_VERSION
     :show-inheritance:
 
 Compressor calibration

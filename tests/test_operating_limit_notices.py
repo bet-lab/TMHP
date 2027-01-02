@@ -71,16 +71,9 @@ def _notices(fn, action: str = "always"):
 
 @pytest.fixture(scope="module")
 def machines() -> dict:
-    """One machine per family and limit, built once.
-
-    The air-source machines keep the superheat stage of the discharge-temperature control only
-    (``x_suction_min=1``). On the compressor maps of 2026-11-21 (#222) the wet-suction stage holds the
-    discharge of R32 at ``T_dis_max`` until the pressure-ratio ceiling binds (the boiler at W55 runs down
-    to A-21 at suction quality 0.925 and stops on ``pr_above_max`` at A-25), so with that stage the
-    discharge limit is not reached in a reachable scenario.
-    """
+    """One machine per family and limit, built once (the default dry suction: the discharge limit stops R32)."""
     return {
-        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", x_suction_min=1.0),
+        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32"),
         "GSHPB": _quiet(tmhp.GroundSourceHeatPumpBoiler, source_fluid="water"),
         "WSHPB": _quiet(tmhp.WaterSourceHeatPumpBoiler),
         # A pressure-ratio ceiling just above the floor: no cycle for the lift asked.
@@ -92,7 +85,7 @@ def machines() -> dict:
             PR_cycle_min=1.0,
             PR_cycle_max=2.0,
         ),
-        "ASHP": _quiet(tmhp.AirSourceHeatPump, x_suction_min=1.0),
+        "ASHP": _quiet(tmhp.AirSourceHeatPump),
         "GSHP": _quiet(tmhp.GroundSourceHeatPump),
         "GSHP-pr": _quiet(tmhp.GroundSourceHeatPump, ref="R32", Ts=0.0, PR_cycle_max=1.6, R_b=0.12, t_max_s=3600),
     }
@@ -148,7 +141,7 @@ OFF_CASES = [
     ),
     (
         "ASHP",
-        dict(Q_r_iu=-6000.0, T0=-30.0),
+        dict(Q_r_iu=-6000.0, T0=-35.0),
         "discharge_temp_above_max",
         ["T_dis_max = 150 °C", "0 W of the 6000 W of heating requested"],
     ),
@@ -198,10 +191,11 @@ def test_steady_point_that_does_not_run_is_reported_once_in_words(machines, fami
 
 
 def test_frosted_request_reports_the_callers_duty_not_the_frost_free_one(machines):
-    # A-10/W55: the frost mean solves the frost-free cycle at 9353 W to deliver 8000 W.
+    # A-10/W55: the frost mean solves the frost-free cycle at about 9.9 kW to deliver 8000 W.
     _, (notice,) = _notices(lambda: machines["ASHPB"].analyze_steady(55.0, -10.0, 8000.0))
     text = str(notice.message)
-    assert "Q_ref_tank=8000" in text and "8000 W requested" in text and "9353" not in text
+    assert "Q_ref_tank=8000" in text and "8000 W requested" in text
+    assert set(re.findall(r"(\d+) W\b", text)) == {"0", "8000"}  # no other duty
     # The discharge temperature the refused cycle reached is named with its limit.
     reached = float(re.search(r"; (\d+) °C at this point", text).group(1))
     assert reached > 150.0
@@ -213,7 +207,7 @@ def test_frosted_request_reports_the_callers_duty_not_the_frost_free_one(machine
 
 # family, call, capacity_binding, delivered key
 LIMITED_CASES = [
-    ("ASHPB", dict(T_tank_w=55.0, T0=-5.0, Q_ref_tank=15000.0), "discharge_temperature", "Q_ref_tank [W]"),
+    ("ASHPB", dict(T_tank_w=55.0, T0=-7.0, Q_ref_tank=15000.0), "discharge_temperature", "Q_ref_tank [W]"),
     ("GSHPB", dict(T_tank_w=35.0, T_source=5.0, Q_ref_tank=8000.0), "source_fluid_freezing", "Q_ref_tank [W]"),
     ("WSHPB", dict(T_tank_w=35.0, T_source=5.0, Q_ref_tank=8000.0), "source_fluid_freezing", "Q_ref_tank [W]"),
     # The 1-20 K approach box of the earlier machine binds before the compressor does; in the present
@@ -280,7 +274,7 @@ def test_steady_filters_ignore_and_error(machines):
 
 def test_verbose_false_and_silenced_keep_the_row_and_drop_the_warning(machines):
     ashp = machines["ASHP"]
-    row, notices = _notices(lambda: ashp.analyze_steady(Q_r_iu=-6000.0, T0=-30.0, verbose=False))
+    row, notices = _notices(lambda: ashp.analyze_steady(Q_r_iu=-6000.0, T0=-35.0, verbose=False))
     assert notices == [] and row["failure_reason"] == "discharge_temp_above_max"
 
     def inside():
@@ -310,12 +304,12 @@ def test_solve_paths_print_nothing_to_standard_output(machines, capsys):
         for family, call, *_ in OFF_CASES + LIMITED_CASES:
             machines[family].analyze_steady(**call)
         # A ratio below the floor is held on it: a running row, flagged in its own key.
-        floor = machines["ASHPB"].analyze_steady(T_tank_w=20.0, T0=30.0, Q_ref_tank=15000.0)
+        floor = machines["ASHPB"].analyze_steady(T_tank_w=15.0, T0=30.0, Q_ref_tank=15000.0)
         dt, n = 300.0, 2
         machines["WSHPB"].analyze_dynamic(
             n * dt, dt, 30.0, np.zeros(n), np.full(n, 5.0), T_source_w_schedule=np.full(n, 1.0)
         )
-        machines["ASHP"].analyze_dynamic(2 * 600.0, 600.0, np.array([-2000.0, -6000.0]), np.array([7.0, -30.0]))
+        machines["ASHP"].analyze_dynamic(2 * 600.0, 600.0, np.array([-2000.0, -6000.0]), np.array([7.0, -35.0]))
     assert floor["hp_is_on"] and floor["pr_floor_active"]
     assert capsys.readouterr().out == ""
 
@@ -434,7 +428,7 @@ def test_boiler_dynamic_run_ends_with_one_summary_that_matches_the_frame(machine
 def test_space_dynamic_run_reports_the_unmet_load(machines):
     dt = 600.0
     load = np.array([-2000.0, -6000.0, -6000.0, 0.0])  # met, refused twice, not called
-    outdoor = np.array([7.0, -30.0, -30.0, 7.0])
+    outdoor = np.array([7.0, -35.0, -35.0, 7.0])
     df, notices = _notices(lambda: machines["ASHP"].analyze_dynamic(len(load) * dt, dt, load, outdoor))
     (notice,) = notices
     summary = df.attrs["operating_limits"]

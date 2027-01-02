@@ -15,7 +15,7 @@ another liquid.
 .. chart:: xy-chart
    :data: loop-liquid-limit
    :name: loop-liquid-limit-chart
-   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.5 °C, 30 % propylene glycol from −7.4 and −9.4 °C, and water from 5.8 and 3.7 °C. In warmer liquid all three reach the ceiling of the compressor, 9.6 kW at −16 °C and 16.7 kW at 12 °C.
+   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.6 °C, 30 % propylene glycol from −7.4 and −9.5 °C, and water from 5.8 and 3.6 °C. In warmer liquid all three reach the ceiling of the compressor, 9.9 kW at −16 °C and 16.9 kW at 12 °C.
 
    The largest duty of the default 8 kW GSHPB with a 50 °C tank, against the temperature of the
    liquid that arrives from the ground (``T_source``). Each liquid has its curve; at temperatures
@@ -25,7 +25,7 @@ another liquid.
 Between the open circle and the grey line the liquid sets the largest duty, not the compressor. The
 curves are steep because the liquid cools in proportion to the heat taken from it, by about 3 K at
 the nameplate duty. With the default liquid the machine delivers its 8 kW down to −5.5 °C and stops
-at −7.5 °C.
+at −7.6 °C.
 
 A larger loop flow cools less. At twice the default flow the machine delivers its 8 kW down to
 −6.7 °C. The larger flow also needs more pump power. The default ``E_pmp`` follows the capacity and
@@ -88,12 +88,12 @@ The comments of this example give the duty and the temperature of the liquid tha
 
    gshpb = tmhp.GroundSourceHeatPumpBoiler()  # 25 % ethylene glycol
    gshpb.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # 8.0 kW at −2.6 °C
-   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.2 kW at −7.9 °C
+   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.3 kW at −8.0 °C
    gshpb.analyze_steady(T_tank_w=50, T_source=-10, Q_ref_tank=8000)   # off
 
    water = tmhp.GroundSourceHeatPumpBoiler(source_fluid="water")
    water.analyze_steady(T_tank_w=50, T_source=10, Q_ref_tank=8000)    # 8.0 kW at 7.1 °C
-   water.analyze_steady(T_tank_w=50, T_source=5, Q_ref_tank=8000)     # 5.7 kW at 3.0 °C
+   water.analyze_steady(T_tank_w=50, T_source=5, Q_ref_tank=8000)     # 5.8 kW at 3.0 °C
    water.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # off
 
 In ``analyze_dynamic`` the limit is held on the liquid while the compressor runs
@@ -121,12 +121,12 @@ counts the reduced and the refused steps (:ref:`operating-limit-warning`).
 .. dropdown:: Why 3 K
 
    The evaporator surface is colder than the liquid that leaves it. With the default source heat
-   exchanger and flow the refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
-   (3.6 K at B0/W35), so the margin keeps the surface at about the freezing point.
+   exchanger and flow the refrigerant evaporates 3.2 K below the leaving liquid at the B0/W55 rating
+   (3.7 K at B0/W35), so the margin keeps the surface at about the freezing point.
 
    Only the leaving liquid is checked. Where the approach is larger, the refrigerant can be colder than
    the freezing point: with a 35 °C tank, a −5.1 °C source and 8 kW, the default liquid leaves at
-   −7.9 °C, 3.0 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.2 °C.
+   −7.9 °C, 3.0 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.4 °C.
 
    Installation rules of manufacturers ask for a freezing point 10–15 °F below the lowest *entering*
    temperature of the loop, which is 2.6–5.3 K below the leaving liquid at a loop difference of 3 K,
@@ -149,10 +149,9 @@ choice where the liquid from the ground stays above 6 °C.
 .. dropdown:: The six parts that do not follow the liquid
 
    ``UA_ground``
-      The conductance is the one you give, or the default from an approach temperature. It is not
-      reduced for the poorer film coefficient of a mixture: the default is stated at the mixture's heat
-      capacity rate, but its approach comes from tables that do not name the liquid and are read as
-      water. Pass a smaller value when you know it.
+      The conductance, ``hp_capacity / LMTD_ground_rated``, is not reduced for the poorer film
+      coefficient of a mixture: the default LMTD of 6.5 K does not name a liquid. Give a larger
+      ``LMTD_ground_rated`` (a smaller conductance) when you know it.
 
    Default pump power
       It is the ASHRAE grade B allowance for the capacity, whatever the liquid. A grade describes the
@@ -167,7 +166,7 @@ choice where the liquid from the ground stays above 6 °C.
       - The heat capacity flow of the coupled solver is 7 % too large. The borehole wall it reports is
         then too low by 3.4 % of the loop temperature difference. A wall given as 16 °C comes back as
         15.95 °C from the four boreholes of the example in :doc:`/concepts/shared/ground-flow`, and as
-        15.80 °C from the default GSHPB, which puts 8 kW on one borehole
+        15.79 °C from the default GSHPB, which puts 8 kW on one borehole
         (``ground_flow_control="optimal_power"``, 45 °C tank).
 
       A model whose ``source_fluid`` you chose says so in a ``UserWarning``. A model left on its default

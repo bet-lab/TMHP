@@ -45,8 +45,8 @@ that begin with ``T_bhe`` belong to the coil: ``T_bhe_f_in [°C]`` is the liquid
       - 3.58 L/min per kW
       - 3.84 L/min per kW
     * - Evaporator
-      - ``UA_water``
-      - ``UA_ground``, the same size
+      - ``LMTD_water_rated``, 6.5 K
+      - ``LMTD_ground_rated``, 6.5 K
     * - Rating point
       - W10/W55
       - B0/W55
@@ -71,20 +71,28 @@ the same warnings.
 - **Flow.** ``dV_b_f_lpm`` is the flow that the rated source heat cools by 3 K.
 - **Compressor.** Its speed is solved at :doc:`W10/W55 </concepts/shared/compressor>`, with water at
   50 °C entering the condenser and at 55 °C leaving it. At W10/W35 the default machine has a cycle COP
-  of 5.25.
+  of 5.41.
 
 Where the machine runs
 ======================
 
 The :ref:`operating map <wshpb-operating-map>` shows the smallest and the largest duty of the default
 machine over the temperature of the entering liquid. ``analyze_steady`` does not run a request below the
-smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.78 kW at its lowest speed,
+smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.69 kW at its lowest speed,
 which the off row gives in ``Q_min [W]``. How such a row reads, and why a dynamic run does not meet the
 case, is the same as for the GSHPB (:ref:`boiler-steady-min-capacity`).
 
 Against a hot tank the largest duty is the one the :ref:`condensing limit <condensing-limit>` leaves. A
-unit that charges on at this duty (:ref:`Charging at the condensing limit <reduced-duty-charging>`) has
-its set points capped for one source temperature: that of ``Ts``, also when you pass a schedule.
+dynamic run charges on at this duty (:ref:`Charging at the condensing limit <reduced-duty-charging>`),
+and the constructor caps the set points at the end of that charge for one source temperature: that of
+``Ts``, also when you pass a schedule.
+
+With ``Ts`` at 5 °C or colder the freezing limit of the loop water withholds the reduced duty, and the
+cap is the *cut-out*, the tank temperature at which the nameplate duty meets the condensing limit. That
+cap holds in the whole run, so for warmer water in ``T_source_w_schedule`` give a ``Ts`` typical of it.
+The loop liquid is colder than the source water by the coil's approach. With ``Ts`` from 5.30 to 5.57 °C
+with R290, and from 5.63 to 5.95 °C with R32, the higher cap therefore stands although steps on water at
+``Ts`` are withheld, and the tank is held at the cut-out.
 
 Loop liquid and its freezing limit
 ==================================

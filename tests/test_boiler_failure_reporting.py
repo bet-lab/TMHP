@@ -35,7 +35,6 @@ import numpy as np
 import pytest
 
 from tmhp import AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
-from tmhp.compressor_efficiency import IDENTITY_SCALE
 from tmhp.constants import c_w, rho_w
 from tmhp.dynamic_context import unphysical_cycle_detail
 
@@ -132,10 +131,14 @@ def _collapse_above(pr_limit: float, value: float = 0.003) -> CompressorDouble:
     which sets the discharge enthalpy the same way (``h_2s - h_1`` over it).
     """
 
-    def eta_ov(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
-        return value if pressure_ratio > pr_limit else IDENTITY_SCALE.eta_ov(pressure_ratio, rps, T_evap_C)
+    class Collapse(CompressorDouble):
+        """The default maps, with the overall efficiency replaced above the limit."""
 
-    return CompressorDouble(eta_ov=eta_ov)
+        def evaluate(self, pressure_ratio, rps, P_discharge, work):
+            maps = super().evaluate(pressure_ratio, rps, P_discharge, work)
+            return maps._replace(eta_ov=value) if pressure_ratio > pr_limit else maps
+
+    return Collapse()
 
 
 # (family, refrigerant, analyze_steady inputs, PR above which eta_ov collapses)

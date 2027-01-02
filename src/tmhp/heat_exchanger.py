@@ -13,8 +13,10 @@ from ._hx_conductance import calc_UA_from_inlet_difference as calc_UA_from_inlet
 from ._hx_conductance import calc_UA_from_leaving_approach as calc_UA_from_leaving_approach
 from .air_properties import air_density
 from .constants import P0_PA, c_a, c_w, rho_a, rho_w
+from .default_inputs import TANK_HX_STRATUM
 from .defrost import saturation_humidity_ratio
 from .reference_state import (
+    ExchangerInput,
     Fluid,  # noqa: F401 -- named by the annotations AirCoilSide inherits; the docs build resolves them here
     HXSide,
 )
@@ -160,6 +162,27 @@ def tank_hx_rating_side(T_out_C: float, UA: float, m_dot_w: float, Q_rated: floa
     if m_dot_w > 0:
         return HXSide("water", T_out_C - Q_rated / (m_dot_w * c_w), UA, m_dot_w / rho_w)
     return HXSide("tank", T_out_C, UA)
+
+
+def tank_hx_input(LMTD_rated: float | None, UA: float | None, m_dot_w_rated: float) -> ExchangerInput:
+    """A boiler's tank heat exchanger as its constructor received it (``LMTD_tank_hx_rated``, #311).
+
+    ``LMTD_rated`` [K] is the ``LMTD_tank_hx_rated`` argument and ``UA`` [W/K]
+    the deprecated ``UA_tank_hx`` (``None``: not given). With circulating
+    water (``m_dot_w_rated`` [kg/s] > 0) the plate condenser's default stands
+    in when neither is given; the no-flow coil (``m_dot_w_rated = 0``) has
+    none, because its LMTD (condensing minus tank temperature at the nameplate)
+    depends on the installation.
+    """
+    return ExchangerInput(
+        "LMTD_tank_hx_rated",
+        LMTD_rated,
+        TANK_HX_STRATUM if m_dot_w_rated > 0 else None,
+        "UA_tank_hx",
+        UA,
+        missing="m_dot_w_rated=0 selects a tank heat exchanger without circulating water (an immersed or wrapped "
+        "coil), whose LMTD (condensing minus tank temperature at hp_capacity) has no default",
+    )
 
 
 def resolve_fan_flow_limits(
@@ -544,6 +567,7 @@ def calc_HX_perf_for_target_heat(
     custom_fan_curve=False,
     rho_air=None,
     w_a_in=None,
+    spare_area=False,
 ):
     """Numerically solve for the air-side flow rate of an ε-NTU heat exchanger.
 
@@ -604,6 +628,16 @@ def calc_HX_perf_for_target_heat(
     heat and the airflow are unchanged, the leaving air is warmer and drier
     than on the line, and more of the heat is latent.
 
+    **Spare area** (``spare_area=True``). Without it a coil that carries more
+    than the duty even at the fan's smallest airflow has not converged. An
+    evaporator at the smallest approach its suction superheat admits
+    (:mod:`tmhp._superheat`) runs there all the same: the evaporating
+    temperature does not rise any further, and the area beyond the duty
+    superheats the vapour. The fan runs at its smallest airflow, the heat is
+    the duty, and ``epsilon`` and ``UA`` are those of the area in use,
+    ``epsilon = Q / (C dT)`` and ``UA = -C ln(1 - epsilon)``.
+    ``min_flow_capacity_margin_W`` is then 0.
+
     Parameters
     ----------
     Q_ref_target : float
@@ -623,6 +657,9 @@ def calc_HX_perf_for_target_heat(
         Active flag.
     exponent : float
         UA scaling exponent (default: 0.71).
+    spare_area : bool
+        Whether a coil that carries more than the duty at the smallest airflow
+        runs there with area to spare (see above).
 
     # Legacy aliases (optional)
     T_ou_a_in_C : float, optional
@@ -741,8 +778,11 @@ def calc_HX_perf_for_target_heat(
     # through the approach temperature, so the coil is converged within the same
     # tolerance as the generic curve.
     tolerance = 0.0 if custom_fan_curve and dV_min != dV_max else max(0.01, 1e-5 * abs(Q_ref_target))
+    spare = False
     if min_limit:
         dV_sol, converged = dV_min, bool(abs(err_min) <= tolerance)
+        if spare_area and not converged:
+            spare = converged = True
     elif max_limit:
         dV_sol, converged = dV_max, bool(abs(err_max) <= tolerance)
     elif err_min < 0 < err_max:
@@ -767,6 +807,11 @@ def calc_HX_perf_for_target_heat(
     UA_sol = calc_UA_from_dV_fan(dV_sol, dV_fan_ref, A_cross, UA_rated, exponent)
     C_air_sol = C_air_per_flow * dV_sol
     eps_sol = 1 - np.exp(-UA_sol / C_air_sol) if dV_sol > 0 else 0.0
+    if spare:
+        # The part of the area that carries the duty.
+        eps_sol = Q_ref_target / (C_air_sol * dT_drive)
+        UA_sol = -C_air_sol * np.log1p(-eps_sol)
+        err_min = 0.0
 
     # Exit air temperature (before fan heat if any)
     T_a_mid_K = T_a_in_K - (T_a_in_K - T_ref_sat_K) * eps_sol

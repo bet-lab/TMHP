@@ -4,7 +4,7 @@ With only ``hp_capacity`` given, the loop flow, pump power and borefield scale
 with it, so the ground side is the same at every size. The indoor airflow is
 the largest fan step water-to-air units of that capacity publish
 (:mod:`tmhp.default_inputs`, #86), which is not proportional to the capacity:
-large units move less air per kW, and the rating-point COP falls by 12 % from
+large units move less air per kW, and the rating-point COP falls by 10 % from
 3 kW to 100 kW for that reason alone -- with an airflow proportional to the
 capacity it does not depend on the capacity at all. A value the caller
 supplies is used as given, and a loop the caller sized badly is reported, not
@@ -173,7 +173,7 @@ def test_every_default_scales_with_the_capacity(by_capacity):
         assert model.Re_bhe_ref > 2300
     assert by_capacity[30000.0].n_boreholes == 6 and by_capacity[100000.0].n_boreholes == 16
     # Less air per kW in a larger unit (333 m3/h per kW at 3 kW, 181 at 100 kW), so the indoor coil
-    # asks for a larger lift and the rated speed rises with the size (43.0 to 50.6 rev/s) -- inside
+    # asks for a larger lift and the rated speed rises with the size (37.9 to 45.5 rev/s) -- inside
     # the fitted speed range of the efficiency maps at every size.
     per_watt = [by_capacity[cap].dV_iu_fan_a_ref / cap for cap in CAPACITIES]
     speeds = [by_capacity[cap].rps_rated for cap in CAPACITIES]
@@ -212,15 +212,18 @@ def test_rating_point_cop_depends_on_the_capacity_through_the_indoor_airflow_onl
         assert row["Q_ref_iu [W]"] == pytest.approx(cap, rel=1e-9)
         assert 2.5 < row["T_bhe_f_out [°C]"] - row["T_bhe_f_in [°C]"] < 3.5
         assert row["E_pmp [W]"] / cap == pytest.approx(75.0 / 3516.853)
-    # What is left between the sizes is the catalogue airflow (the test above): 4.02 at 3 kW,
-    # 3.94 at 4 kW, 3.58 at 30 kW, 3.52 at 100 kW with the default maps of #217 (4.13, 4.05, 3.69
-    # and 3.62 with the rotary-compressor models; 4.09, 4.05, 3.82 and 3.77 with the earlier
-    # compressor map: a ratio of 0.92, then 0.88, now 0.875).
+    # What is left between the sizes is the catalogue airflow (the test above): 4.26 at 3 kW,
+    # 4.20 at 4 kW, 3.90 at 30 kW, 3.84 at 100 kW with the ten-constant maps (#442; 3.90, 3.85, 3.59
+    # and 3.54 before them, with the rating-point LMTD defaults of #311, whose indoor-coil
+    # conductance is proportional to the capacity; 4.02, 3.94, 3.58 and 3.52 with the
+    # default maps of #217, when it fell with the airflow per watt; 4.13, 4.05, 3.69 and 3.62 with the
+    # rotary-compressor models; 4.09, 4.05, 3.82 and 3.77 with the earlier compressor map: a ratio
+    # of 0.92, then 0.88, 0.875, 0.907, now 0.903).
     cops = [rows[cap]["cop_sys [-]"] for cap in CAPACITIES]
     assert cops == sorted(cops, reverse=True)
-    assert 0.85 < cops[-1] / cops[0] < 0.90
-    assert rows[4000.0]["cop_sys [-]"] == pytest.approx(3.937, rel=2e-3)
-    assert 3.2 < rows[4000.0]["cop_sys [-]"] < 4.2
+    assert 0.88 < cops[-1] / cops[0] < 0.93
+    assert rows[4000.0]["cop_sys [-]"] == pytest.approx(4.200, rel=2e-3)
+    assert 3.2 < rows[4000.0]["cop_sys [-]"] < 4.5
 
 
 def test_rated_duty_is_delivered_with_a_plausible_supply_air_temperature(by_capacity):
@@ -250,8 +253,8 @@ def test_borehole_wall_rating_no_longer_collapses_with_the_capacity():
     # airflow is smaller per kW in a large unit, and the default indoor coil
     # holds the leaving approach of real water-to-air coils at that airflow
     # (#115-#118), so the air leaves warmer and the condensing temperature is
-    # higher: 3.68 at 4 kW and 3.27 at 30 kW (-11 %; 3.743 and 3.446 with the
-    # earlier 0.08 W/K per W coil).
+    # higher: 3.87 at 4 kW and 3.53 at 30 kW (-9 %; 3.743 and 3.446 with the
+    # earlier 0.08 W/K per W coil and the maps of then).
     cops = {}
     for cap in (4000.0, 30000.0):
         row = build(hp_capacity=cap).analyze_steady(Q_r_iu=-cap, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
@@ -419,6 +422,6 @@ def test_ground_closure_at_the_pressure_ratio_floor_closes_every_candidate():
     # room air, 3.9 % lighter than standard air, another 0.9 W, #96 -- 372.6 W in all).
     # 354.6 W with the catalogue displacement and indoor airflow of a 4 kW R32 unit (#86); 303.3 W
     # with the rotary-compressor default efficiencies and approach-temperature conductances; 406.1 W
-    # with the default maps of #217 (this low-lift cooling point sits on the pressure-ratio floor
-    # 1.5 at 26 rev/s, where the measured scroll over-compresses: eta_cmp_isen 0.51).
-    assert row["E_tot [W]"] == pytest.approx(406.1, rel=2e-3)
+    # with the default maps of #217 and 400.9 W with the ten-constant maps (#442). This low-lift cooling
+    # point sits on the pressure-ratio floor 1.5 at 26 rev/s.
+    assert row["E_tot [W]"] == pytest.approx(400.9, rel=2e-3)

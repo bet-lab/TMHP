@@ -184,32 +184,34 @@ def check_envelope(model: object, r: Result) -> list[str]:
 
 
 def check_suction_quality(model: object, r: Result) -> list[str]:
-    """Suction is dry vapour, except under discharge-temperature control (x >= x_suction_min).
+    """The suction is the state the row reports: dry, unless the optional discharge-temperature control wetted it.
 
-    The reported quality must also be the state's own: ``h_cmp_in`` equals the
-    saturated enthalpy at that quality, or lies at or above the dew point.
+    With ``x_suction_min`` at its default of 1 the control is off (issue #357): the reported quality is 1 and
+    ``discharge_control`` is false. Below 1 a controlled row may report a quality down to ``x_suction_min``. Either
+    way ``h_cmp_in`` is the enthalpy of that state: at or above the dew point of the suction pressure for a quality of
+    1, the two-phase enthalpy below it.
     """
     from CoolProp.CoolProp import PropsSI
 
-    v: list[str] = []
-    x = num(r, "x_ref_cmp_in [-]")
+    x = num(r, "quality_ref_cmp_in [-]")
     controlled = bool(r.get("discharge_control", False))
-    x_min = getattr(model, "x_suction_min", None)
+    x_min = float(getattr(model, "x_suction_min", 1.0))
     if not math.isfinite(x):
-        return [f"suction_quality_missing: x_ref_cmp_in={_fmt(x)}"]
-    if controlled:
-        if x_min is None or not x >= x_min - 1e-9:
-            v.append(f"suction_quality_below_min: x={_fmt(x)} x_suction_min={x_min}")
-    elif x != 1.0:
-        v.append(f"suction_wet_without_control: x={_fmt(x)}")
+        return [f"suction_quality_missing: quality_ref_cmp_in={_fmt(x)}"]
+    v: list[str] = []
+    if controlled and not x_min < 1.0:
+        v.append(f"suction_control_while_off: discharge_control=True x_suction_min={x_min}")
+    if x < 1.0 and not (controlled and x >= x_min - 1e-9):
+        v.append(f"suction_wet: x={_fmt(x)} discharge_control={controlled} x_suction_min={x_min}")
     ref = getattr(model, "ref", None)
     P1, h1 = num(r, "P_ref_cmp_in [Pa]"), num(r, "h_ref_cmp_in [J/kg]")
-    if ref is not None and math.isfinite(P1) and math.isfinite(h1):
-        h_x = PropsSI("H", "P", P1, "Q", min(x, 1.0), ref)
-        if x < 1.0 and abs(h1 - h_x) > 1e-6 * abs(h_x) + 1.0:
-            v.append(f"suction_state_inconsistent: h1={_fmt(h1)} h(x={_fmt(x)})={_fmt(h_x)}")
-        if x >= 1.0 and h1 < h_x - 1.0:
-            v.append(f"suction_wet_unreported: h1={_fmt(h1)} < h_dew={_fmt(h_x)}")
+    if ref is None or not (math.isfinite(P1) and math.isfinite(h1)):
+        return [*v, f"suction_state_missing: P_cmp_in={_fmt(P1)} h_cmp_in={_fmt(h1)}"]
+    h_x = PropsSI("H", "P", P1, "Q", min(x, 1.0), ref)
+    if x < 1.0 and abs(h1 - h_x) > 1e-6 * abs(h_x) + 1.0:
+        v.append(f"suction_state_inconsistent: h1={_fmt(h1)} h(x={_fmt(x)})={_fmt(h_x)}")
+    if x >= 1.0 and h1 < h_x - 1.0:
+        v.append(f"suction_wet: h1={_fmt(h1)} < h_dew={_fmt(h_x)}")
     return v
 
 

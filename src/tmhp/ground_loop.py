@@ -351,12 +351,20 @@ def ground_result_diagnostics(
     UA: float,
     available: float,
     required: float,
+    *,
+    spare_area: bool = False,
 ) -> None:
-    """Attach auditable component values; feasibility requires duty equality."""
+    """Attach auditable component values; feasibility requires duty equality.
+
+    ``spare_area``: the exchanger is an evaporator at the smallest approach the
+    superheat admits (:func:`tmhp._superheat.spare_evaporator_area`), so it may
+    be able to carry more than the cycle takes.
+    """
     active = result.get("hp_is_on", False)
     if settings["active"] and not active:
         result["dV_bhe_f [m3/s]"] = 0.0
     margin = available - required
+    tolerance = max(0.01, 1e-5 * required)
     result.update(
         {
             "ground_flow_control": settings["control"],
@@ -382,7 +390,7 @@ def ground_result_diagnostics(
             "Q_ref_required [W]": required,
             "hx_capacity_margin [W]": margin,
             "hx_capacity_ratio": available / required if required > 0 else math.nan,
-            "hx_feasible": abs(margin) <= max(0.01, 1e-5 * required),
+            "hx_feasible": margin >= -tolerance and (spare_area or margin <= tolerance),
             "approach_solver_success": False,
             "approach_at_bound": False,
             "flow_optimizer_success": False,

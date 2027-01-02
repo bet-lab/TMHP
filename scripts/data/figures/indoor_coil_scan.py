@@ -60,7 +60,7 @@ def build() -> dict[str, Any]:
                 "unit": "%",
                 "digits": 1,
                 "height": 250,
-                "domain": [-35, 20],
+                "domain": [-35, 25],
                 "ticks": [-30, -20, -10, 0, 10, 20],
                 "limits": [{"value": 0, "label": "Catalogue"}],
             }

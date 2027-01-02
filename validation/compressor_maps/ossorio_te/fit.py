@@ -1,27 +1,29 @@
-"""Fit the default compressor efficiency maps to the Ossorio R290 scroll measurements (#217, #218).
+"""Fit the default compressor efficiency maps to the Ossorio R290 scroll measurements (#217, #218, #442).
 
-Reads   validation/coefficients/ossorio-r290-2026-11-30/ossorio_thesis_r290_134.csv
+Reads   validation/coefficients/ossorio-r290-2027-01-01/ossorio_thesis_r290_134.csv
         (134 measured points, Ossorio PhD thesis Appendix 1, PDF pp. 244-252; the same tests as
         Compressor A of Ossorio & Navarro-Peris 2023, ATE 230:120725: 46 cm3 R290 scroll, 30-110 rev/s)
-Writes  points.csv         efficiencies derived from each measured point
-        coefficients.json  the three maps, their scores (in-sample and 10-fold CV) and data domain
+Writes  points.csv         efficiencies, discharge pressure and compression work of each measured point
+        coefficients.json  the three maps, their scores (fit and left-out test condition) and data domain
 
-Efficiencies from a measured point (CoolProp HEOS, Propane), power = compressor + inverter input::
+Quantities of a measured point (CoolProp HEOS, Propane), power = compressor + inverter input::
 
     eta_v  = m_dot / (rho_1 V N)                  V = 46 cm3/rev
     eta_ov = m_dot (h_2s - h_1) / W_total
     f_loss = 1 - m_dot (h_2 - h_1) / W_total       h_2 from the measured discharge temperature
+    w      = rho_1 (h_2s - h_1)                    isentropic work of 1 m3 of suction gas [bar]
 
-Maps (N the speed in rev/s, T_e the evaporating saturation temperature in C, both as they are; #247)::
+Maps (ten constants, #442), with n = N / 60 rev/s and the discharge pressure p_c [bar]::
 
-    eta_v  = c . [1, PR, PR^2, N, N^2, PR N, T_e]
-    f_loss = c . [1, PR, PR^2, N, N^2, PR N]
-    eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e]        l = ln PR
+    w / eta_ov = c . [w, p_c, p_c / n, n^2]
+    eta_v      = c . [1, PR, PR / n]
+    f_loss     = c . [1, PR, PR / n]
 
-``eta_ov`` keeps the cubic in ln PR: it rises steeply at low pressure ratios and falls slowly at high
-ones, which a quadratic in PR does not follow (10-fold CV RMSE 0.0221 against 0.0503). For ``eta_v`` and
-``f_loss`` the PR quadratic does as well with one term fewer (``form_compare.py``). ``f_loss`` has no T_e
-term: adding one does not lower its error.
+``w / eta_ov`` is the electrical input per 1 m3 of suction gas. Each map is a linear least-squares fit. The
+rows of ``eta_ov`` are weighted with ``eta_ov^2 / w``, which makes the fitted error that of ``eta_ov`` itself to
+first order, so that the three maps are all fitted to their own values.
+
+``compare.py`` scores these forms against the polynomials of 21 constants they replace.
 
     uv run python -m validation.compressor_maps.ossorio_te.fit
 """
@@ -38,26 +40,26 @@ import pandas as pd
 from scipy.spatial import ConvexHull
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-VERSION = "ossorio-r290-2026-11-30"
+VERSION = "ossorio-r290-2027-01-01"
 ARCHIVE = REPO_ROOT / "validation" / "coefficients" / VERSION
 DATA = ARCHIVE / "ossorio_thesis_r290_134.csv"
 FLUID = "Propane"
 DISPLACEMENT_M3 = 46e-6
-FOLDS = 10
-SEED = 0
+#: Speed [rev/s] the maps divide by, n = N / N_REF_RPS.
+N_REF_RPS = 60.0
+#: The measured saturation temperatures scatter by less than this about the test matrix [K].
+CONDITION_STEP_K = 5.0
 
-#: quantity -> whether the map has the evaporating-temperature term
-TE_TERM = {"eta_v": True, "eta_ov": True, "f_loss": False}
-#: quantity -> pressure-ratio basis: "pr" (quadratic in PR) or "ln_pr" (cubic in ln PR) (#247)
-PR_BASIS = {"eta_v": "pr", "eta_ov": "ln_pr", "f_loss": "pr"}
+QUANTITIES = ("eta_v", "eta_ov", "f_loss")
 TERMS = {
-    "pr": ["1", "PR", "PR^2", "N", "N^2", "N PR"],
-    "ln_pr": ["1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR"],
+    "eta_v": ["1", "PR", "PR/n"],
+    "eta_ov": ["w", "p_c", "p_c/n", "n^2"],
+    "f_loss": ["1", "PR", "PR/n"],
 }
 
 
 def derive(frame: pd.DataFrame) -> pd.DataFrame:
-    """Efficiencies of each measured point."""
+    """Efficiencies, discharge pressure [bar] and compression work [bar] of each measured point."""
     rows = []
     for r in frame.itertuples(index=False):
         te_k, tc_k = r.Tevap_C + 273.15, r.Tcond_C + 273.15
@@ -78,6 +80,8 @@ def derive(frame: pd.DataFrame) -> pd.DataFrame:
                 T_cond_C=r.Tcond_C,
                 N_rps=float(r.speed_rps),
                 PR=p_c / p_e,
+                p_cond_bar=p_c / 1e5,
+                w_bar=rho1 * (h2s - h1) / 1e5,
                 eta_v=m_dot / (rho1 * DISPLACEMENT_M3 * r.speed_rps),
                 eta_ov=m_dot * (h2s - h1) / w_total,
                 f_loss=1.0 - m_dot * (h2 - h1) / w_total,
@@ -88,24 +92,41 @@ def derive(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def basis(pressure_ratio, rps, t_evap_c=None, pr_basis: str = "ln_pr") -> np.ndarray:
-    """Design matrix of a map (``t_evap_c=None``: no evaporating-temperature term; ``pr_basis`` as PR_BASIS)."""
-    pr = np.asarray(pressure_ratio, dtype=float)
-    n = np.asarray(rps, dtype=float)
-    if pr_basis == "pr":
-        columns = [np.ones_like(pr), pr, pr**2, n, n**2, pr * n]
-    elif pr_basis == "ln_pr":
-        log_pr = np.log(pr)
-        columns = [np.ones_like(log_pr), log_pr, log_pr**2, log_pr**3, n, n**2, log_pr * n]
-    else:
-        raise ValueError(f"pr_basis must be 'pr' or 'ln_pr', got {pr_basis!r}")
-    if t_evap_c is not None:
-        columns.append(np.asarray(t_evap_c, dtype=float))
-    return np.column_stack(columns)
+def system(points: pd.DataFrame, quantity: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Design matrix, target and row weight of the linear least-squares fit of one map.
+
+    ``points`` needs ``PR``, ``N_rps`` and, for ``eta_ov``, ``p_cond_bar`` and ``w_bar``.
+    """
+    n = points.N_rps.to_numpy(dtype=float) / N_REF_RPS
+    y = points[quantity].to_numpy(dtype=float)
+    if quantity == "eta_ov":
+        w, p_c = (points[name].to_numpy(dtype=float) for name in ("w_bar", "p_cond_bar"))
+        return np.column_stack([w, p_c, p_c / n, n**2]), w / y, y**2 / w
+    pr = points.PR.to_numpy(dtype=float)
+    return np.column_stack([np.ones_like(pr), pr, pr / n]), y, np.ones_like(y)
 
 
-def _design(points: pd.DataFrame, quantity: str) -> np.ndarray:
-    return basis(points.PR, points.N_rps, points.T_evap_C if TE_TERM[quantity] else None, PR_BASIS[quantity])
+def solve(points: pd.DataFrame, quantity: str) -> np.ndarray:
+    """Least-squares constants of one map."""
+    a, y, weight = system(points, quantity)
+    return np.linalg.lstsq(a * weight[:, None], y * weight, rcond=None)[0]
+
+
+def evaluate(points: pd.DataFrame, quantity: str, coefficients: np.ndarray) -> np.ndarray:
+    """Values of ``quantity`` the map gives at ``points``."""
+    value = system(points, quantity)[0] @ coefficients
+    return points.w_bar.to_numpy(dtype=float) / value if quantity == "eta_ov" else value
+
+
+def conditions(points: pd.DataFrame) -> np.ndarray:
+    """Number of the test condition (evaporating and condensing temperature) of each point.
+
+    One condition is measured at up to five speeds; its points are left out together.
+    """
+    step = CONDITION_STEP_K
+    nominal = [(round(te / step), round(tc / step)) for te, tc in zip(points.T_evap_C, points.T_cond_C, strict=True)]
+    order = {key: i for i, key in enumerate(sorted(set(nominal)))}
+    return np.array([order[key] for key in nominal])
 
 
 def _rmse(residual) -> float:
@@ -113,24 +134,23 @@ def _rmse(residual) -> float:
 
 
 def fit(points: pd.DataFrame) -> dict:
-    """Least-squares coefficients, in-sample and 10-fold CV RMSE of each map."""
-    folds = np.random.default_rng(SEED).permutation(len(points)) % FOLDS
+    """Constants of each map, with the RMSE of the fit and of the left-out test conditions."""
+    condition = conditions(points)
     out = {}
-    for quantity in TE_TERM:
+    for quantity in QUANTITIES:
         y = points[quantity].to_numpy()
-        a = _design(points, quantity)
-        coefficients = np.linalg.lstsq(a, y, rcond=None)[0]
-        cv = np.empty_like(y)
-        for k in range(FOLDS):
-            train = folds != k
-            c_k = np.linalg.lstsq(a[train], y[train], rcond=None)[0]
-            cv[~train] = a[~train] @ c_k
+        coefficients = solve(points, quantity)
+        residual = evaluate(points, quantity, coefficients) - y
+        left_out = np.empty_like(y)
+        for c in np.unique(condition):
+            out_ = condition == c
+            left_out[out_] = evaluate(points[out_], quantity, solve(points[~out_], quantity))
         out[quantity] = dict(
-            terms=TERMS[PR_BASIS[quantity]] + (["T_e"] if TE_TERM[quantity] else []),
+            terms=TERMS[quantity],
             coefficients=[float(v) for v in coefficients],
-            rmse=_rmse(a @ coefficients - y),
-            cv_rmse=_rmse(cv - y),
-            max_abs_error=float(np.max(np.abs(a @ coefficients - y))),
+            rmse=_rmse(residual),
+            left_out_rmse=_rmse(left_out - y),
+            max_abs_error=float(np.max(np.abs(residual))),
         )
     return out
 
@@ -156,12 +176,12 @@ def main() -> None:
         compressor="46 cm3/rev R290 scroll, superheat about 10 K, 30-110 rev/s",
         power_basis="compressor + inverter input (no separate inverter model, #217)",
         form=(
-            "eta_v, f_loss = c . [1, PR, PR^2, N, N^2, PR N (, T_e)]; eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e], "
-            "l = ln PR; N the speed in rev/s, T_e the evaporating saturation temperature in C; "
-            "eta_v and eta_ov have T_e, f_loss not"
+            "w / eta_ov = c . [w, p_c, p_c/n, n^2]; eta_v, f_loss = c . [1, PR, PR/n]; n = N / N_ref, N the speed "
+            "in rev/s; p_c the discharge pressure in bar; w = rho_1 (h_2s - h_1) in bar (1 bar = 100 kJ/m3)"
         ),
+        N_ref_rps=N_REF_RPS,
         points=len(points),
-        cv=dict(folds=FOLDS, seed=SEED),
+        left_out=dict(unit="one (T_evap, T_cond) test condition", conditions=int(conditions(points).max()) + 1),
         maps=maps,
         domain=dict(
             hull_PR_Te=hull(points),
@@ -176,7 +196,7 @@ def main() -> None:
         environment=dict(CoolProp=CoolProp.__version__, fluid=FLUID),
     )
     (ARCHIVE / "coefficients.json").write_text(json.dumps(payload, indent=2) + "\n")
-    print(json.dumps({q: {k: v for k, v in m.items() if k != "coefficients"} for q, m in maps.items()}, indent=1))
+    print(json.dumps(maps, indent=1))
 
 
 if __name__ == "__main__":

@@ -58,20 +58,20 @@ condition of the model (:doc:`/concepts/shared/compressor`) and moves little:
       - 110
       - 203
     * - 15 kW ASHPB: rated speed [rev/s]
-      - 55
+      - 57
       - 58
-      - 61
-      - 61
+      - 60
+      - 59
     * - 8 kW GSHPB: displacement [cm³/rev]
       - 24
       - 45
       - 59
       - 108
     * - 8 kW GSHPB: rated speed [rev/s]
-      - 63
+      - 66
       - 67
-      - 72
-      - 72
+      - 71
+      - 69
 
 Every rated speed lies inside the 30–110 rev/s of the data behind the default
 compressor maps. The machine is thus another one for each fluid. Changing ``ref``

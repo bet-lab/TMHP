@@ -145,7 +145,8 @@ window.tmhpCharts = (() => {
   /**
    * Lines and shades that explain a plot. `limits` are dashed lines at a value, with their label at the right end or,
    * with `left`, at the left; `bands` shade a stretch of the axis; `marks` are dashed lines at one place on it, with
-   * their label on the right, or on the left with `left` or where the right has no room.
+   * their label on the right, or on the left with `left` or where the right has no room. The label is at the top of the
+   * plot, or at the bottom with `low`.
    */
   function annotate(plot, { limits = [], bands = [], marks = [] }) {
     const placed = [];
@@ -169,7 +170,7 @@ window.tmhpCharts = (() => {
     // From the right end: a label that goes to the left of its line there leaves the next one to find its side.
     for (const mark of [...marks].sort((a, b) => b.at - a.at)) {
       const x = plot.x(mark.at);
-      const y = plot.top + 12;
+      const y = mark.low ? plot.bottom - 12 : plot.top + 12;
       plot.plot.append(svg("line", { class: "tc-mark", x1: x, x2: x, y1: plot.top, y2: plot.bottom }));
       if (!mark.label) continue;
       const right = free(x + 6, x + 6 + wide(mark.label), y);

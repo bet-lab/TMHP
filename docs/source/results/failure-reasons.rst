@@ -64,10 +64,10 @@ the largest one that runs.
 .. chart:: xy-chart
    :data: request-and-delivery
    :name: request-and-delivery-chart
-   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW.
+   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.0 kW the unit is off. From there to 9.2 kW it delivers the request. Every larger request gets 9.2 kW.
 
    An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
-   delivers 8,968 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or
+   delivers 9,157 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or
    40 kW alike, with ``capacity_binding == "compressor"``.
 
 :ref:`capacity-binding` lists the values of ``capacity_binding`` with what to
@@ -81,9 +81,8 @@ change for each.
   ``failure_reason == "compressor_max_speed"``, ``capacity_clamped == "max"``
   and ``capacity_binding`` ``None``;
 * a request that fails for a reason a smaller duty does not cure:
-  ``cycle_invalid`` in most cases, ``t_cond_below_t_in``,
-  ``optimizer_failed``, and ASHPB's ``hx_not_converged`` with
-  ``failure_detail == "outdoor_coil_excess_at_min_airflow"``.
+  ``cycle_invalid`` in most cases, ``t_cond_below_t_in`` and
+  ``optimizer_failed``.
 
 .. dropdown:: Which limits a smaller duty cures, and which one the row names
 
@@ -104,7 +103,8 @@ change for each.
             ``failure_detail == "discharge_state_undefined"``
           - ``"discharge_temperature"``
           - A smaller condenser approach lowers the condensing pressure and
-            with it the discharge temperature.
+            with it the discharge temperature, down to a middle speed. At a
+            lower speed the discharge is hotter again.
         * - ``pr_above_max``
           - ``"pressure_ratio"``
           - The condenser and the source heat exchanger both need a smaller
@@ -146,10 +146,12 @@ change for each.
 
     When the search finds no smaller duty that runs, the result is the off
     state with the request's own ``failure_reason``; a boiler whose smallest
-    duty tried condenses above the limit reports ``condensing_temp_above_max``
-    instead, since every larger duty does too. With ``T_cond_max=None`` a
-    request with no cycle stays a failure: the largest smaller duty would sit
-    on the critical point itself, a state no machine runs at.
+    duty tried is refused by the discharge or the condensing temperature reports
+    ``discharge_temp_above_max`` or ``condensing_temp_above_max`` instead, since
+    that limit keeps the unit off whatever stopped the larger duties. With
+    ``T_cond_max=None`` a request with no cycle stays a failure: the largest
+    smaller duty would sit on the critical point itself, a state no machine runs
+    at.
 
 .. dropdown:: Limits that only reduce the duty
 
@@ -213,11 +215,7 @@ The meaning and the advice are the words of the warnings
 
       A boiler reports it when its search of smaller duties finds none that
       runs: otherwise it runs at the duty the search finds
-      (``capacity_clamped == "max"``). ASHPB reports it at once, without a
-      search, when its outdoor coil absorbs more than the cycle takes at the
-      smallest airflow (``failure_detail ==
-      "outdoor_coil_excess_at_min_airflow"``): a smaller duty makes that worse.
-      :ref:`failure-detail` lists the fan limits.
+      (``capacity_clamped == "max"``). :ref:`failure-detail` lists the fan limits.
 
 .. failure-reason:: pr_above_max
    :models: All five models
@@ -237,32 +235,30 @@ The meaning and the advice are the words of the warnings
 
    The unit also reports it for a request that is too *small* for the lift: at
    low speed the efficiency falls and the discharge runs hotter, so a larger
-   duty can run where this one does not.
+   duty can run where this one does not. A boiler reports it as well when another
+   limit stopped the request and this one refuses the smallest duty tried.
 
-   .. dropdown:: What the control holds, and where it ends: an R32 boiler in the cold
+   .. dropdown:: Where the limit binds, and where no duty runs: an R32 boiler in the cold
 
-      A point the :ref:`discharge-temperature control <discharge-control-stages>`
-      does hold runs with ``discharge_control == True``;
-      ``dT_ref_superheat [K]`` and ``x_ref_cmp_in [-]`` say how. With the
-      default maps the default 15 kW R32 boiler runs at pressure ratios 7.40
-      and 9.68 in the A−7/W55 and A−15/W55 rows of ``operating_range()`` (the
-      EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-      the nameplate duty), and without the control (``T_dis_max=None``) it
-      discharges at 160 and 191 °C there; the control holds 150 °C with a
-      suction quality of 0.994 and 0.936. At low speed the efficiency falls and
-      the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
-      holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/s)
-      and not below, and the pressure ratio caps it at about 2.9 kW. At
-      −24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
-      discharge temperature and those from 1.5 kW for the pressure ratio.
+      The default 15 kW R32 boiler does not deliver its nameplate duty in the
+      A−10/W55 and A−15/W55 rows of ``operating_range()`` (the EN 14511 water
+      boundary: water entering at 47 °C and leaving at 55 °C at the nameplate
+      duty): the limit holds it at 13.3 kW in the first and at 6.8 kW in the
+      second. Without the limit (``T_dis_max=None``) it discharges at 156 and
+      173 °C there.
 
-      Real units at such conditions use injection (liquid or vapour) or
-      two-stage compression, which the single-stage cycle does not describe.
-      For a sensitivity study, ``T_dis_max=None`` removes the limit and
-      ``x_suction_min=<x>`` allows a wetter suction (``None`` switches the
-      control off). The share of the compressor input that leaves the shell
-      instead of reaching the gas is that of the one compressor the default
-      maps were measured on (:doc:`/validation/compressor-maps`).
+      The same boiler against a 55 °C tank runs at −7 °C from about 4.9 kW to
+      about 11.4 kW. The discharge reaches the limit at both ends, because it is
+      coolest at a middle speed. At −9 °C no duty runs: every request from 0.5 to
+      15 kW is refused for the discharge temperature.
+
+      Real units at such conditions cool the suction, or use injection (liquid
+      or vapour) or two-stage compression. ``x_suction_min`` below 1 describes
+      the first (:ref:`suction-cooling-option`); the single-stage cycle does not
+      describe the others. For a sensitivity study, ``T_dis_max=None`` removes
+      the limit. The share of the compressor input that leaves the shell instead
+      of reaching the gas is that of the one compressor the default maps were
+      measured on (:doc:`/validation/compressor-maps`).
 
 .. failure-reason:: condensing_temp_above_max
    :models: All five models
@@ -278,14 +274,15 @@ The meaning and the advice are the words of the warnings
       when no duty fits (the tank, room or ground is itself at the limit)
       and for a boiler request with no cycle, its condensing temperature at or
       above the critical point, when a tenth of the request is refused by the
-      condensing limit. Where a tenth of it is also at or above the critical
-      point, the request is ``cycle_invalid``.
+      condensing limit (``discharge_temp_above_max`` when the discharge
+      temperature refuses it). Where a tenth of it is also at or above the
+      critical point, the request is ``cycle_invalid``.
 
       In a dynamic run the thermostat normally stops the heat pump before the
-      limit, because an upper set point above the envelope is capped at
-      construction. A called step past that cut-out (a stratified tank whose
-      coil-side water is hotter than the sensor, or a minimum run time) runs
-      at the reduced duty or is an off row with this reason.
+      limit, because an upper set point above the end of the charge is capped
+      there at construction (:doc:`/results/operating-limits`). A called step
+      past it, such as a stratified tank whose coil-side water is hotter than
+      the sensor, runs at the reduced duty or is an off row with this reason.
       ``T_cond_max=None`` removes the limit for a sensitivity study.
 
 .. _liquid-source-families-gshp-gshpb-wshpb:
@@ -428,14 +425,8 @@ It is ``None`` when no detail applies.
           - At every outdoor approach the cycle reaches (up to the
             pressure-ratio ceiling or the 20 K search bound), the outdoor coil
             absorbs less than the evaporator duty even at the fan's largest
-            flow. A larger ``UA_ou_rated`` or ``dV_fan_a_max``, or a smaller
-            request, moves the point into range.
-        * - ``outdoor_coil_excess_at_min_airflow``
-          - ``hx_not_converged`` (ASHPB)
-          - At every outdoor approach, down to 1 K, the outdoor coil absorbs more
-            than the evaporator duty even at the fan's smallest flow: the fan
-            cannot turn down far enough. A smaller ``dV_fan_a_min`` moves the
-            point into range; a real unit would cycle its fan.
+            flow. A smaller ``LMTD_ou_rated`` (a larger coil), a larger
+            ``dV_fan_a_max``, or a smaller request moves the point into range.
         * - ``outdoor_coil_no_band``
           - ``hx_not_converged`` (ASHPB)
           - The coil is short at the largest flow at some approaches and in
@@ -477,7 +468,7 @@ The four outcomes, in four hourly steps of the default ASHP at −10 °C outdoor
    0           0.0                  none              NaN
    1           0.0  compressor_min_speed              min
    2        3000.0                  none              NaN
-   3        5052.0                  none              max
+   3        4735.0                  none              max
 
 ``df["hp_is_on"]`` alone selects the steps with heat and power. ``failed`` and
 ``short`` select those to look into, and their counts are in

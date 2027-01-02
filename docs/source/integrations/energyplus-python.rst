@@ -45,25 +45,25 @@ four refrigerants deliver the requested 8 kW.
      - System power (W)
      - System COP
    * - R32
-     - 3139.9
-     - 118.6
-     - 3258.5
+     - 3223.9
+     - 28.6
+     - 3252.4
      - 2.46
    * - R290
-     - 3058.1
-     - 113.7
-     - 3171.8
-     - 2.52
+     - 3290.7
+     - 27.6
+     - 3318.3
+     - 2.41
    * - R410A
-     - 3291.8
-     - 117.6
-     - 3409.4
-     - 2.35
+     - 3484.6
+     - 25.6
+     - 3510.2
+     - 2.28
    * - R1234yf
-     - 3218.4
-     - 117.5
-     - 3335.9
-     - 2.40
+     - 3582.4
+     - 24.7
+     - 3607.1
+     - 2.22
 
 System COP divides the 8 kW by the combined power of the compressor and the
 outdoor fan. These steady values do not predict seasonal performance.

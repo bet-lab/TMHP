@@ -203,7 +203,7 @@ def figures(case: str = "dry_400") -> None:
         np.array([r["rps"] for r in rows]),
         np.array([r["T_evap_C"] for r in rows]),
     )
-    fig = plot_compressor_map(None, scale(chosen), points=pts, labels=("Default maps", after_label))
+    fig = plot_compressor_map(None, scale(chosen), points=pts, labels=("Default maps", after_label), refrigerant="R32")
     fig.savefig(OUT_FINAL / f"fig_map_{case}.png", dpi=200)
 
     scores = json.loads((OUT_FINAL / f"stage_scores_{case}.json").read_text())["stages"]

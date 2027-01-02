@@ -618,6 +618,13 @@ class InStepRun:
         stopped, or stayed off, where it would otherwise have charged on. A
         stop at the boiling point is not marked. Like
         ``limit_stop_C`` it labels the run and is not part of comparing two.
+    limit_met : bool
+        The tank was at or above the cut-out ``T_limit_C`` while the
+        compressor ran or was called, so where the cut-out is has a part in
+        this run. ``False``: every higher cut-out gives the same run, to the
+        last digit (:func:`resolve_step_operation` rests on it). Set by the
+        events without a ``duty_limit``; it labels the run and is not part of
+        comparing two.
     """
 
     runtime_fraction: float
@@ -635,6 +642,7 @@ class InStepRun:
     T_full_mean_C: float | None = None
     limit_stop_C: float | None = field(default=None, compare=False)
     reduced_withheld: bool = field(default=False, compare=False)
+    limit_met: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -921,6 +929,7 @@ def simulate_thermostat_step(
     running_start = running
     unavailable = False
     limit_stop = False
+    limit_met = False
     holding = False
     q_hold = 0.0
     tw_on_first: float | None = None
@@ -948,6 +957,7 @@ def simulate_thermostat_step(
         at_tank_cut = tw >= T_limit_C - TEMPERATURE_TOL_K and not above_cut
         at_coil_cut = on_time >= run_limit - EVENT_TIME_TOL_S
         at_limit = above_cut or at_tank_cut or at_coil_cut
+        limit_met = limit_met or ((running or want) and (above_cut or at_tank_cut))
         # The heat that holds the water where it is cut out (none above the tank cut-out).
         q_hold = 0.0 if above_cut else (q_hold_coil if at_coil_cut else q_hold_tank)
         hold = want and at_limit and q_hold > 0.0 and q_on > 0.0
@@ -1066,6 +1076,7 @@ def simulate_thermostat_step(
         heat_unavailable=unavailable,
         T_on_first_C=tw_on_first,
         limit_stop=limit_stop,
+        limit_met=limit_met,
     )
 
 
@@ -1172,8 +1183,8 @@ def _simulate_duty_limited_step(
     not the events': unlike the rest of this function it depends on the step
     length, as that balance does (a long step takes the loss of the cooling
     at the cut-out's temperature, short ones at the temperatures the tank
-    passes through). Measured on the R32 unit above over one hour: 3624.30,
-    3624.29, 3624.22 and 3624.22 kJ with 10, 60, 600 and 3600 s steps, 0.002 %
+    passes through). Measured on the R32 unit above over one hour: 3618.00,
+    3617.99, 3617.92 and 3617.92 kJ with 10, 60, 600 and 3600 s steps, 0.002 %
     apart, the tank at the cut-out at the end of each. Only a hold the compressor comes to without having run in the
     step is treated so: a step that charges up to the cut-out and holds keeps
     the heat of its events. Its tank was colder than the cut-out on the way,
@@ -1493,7 +1504,8 @@ def resolve_step_operation(
     T_limit_C: float = T_WATER_BOIL_C,
     run_limit_s: float = math.inf,
     Q_hold: float = 0.0,
-    duty_line: tuple[float, float] | None = None,
+    duty_line: tuple[float, float] | Callable[[], tuple[float, float]] | None = None,
+    knee_min_C: float = -math.inf,
     min_duty: Callable[[], float | None] | None = None,
     solve_cycle_at_duty: Callable[[float, float, float], dict] | None = None,
     rate_keys: tuple[str, ...] = (),
@@ -1570,6 +1582,19 @@ def resolve_step_operation(
     without these arguments, with the cut-out at the limit's knee. The
     round-off confirmation below (the implicit solve of the full step) assumes
     one heat rate for the step and is not applied to a step on the limit.
+
+    ``duty_line`` may be a function that returns the line, for a boiler that
+    has to solve cycles to know it (a frosting air-source unit, whose line
+    carries the frost of the cycle at the knee). It is then called only for a
+    step that needs it, and ``knee_min_C`` [°C] says which those are: a tank
+    temperature the knee is never below, known without the line. The events
+    are first resolved with the cut-out there. While the compressor neither
+    runs nor is called with the tank at it (``InStepRun.limit_met``), nothing
+    in the step depends on where above it the cut-out is, so the run and its
+    cycle are those the line would give, to the last digit, and the line is
+    not asked for. Otherwise it is, and the events are resolved again with
+    its knee. The result does not depend on ``knee_min_C``, only the number of
+    lines asked for does. Without it the line is asked for in every step.
 
     The events take the limit's duty for the whole stretch above the knee.
     That is right where this limit is the one that governs the stretch, and
@@ -1668,21 +1693,46 @@ def resolve_step_operation(
         Q_hold=Q_hold,
     )
     reduce = duty_line is not None and min_duty is not None and solve_cycle_at_duty is not None
-    if reduce:
-        assert duty_line is not None
-        # A knee at or above the boiling point is never reached: the boiling
-        # cut-out ends the run first, and the step is resolved as without
-        # these arguments (nothing is asked about the stretch, nothing withheld).
-        reduce = DutyLimit(*duty_line).knee_C(Q_request) < T_WATER_BOIL_C
-    if reduce:
-        assert duty_line is not None and min_duty is not None and solve_cycle_at_duty is not None
-        line, floor, at_duty = duty_line, min_duty, solve_cycle_at_duty
-        # Up to the knee the compressor is the one that stops there: the step
-        # is resolved with that cut-out first, and on the limit only if it
-        # gets there.
-        T_limit_stop = T_limit_C
-        T_limit_C = min(T_limit_C, DutyLimit(*line).knee_C(Q_request))
+    # The cut-out of the compressor that stops instead of reducing its duty.
+    T_limit_stop = T_limit_C
+    line: tuple[float, float] = (math.inf, 1.0)
+    # Whether the line is still to be asked for. A knee that can be at the
+    # thermostat's lower bound saves nothing: a called tank is at it. (Four
+    # tolerances above that bound the confirmation at the end of this function
+    # takes the same bound tolerance from this cut-out as from the line's knee.)
+    line_pending = reduce and callable(duty_line) and knee_min_C > T_lower + 4.0 * TEMPERATURE_TOL_K
+
+    def set_cutout() -> None:
+        """Up to the knee the compressor is the one that stops there: the cut-out the step is resolved with first."""
+        nonlocal reduce, line, T_limit_C
+        if line_pending:
+            T_limit_C = min(T_limit_stop, knee_min_C)
+        else:
+            assert duty_line is not None
+            line = duty_line() if callable(duty_line) else duty_line
+            knee = DutyLimit(*line).knee_C(Q_request)
+            # A knee at or above the boiling point is never reached: the boiling
+            # cut-out ends the run first, and the step is resolved as without
+            # these arguments (nothing is asked about the stretch, nothing withheld).
+            reduce = knee < T_WATER_BOIL_C
+            T_limit_C = min(T_limit_stop, knee) if reduce else T_limit_stop
         kwargs["T_limit_C"] = T_limit_C
+
+    def events(Q_on: float) -> InStepRun:
+        """The thermostat's events with the heat ``Q_on``, on the limit's own knee where they depend on it."""
+        nonlocal line_pending
+        run = simulate_thermostat_step(Q_on=Q_on, **kwargs)  # type: ignore[arg-type]
+        if line_pending and run.limit_met:
+            line_pending = False
+            set_cutout()
+            run = simulate_thermostat_step(Q_on=Q_on, **kwargs)  # type: ignore[arg-type]
+        return run
+
+    if reduce:
+        set_cutout()
+    if reduce:
+        assert min_duty is not None and solve_cycle_at_duty is not None
+        floor, at_duty = min_duty, solve_cycle_at_duty
 
         def closing_heat(T_C: float) -> float:
             """Heat [J] the compressor gives in the step for its implicit tank balance to end at ``T_C``.
@@ -1732,8 +1782,9 @@ def resolve_step_operation(
             at_cutout = in_step_stop_reason(stopped, T_limit_stop, run_limit_s) == STOP_CONDENSING_LIMIT
             return dataclasses.replace(stopped, reduced_withheld=at_cutout), cycle
 
-    provisional = simulate_thermostat_step(Q_on=Q_request, **kwargs)  # type: ignore[arg-type]
+    provisional = events(Q_request)
     if reduce and provisional.limit_stop:
+        # On the limit's own knee: a run the cut-out stopped has met it.
         return to_the_limit()
     if provisional.T_on_mean_C is None:
         return provisional, None
@@ -1748,7 +1799,7 @@ def resolve_step_operation(
         retry = solve_cycle(T_first, provisional.runtime_fraction)
         if delivered_tank_heat(retry) > 0.0:
             cycle_result, q = retry, delivered_tank_heat(retry)
-    run = simulate_thermostat_step(Q_on=q, **kwargs)  # type: ignore[arg-type]
+    run = events(q)
     if reduce and run.limit_stop:
         # The cycle delivers another duty than the request and the run now
         # gets to the limit: resolve it there.
@@ -1812,10 +1863,9 @@ def _resolve_duty_limited(
     it was asked for, inside the tolerance. That is the compressor at its
     lowest speed near the stop: a cycle there delivers what that speed gives,
     which need not be the duty asked to the last digit (the 15 kW R32
-    air-source unit at 35 °C outdoor: 7911.256 W for the 7911.206 W asked at
-    the stop, 6 parts in a million; up to the tolerance, 0.1 %, for other
-    machines -- :func:`_rates_at_duty` has the bound and a measured case at
-    0.099 %). The stretch then takes that cycle's
+    air-source unit at 35 °C outdoor: 6126.76 W for the 6126.15 W asked at
+    the stop, 0.01 % more; up to the tolerance, 0.1 %, for other
+    machines -- :func:`_rates_at_duty` has the bound). The stretch then takes that cycle's
     rates at the duty asked: every rate in ``rate_keys`` (heat, power, flows)
     times asked over delivered, the ratios (COP) and the states (speed,
     pressures, temperatures) those of the cycle solved
@@ -1925,17 +1975,16 @@ def _rates_at_duty(cycle: Mapping[str, Any], ratio: float, rate_keys: tuple[str,
     asked, and has accepted that cycle only within :data:`DUTY_MATCH_RTOL` of
     it. So ``1 / (1 + DUTY_MATCH_RTOL) <= ratio < 1``: the rates are lowered
     by at most 0.0999 % (0.999001), and a cycle further off withholds the step
-    instead. Nothing in the model keeps the excess to a few parts in a
-    million; that is only what the default machines show. Measured, both
-    holding the tank at the stop with the compressor at its speed floor
-    (15 kW R32 air-source units, 1200 s steps):
+    instead. Measured, both holding the tank at the stop with the compressor
+    at its speed floor (15 kW R32 air-source units with the dry outdoor coil,
+    1200 s steps), the excess is 0.01 %:
 
-    - default unit (floor 15 rev/s), 35 °C outdoor, stop at 61.30 °C: asked
-      7,911.206 W, the cycle delivers 7,911.256 W, ratio 0.99999359 (6.4 parts
-      in a million);
-    - ``rps_min=8``, 45 °C outdoor, stop at 62.48 °C: asked 5,382.860 W, the
-      cycle delivers 5,388.207 W, ratio 0.99900770 (0.0992 %, against the
-      0.0999 % allowed).
+    - default speed floor (15 rev/s), 35 °C outdoor, stop at 62.14 °C: asked
+      6,126.15 W, the cycle delivers 6,126.76 W, ratio 0.99990;
+    - ``rps_min=8``, 45.09 °C outdoor, stop at 62.83 °C: asked 4,634.99 W, the
+      cycle delivers 4,635.46 W, ratio 0.99990. Before #278 changed how the
+      smallest duty is found, the second case had 0.0992 %, against the
+      0.0999 % allowed.
 
     The size of the excess is how far the smallest continuous duty found for
     the source state (:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`)
@@ -2098,12 +2147,14 @@ class CycleSolveOutcome:
     ``failure_reason`` says why (``cycle_invalid``, ``pr_above_max``,
     ``hx_not_converged`` or ``optimizer_failed``); ``detail`` refines
     ``cycle_invalid`` when the cycle existed but was not an operating point.
+    ``state`` is the solved cycle state at ``x`` of a successful search.
     """
 
     success: bool
     x: float
     failure_reason: str
     detail: str | None = None
+    state: Mapping[str, Any] | None = field(default=None, compare=False, repr=False)
 
 
 def _finite_number(value: object) -> bool:

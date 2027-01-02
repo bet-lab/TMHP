@@ -90,14 +90,14 @@ def test_readme_refrigerant_swap_example_is_copy_runnable() -> None:
     assert namespace["ashpb_r32"].ref == "R32"
     assert namespace["ashpb_r410"].ref == "R410A"
     assert namespace["ashpb_r134a"].ref == "R134a"
-    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 53–58 °C.
+    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 60–63 °C.
     assert len(caught) == 2
     for model in (namespace["ashpb_r32"], namespace["ashpb_r410"]):
-        assert round(model.T_tank_w_lower_bound) == 53
-        assert round(model.T_tank_w_upper_bound) == 58
+        assert round(model.T_tank_w_lower_bound) == 60
+        assert round(model.T_tank_w_upper_bound) == 63
     assert (namespace["ashpb_r134a"].T_tank_w_lower_bound, namespace["ashpb_r134a"].T_tank_w_upper_bound) == (60, 65)
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "from 60–65 °C to about 53–58 °C" in readme
+    assert "from 60–65 °C to about 60–63 °C" in readme
 
 
 def test_quickstart_refrigerant_swap_example_is_copy_runnable() -> None:
@@ -166,7 +166,8 @@ def test_minimal_input_examples_run_and_match_the_page() -> None:
             GroundSourceHeatPumpBoiler,
         ):
             speeds = [cls(ref=ref).rps_rated for ref in fluids]
-            spans.append(f"{min(speeds):.0f}–{max(speeds):.0f}")
+            low, high = f"{min(speeds):.0f}", f"{max(speeds):.0f}"
+            spans.append(low if low == high else f"{low}–{high}")  # one figure where the span rounds to one
     quoted = (
         f"{spans[0]} rev/s for the default GSHP, {spans[1]} ASHP, {spans[2]} WSHPB, {spans[3]} ASHPB and "
         f"{spans[4]} GSHPB"
@@ -182,9 +183,9 @@ def test_minimal_input_examples_run_and_match_the_page() -> None:
     assert (gshp.N_1, gshp.N_2, gshp.H_b) == (3, 2, 100.0)
     assert math.isclose(gshp.ground_flow_ref_lpm, 115.3, abs_tol=0.05)
     assert math.isclose(gshp.E_pmp, 640.0, abs_tol=0.5)
-    # "5845 W/K (condensing; 4927 W/K evaporating)", the approach-temperature defaults.
-    assert math.isclose(gshp.UA_ground_rated, 5845.0, abs_tol=0.5)
-    assert math.isclose(gshp.UA_ground_evap_rated, 4927.0, abs_tol=0.5)
+    # "6000 W/K (condensing; 4615 W/K evaporating)", the nameplate over the default rating-point LMTDs.
+    assert math.isclose(gshp.UA_ground_rated, 6000.0, abs_tol=0.5)
+    assert math.isclose(gshp.UA_ground_evap_rated, 4615.0, abs_tol=0.5)
 
 
 def test_result_keys_example_is_copy_runnable() -> None:
@@ -198,7 +199,8 @@ def test_result_keys_example_is_copy_runnable() -> None:
     row = namespace["row"]
     assert row["failure_reason"] == "none"
     assert row["capacity_clamped"] == "max"
-    assert row["capacity_binding"] == "compressor"
+    assert row["capacity_binding"] == "discharge_temperature"
+    assert '"discharge_temperature": the discharge limit stops it' in code
     # The comments quote the delivered and the unmet heat to 0.1 kW; they are the model's.
     for key, words in (("Q_ref_iu [W]", "heat delivered"), ("Q_unmet [W]", "the rest of the request")):
         quoted = re.search(rf"# {words}, about (\d+\.\d) kW", code)

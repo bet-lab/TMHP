@@ -93,7 +93,7 @@ html.dark .tmhp-day {
 }
 .tmhp-day .day-line .day-bounds { stroke: var(--rx-gray-11); stroke-width: 1; stroke-dasharray: 3 3; }
 .tmhp-day .day-line .day-running { stroke: var(--day-primary); }
-.tmhp-day .day-line .day-cycle { stroke-width: 3.5; stroke-linecap: round; stroke: var(--day-violet); }
+.tmhp-day .day-line .day-cycle { stroke-width: 3.5; stroke-linecap: round; stroke: var(--day-violet); stroke-opacity: .65; }
 .tmhp-day .day-line::after {
     content: "";
     position: absolute;

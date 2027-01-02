@@ -189,6 +189,8 @@ def test_a_charge_at_a_reduced_duty_has_the_columns(name, T0):
     by_cycle = df.copy()
     for (i, row), pair in zip(split.iterrows(), cycles, strict=True):
         assert row["Q_ref_tank [W]"] == pytest.approx(sum(w * cycle["Q_ref_tank [W]"] for cycle, w in pair), rel=1e-9)
+        longer, _ = max(pair, key=lambda stretch: stretch[1])
+        assert row["T_ref_cond_sat_l [°C]"] == longer["T_ref_cond_sat_l [°C]"]
         given = sum(
             w * cycle["Q_ref_tank [W]"] * (1.0 - cu.C2K(T0) / cu.C2K(cycle["T_ref_cond_sat_l [°C]"]))
             for cycle, w in pair
@@ -220,7 +222,7 @@ def test_a_step_a_limit_leaves_off_has_the_columns():
     drawn = df["dV_mix_w_out [m3/s]"] > 0.0
     assert (off & drawn).any() and (off & ~drawn).any() and not off.all()
     assert_columns(df, (*START, *FLOWS, "X_feed_w [W]", "Xst_tank [W]"))
-    assert (df.loc[off, "X_grid_fuel [W]"] == 0.0).all()
+    assert (df.loc[off, "X_grid_fuel [W]"] == 0.0).all() and df.loc[off, "X_ratio_ref_to_tank [-]"].isna().all()
     # The service is the water delivered less the mains water it was made of, and there is none without a draw.
     assert (df.loc[off & ~drawn, "X_serv_net [W]"] == 0.0).all()
     served = df[off & drawn]
@@ -503,7 +505,10 @@ def test_product_storage_losses_and_destruction_are_the_input(name, settings, T0
 
     A source colder than the outdoor air gives nothing and takes exergy up, which leaves the system.
     """
-    df = boiler_day(build(name, **settings), T0=T0).select_dtypes("number").fillna(0.0)
+    day = boiler_day(build(name, **settings), T0=T0)
+    # There is no ratio without compressor electricity; the sums below read it as 0.
+    assert (day["X_ratio_ref_to_tank [-]"].isna() == (day["E_cmp [W]"].fillna(0.0) == 0.0)).all()
+    df = day.select_dtypes("number").fillna(0.0)
     given = df["X_grid_fuel [W]"] + df["X_natural_in [W]"]
     used = df["X_serv_net [W]"] + df["Xst_tank [W]"]
     if name in PV:

@@ -1410,12 +1410,13 @@ step means and finite on every row. A variant with a battery adds
      difference of the tank's exergy at its two ends only if ``T0`` does not
      change.
    - **Steps with two duties.** A boiler that reaches its condensing limit can
-     run a part of a step at full duty and the rest below it
+     run a part of a step at full duty and another part below it
      (``reduced_duty_fraction [-]`` above 0 and below
-     ``runtime_fraction [-]``). The row has the mean heat and power of the two
-     parts, but the condensing temperature of the one that ran longer and the
-     loop temperatures at the mean heat. Exergy taken at these temperatures is
-     not the sum over the two parts. On days of R32 and R410A boilers at −10 to
+     ``runtime_fraction [-]``), and be off for what is left. The row has the
+     mean heat and power over the step, but the condensing temperature of the
+     part that ran longer and the loop temperatures at the mean heat of the
+     running time. Exergy taken at these temperatures is not the sum over the
+     two parts. On days of R32 and R410A boilers at −10 to
      25 °C outdoors, in steps of 60 to 1800 s, such a row was off by up to 7 %
      in ``X_ratio_ref_to_tank [-]``, 45 % in ``Xc_tank [W]`` and 1.2 W in
      ``X_natural_in [W]``, and in steps of 60 s by up to 0.3 %, 2 % and 0.03 W.

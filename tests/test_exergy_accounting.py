@@ -144,6 +144,31 @@ def test_every_row_of_a_boiler_has_the_columns(days, name):
     assert 0.0 < system <= grid and system <= 1.0
 
 
+@pytest.mark.parametrize("name", BASE)
+def test_a_charge_at_a_reduced_duty_has_the_columns(name):
+    """An R32 unit charges on along its condensing limit: a step can hold a stretch at full duty and one below it."""
+    model = build(name, ref="R32")
+    df = boiler_day(model, T0=20.0)
+    reduced = df["reduced_duty_fraction [-]"]
+    assert ((reduced > 0.0) & (reduced < df["runtime_fraction [-]"] - 1e-6)).any()
+    assert_columns(df, (*START, *FLOWS, "X_feed_w [W]", "Xst_tank [W]"))
+    assert df["T_tank_w_start [°C]"].tolist() == pytest.approx([INIT_C, *df["T_tank_w [°C]"][:-1]], abs=1e-9)
+    change = tank_exergy(model.C_tank, df["T_tank_w [°C]"].iloc[-1], 20.0) - tank_exergy(model.C_tank, INIT_C, 20.0)
+    assert energy(df, "Xst_tank [W]") == pytest.approx(change, rel=1e-9)
+    system, grid = efficiency(df)
+    assert 0.0 < system <= grid and system <= 1.0
+
+
+def test_a_step_a_limit_leaves_off_has_the_columns():
+    """The discharge temperature keeps the unit off: nothing is bought, and the tank goes on serving."""
+    df = boiler_day(build("AirSourceHeatPumpBoiler", ref="R32"), T0=-12.0)
+    off = df["failure_reason"] == "discharge_temp_above_max"
+    assert off.any() and not off.all()
+    assert_columns(df, (*START, *FLOWS, "X_feed_w [W]", "Xst_tank [W]"))
+    assert (df.loc[off, "X_grid_fuel [W]"] == 0.0).all()
+    assert (df.loc[off & (df["dV_mix_w_out [m3/s]"] > 0.0), "X_serv_net [W]"] > 0.0).any()
+
+
 @pytest.mark.parametrize("cooling", [False, True], ids=["heating", "cooling"])
 @pytest.mark.parametrize("name", SPACE)
 def test_every_row_of_a_space_unit_has_the_columns(name, cooling):
@@ -395,10 +420,13 @@ def test_the_loops_exergy_is_that_of_its_own_liquid(name):
     [
         ("AirSourceHeatPumpBoiler", {}),
         ("AirSourceHeatPumpBoiler", dict(tank_always_full=False)),
+        ("AirSourceHeatPumpBoiler", dict(ref="R32")),
         ("GroundSourceHeatPumpBoiler", {}),
+        ("GroundSourceHeatPumpBoiler", dict(ref="R32")),
         ("GroundSourceHeatPumpBoiler", dict(tank_model="stratified")),
         ("GroundSourceHeatPumpBoiler", dict(tank_model="hybrid")),
         ("WaterSourceHeatPumpBoiler", {}),
+        ("WaterSourceHeatPumpBoiler", dict(ref="R32")),
         ("ASHPB_PV_ESS", {}),
         ("GSHPB_PV_ESS", {}),
     ],

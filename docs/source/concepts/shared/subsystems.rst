@@ -81,7 +81,9 @@ of the sun follows from them. The default is Seoul at 00:00 on 20 March.
     **Coefficients.** The defaults are those of a representative single-glazed flat
     plate: ``eta0_stc`` 0.78, ``a1_stc`` 3.6 W/(m²·K), ``a2_stc`` 0.015 W/(m²·K²) and
     ``b0_stc`` 0.10. It stagnates at about 170 °C at 1000 W/m². Take the values of a
-    given product from its datasheet, with ``A_stc`` the area they refer to.
+    given product from its datasheet, with ``A_stc`` the area they refer to. A collector
+    without heat loss, ``a1_stc`` and ``a2_stc`` both 0, is refused with ``ValueError``:
+    it has no stagnation temperature.
 
     **Flow.** The pumped loops circulate the flow of the ISO test, 0.02 kg/(s·m²) of
     collector, unless ``dV_stc_w`` is set.

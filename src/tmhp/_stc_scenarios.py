@@ -468,7 +468,7 @@ class STCScenario:
         E_pump = df["E_stc_pump [W]"].fillna(0)
         df["X_stc_pump [W]"] = E_pump
         Q_l_idle = (1.0 - df["stc_runtime_fraction [-]"]) * df["Q_sol_stc [W]"].fillna(0)
-        # No stagnation temperature is reported for a collector without loss: it is infinite.
+        # None is reported where it is infinite: loss coefficients so small that the division overflows.
         T0_over_T_stag = (T0_K / cu.C2K(df["T_stc_stag [°C]"])).fillna(0)
         df["X_l_stc [W]"] = (df["Q_l_stc [W]"].fillna(0) - Q_l_idle) * (
             1 - T0_K / T_stc_K.replace(0, np.nan)

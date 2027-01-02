@@ -26,7 +26,9 @@ Reading ``capacity_binding``
 A running result with ``capacity_clamped == "max"`` delivered less than it was
 asked for: ``Q_max [W]`` is the duty delivered and ``Q_request [W]`` the duty
 requested. ``capacity_binding`` names the limit that held the delivered duty
-down.
+down. An ASHP asked for its largest duty, or up to 0.1 % less, can carry the
+same mark and deliver all it was asked for (:ref:`ashp-part-load`);
+``Q_unmet [W]`` is then zero.
 
 The reduced duty is found by a search, which need not reach the largest duty
 that runs. Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a

@@ -170,9 +170,10 @@ widest approach the search admits (``dT_approach_bounds``).
    ``capacity_clamped == "max"`` and the binding that names the limit, as the
    water-heating models do, or is off with a ``failure_reason``. The smaller
    duty need not be the largest one that runs, and a request can be off although
-   a smaller duty runs. A cooling request with a room humidity, just under the
-   ceiling, can instead run at the ceiling, a little above the request
-   (*Requests near the ends of the range with a wet coil*, below).
+   a smaller duty runs. A request just under the ceiling, by no more than the
+   0.1 % to which the ceiling is searched, can instead run at the ceiling, up to
+   0.1 % above the request. Its row has ``capacity_clamped == "max"`` and
+   ``Q_unmet [W] == 0``.
 
    In mild weather the indoor coil sets the largest heating duty of a default
    unit, at its largest airflow and the widest approach (30 K,
@@ -421,10 +422,9 @@ What a row with a wet indoor coil does not contain:
    ``None``). Where it does not, the row is the ceiling's own state, re-solved,
    with ``capacity_clamped == "max"`` and ``capacity_binding`` naming the limit
    (default 10 kW unit at 46 °C outdoor and a 27 °C room at 32 %: 14,124 W
-   with ``capacity_binding == "condensing_temperature"``). A request under the
-   ceiling by no more than 0.1 %, the width to which the ceiling itself is
-   searched, can get this second answer and then delivers up to 0.1 % more than
-   was asked.
+   with ``capacity_binding == "condensing_temperature"``). A request a little
+   under the ceiling can get this second answer too (*How the largest heat is
+   found*, above).
 
    **The smallest heat.** At a low outdoor temperature the cycle sits on its
    lowest pressure ratio (1.5), and each coil has to carry its duty at no less

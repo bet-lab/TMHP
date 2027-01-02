@@ -326,9 +326,8 @@ them.
     smaller lift if one carries the duty. A request that no candidate carries
     runs at a smaller duty or is off.
 
-    :ref:`ashp-part-load` states the outcomes for ASHP, among them a cooling request
-    with a room humidity just under the ceiling, which can run at the ceiling, a
-    little above the request.
+    :ref:`ashp-part-load` states the outcomes for ASHP, among them a request just
+    under the ceiling, which can run at the ceiling, a little above the request.
 
     With ``x_suction_min`` below 1 the suction is also cooled on a candidate whose
     coils do not carry the cycle, so the coil margins the search reads are those of

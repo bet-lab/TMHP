@@ -263,6 +263,20 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- `AirSourceHeatPump` meets a request just under its largest heat in heating
+  and in cooling without `RH_room`
+  ([#307](https://github.com/bet-lab/TMHP/issues/307),
+  [#234](https://github.com/bet-lab/TMHP/issues/234)). Asked for one part in a
+  million less than `max_capacity` gives, the default 4 kW unit was off with
+  `failure_reason="hx_not_converged"` at 11 of 30 outdoor states in heating
+  (1 to 5 °C) and up to 0.005 % short at 13, and units of 2, 4 and 8 kW were up
+  to 0.012 % short at 25 of 36 states in cooling. A request that the search
+  misses within 0.1 % under the largest heat now runs at the largest heat, with
+  `capacity_clamped="max"` and nothing unmet, as it did in cooling with
+  `RH_room`. The same holds with `request_basis="sensible"`, where a request
+  just under the room heat of that point could be off in heating and short in
+  cooling: up to 0.7 % with both fans free, up to 17 % in the cases measured
+  with the outdoor fan held at one flow. Other results do not change.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

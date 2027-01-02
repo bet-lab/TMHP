@@ -57,10 +57,11 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
-- `X_eff_ref [-]` of ASHPB, GSHPB and WSHPB is `X_ratio_ref_to_tank [-]`
-  ([#384](https://github.com/bet-lab/TMHP/issues/384)). The value is the same:
-  the exergy the refrigerant gives the tank over the compressor's electricity,
-  which is a ratio and not an efficiency. The old name is gone.
+- **Breaking:** the result key `X_eff_ref [-]` of ASHPB, GSHPB and WSHPB is
+  `X_ratio_ref_to_tank [-]` ([#384](https://github.com/bet-lab/TMHP/issues/384)).
+  The value is the same: the exergy the refrigerant gives the tank over the
+  compressor's electricity, which is a ratio and not an efficiency. The old
+  name is gone.
 - The default compressor maps have ten constants instead of 21, and the
   refrigerant enters the overall efficiency
   ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). They
@@ -311,13 +312,13 @@ The measurements behind a change are in its issue or pull request, not here.
   ([#384](https://github.com/bet-lab/TMHP/issues/384)). The lamp's power is in
   the load the array, the battery and the grid supply, and had been added
   again: 0.80 kWh too much on a winter day of `ASHPB_PV_ESS` that takes in
-  82.75 kWh.
+  82.85 kWh.
 - `Xc_sys_tot [W]` of the PV variants counts what the array, the charge
   controller, the battery and the inverter destroy, `X_c_pv [W]`,
   `X_c_ctrl [W]`, `X_c_ess [W]` and `X_c_inv [W]`
   ([#384](https://github.com/bet-lab/TMHP/issues/384)). It had added up the
   boiler's own columns only: on the day of the PV example in the
-  documentation, 4.46 kWh instead of 28.11 kWh.
+  documentation, 4.49 kWh instead of 28.13 kWh.
 - The electricity of the collector pump is in `X_tot [W]` of `GSHPB_STC_ground`
   and `GSHPB_STC_routed`, as in `E_tot [W]` and in the other solar variants
   ([#384](https://github.com/bet-lab/TMHP/issues/384)).

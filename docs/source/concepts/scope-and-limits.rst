@@ -66,16 +66,17 @@ ground- and water-source models have the same cycle, but no unit data has been c
       - 6.0 %
     * - ASHP (air-to-air)
       - 5
-      - −3.8 %
-      - 7.4 %
+      - +0.9 %
+      - 8.2 %
     * - GSHP, GSHPB, WSHPB
       - none
       - not known
       - not known
 
 The averages hide a pattern. The mean error of the ASHPB points is −4.0 % at −15 °C outdoors and
-+3.6 % at 7 °C (:doc:`/validation/ashpb-parity`), and an ASHP comes out lower in cooling than in heating
-(:doc:`/validation/ashp-parity`). :doc:`/validation/index` has every point and says which are not scored.
++3.6 % at 7 °C (:doc:`/validation/ashpb-parity`). An ASHP in cooling comes out low where the room air
+gives up little water and high where it gives up much (:doc:`/validation/ashp-parity`).
+:doc:`/validation/index` has every point and says which are not scored.
 
 .. _high-lift-deficit:
 
@@ -199,8 +200,8 @@ Air side
   sensible load; ASHP takes both (``RH_room``, ``request_basis="sensible"``; :ref:`ashp-sensible-request`).
 - **Fans at the flow of least power.** Each operating point is the one of least total input that the fan
   limits allow, which is the favourable end of what a controller does. With the indoor flow of the default
-  4 kW ASHP held at half of its largest, the COP is 9 to 14 % lower at half load and 26 to 30 % lower at
-  nameplate load, which the unit then falls 1 to 3 % short of (:ref:`ashp-fan-control`). Equal limits hold
+  4 kW ASHP held at half of its largest, the COP is 5 to 14 % lower at half load and 13 to 26 % lower at
+  nameplate load, which the unit then falls 1.3 % short of in heating (:ref:`ashp-fan-control`). Equal limits hold
   a fan at one flow, for example ``dV_iu_fan_a_min`` and ``dV_iu_fan_a_max``
   (:doc:`/concepts/shared/fans`).
 - **Frost as a correlation.** At and below 5 °C outdoors, ASHP and ASHPB lose capacity and efficiency by

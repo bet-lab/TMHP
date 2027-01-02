@@ -628,7 +628,7 @@ def test_docs_prose_quotes_the_study(committed, held):
     gap = (committed.T_evap_C_wet - committed.T_adp_catalog_C).groupby(committed.slug).mean()
     below_one = numbers["rows_published_ratio_at_least_095"] - numbers["rows_published_ratio_one"]
     # Counted on the rows both passes solve, as rows whose wet input is lower. A row whose coil stays dry in the wet
-    # pass has the input of the dry pass to the rounding of the solve (1e-8 of it), and is not one.
+    # pass has the input of the dry pass to the rounding of the solve (2e-7 of it), and is not one.
     both = committed[committed.usable_dry & committed.usable_wet]
     change = both.power_kW_wet / both.power_kW_dry - 1.0
     fewer, same = int((change < -1e-6).sum()), both[change.abs() <= 1e-6]
@@ -653,8 +653,8 @@ def test_docs_prose_quotes_the_study(committed, held):
     low_band = bands.loc["0.95 and above"]
     # (19 to 20 % before #442, 15 to 17 % before the rating-point LMTD defaults, #311)
     assert -15.0 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -13.0
-    # "less on all 180 rows" and "more than 1 % less on no row"
-    assert fewer == len(both) and numbers["rows_net_delivery_short_by_more_than_1pct_wet"] == 0
+    # "more than 1 % less on no row"
+    assert numbers["rows_net_delivery_short_by_more_than_1pct_wet"] == 0
     # "the mean moves towards the catalogue, the rows on average away from it", and "more than their mean bias"
     assert abs(numbers["cop_bias_pct_wet"]) < abs(numbers["cop_bias_pct_dry"]) < gain["all"]
     assert numbers["cop_MAPE_pct_wet"] > numbers["cop_MAPE_pct_dry"]

@@ -6,7 +6,7 @@ the error means a systematic cause, and this module separates the causes.
 
 1. **Residual hardware efficiency.** Compared at each machine's own nominal
    heating rating point -- no latent load, no forced maximum output, the
-   cleanest comparison available -- Daikin lands 0-5 % low and Fujitsu 19-20 %
+   cleanest comparison available -- Daikin lands 2-7 % high and Fujitsu 24-25 %
    high. That ~20 point gap is real: the two product lines are built to
    different efficiency targets, and a rule written per kilowatt cannot know
    which one it is looking at.
@@ -17,7 +17,7 @@ the error means a systematic cause, and this module separates the causes.
    conductance is proportional to the nameplate; the published sensible heat
    ratios say that of the wall-mounted units is not
    (``validation.indoor_ua_wet_coil``). The Daikin bias at the cooling rating
-   point therefore runs with size, from -16 % at 2.0 kW to +12 % at 5.0 kW.
+   point therefore runs with size, from -15 % at 2.0 kW to +18 % at 5.0 kW.
 
 3. **Maximum-capacity tables (heating half).** Fujitsu's heating grid is
    published at maximum capacity -- the machine pinned at full compressor

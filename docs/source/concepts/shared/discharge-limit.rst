@@ -175,7 +175,7 @@ The option does not evaluate five things:
     a lower superheat, can take less input.
 
     The input was compared with the least over all pairs of approaches, for the 4 kW R32
-    unit with ``x_suction_min=0.9``, a dry outdoor coil and no frost: heating at −20 to
+    unit with ``x_suction_min=0.9``, dry coils and no frost: heating at −20 to
     7 °C and cooling at 27 to 43 °C outdoor, 10 to 100 % of the nameplate duty, and
     ``T_dis_max`` at its default and lowered to 80 to 120 °C. At the default ``T_dis_max``
     the option lowered the superheat at one of these points only, and the two agreed there

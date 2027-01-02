@@ -620,7 +620,8 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     assert last.rps == pytest.approx(15.0)
     assert (
         f"the ASHP sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and within "
-        f"{air.air_dT_K.max():.1f} K"
+        f"{air.air_dT_K.max():.1f} K but for its last point in cooling, where the compressor is at its lowest speed and "
+        f"the fan at {100 * last.fan_fraction:.0f} % of rated flow with a drop of {last.air_dT_K:.1f} K"
     ) in note
 
 
@@ -1180,8 +1181,8 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
     )
     assert expected in text, f"{expected!r}. {HINT}."
     assert min(v["inside_min_pct"] for (d, _), v in c.items() if d == "cooling") > 37.0
-    assert "In cooling everything below about 37 % of the maximum lies outside the data of the compressor maps" in text
-    # "The maximum is the top speed's, 120 rev/s, except in heating at +2 and +7 °C: ... at 119 and 104 rev/s".
+    assert "In cooling everything below about 38 % of the maximum lies outside the data of the compressor maps" in text
+    # "The maximum is the top speed's, 120 rev/s, except in heating at +7 °C: ... the ceiling is at 108.4 rev/s".
     below_top = {key: v for key, v in c.items() if v["top_binding"] != "compressor"}
     assert list(below_top) == [("heating", 7.0)], below_top
     h7 = below_top["heating", 7.0]

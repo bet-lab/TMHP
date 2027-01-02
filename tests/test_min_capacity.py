@@ -86,7 +86,7 @@ def test_the_cycling_module_and_its_class_are_gone():
 #: still runs 1160 W.
 CASES = {
     "ASHP heating": (AirSourceHeatPump, {}, dict(T0=8.0, T_a_room=20.0), "Q_r_iu", -1.0, "Q_ref_iu [W]"),
-    "ASHP cooling": (AirSourceHeatPump, {}, dict(T0=30.0, T_a_room=26.0), "Q_r_iu", 1.0, "Q_ref_iu [W]"),
+    "ASHP cooling": (AirSourceHeatPump, {}, dict(T0=35.0, T_a_room=27.0), "Q_r_iu", 1.0, "Q_ref_iu [W]"),
     "GSHP heating": (
         GroundSourceHeatPump,
         {},

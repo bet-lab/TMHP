@@ -53,7 +53,7 @@ points err to the same side.
 .. chart:: range-chart
     :data: parity-groups
     :name: parity-groups-chart
-    :alt: COP bias and mean absolute error of each group. ASHPB +1.7 and 6.0 %, without injection +4.3 and 6.2 %, with injection −2.4 and 5.7 %. ASHP, Daikin −3.8 and 7.4 %, in cooling −7.8 and 8.8 %, in heating +0.3 and 6.0 %. ASHP, Fujitsu, not scored, +22.3 and 25.2 %.
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.7 and 6.0 %, without injection +4.3 and 6.2 %, with injection −2.4 and 5.7 %. ASHP, Daikin +0.9 and 8.2 %, in cooling +1.6 and 10.4 %, in heating +0.3 and 6.0 %. ASHP, Fujitsu, not scored, +25.1 and 27.7 %.
 
     COP error of the default model against the catalogues. The ten ASHPB units are
     split by the injection circuit of the compressor, the five Daikin units by
@@ -89,15 +89,16 @@ points err to the same side.
           - Scroll compressors with vapour or flash injection, which the
             single-stage cycle does not represent; reported, not corrected
         * - ASHP, Daikin, 5 units
-          - 7.4 %
-          - −3.8 %
+          - 8.2 %
+          - +0.9 %
           - 360 / 360
-          - EN 14511; low in cooling, even on average in heating
+          - EN 14511; even on average in both modes, not unit by unit
         * - Daikin cooling
-          - 8.8 %
-          - −7.8 %
+          - 10.4 %
+          - +1.6 %
           - 180 / 180
-          - Low at every outdoor temperature, most at 40 °C
+          - Run at the indoor wet bulb of each row; low where the latent load is
+            small, high where it is large
         * - Daikin heating
           - 6.0 %
           - +0.3 %
@@ -110,11 +111,11 @@ points err to the same side.
           - 60 / 60
           - High at −15 °C, low at −10 °C
         * - ASHP, Fujitsu, 2 units
-          - 25.2 %
-          - **+22.3 %**
+          - 27.7 %
+          - **+25.1 %**
           - 244 / 244
           - Shown but not scored: AHRI 210/240, COP boundary not stated;
-            +11.1 % in cooling, +38.5 % in heating
+            +15.7 % in cooling, +38.5 % in heating
 
 The explorer below shows every point. Choose a unit to see its errors.
 

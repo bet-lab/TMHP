@@ -125,10 +125,10 @@ def test_the_rating_point_condenses_water(hp: AirSourceHeatPump) -> None:
     """Default 4 kW unit, 35/27 °C, 4 kW: the example the documentation carries."""
     row = _steady(hp, 4000.0, 35.0, 27.0)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
-    assert row["SHR_iu [-]"] == pytest.approx(0.8504, abs=1e-4)
-    assert row["Q_iu_latent [W]"] == pytest.approx(598.4, abs=0.1)
-    assert row["T_ref_evap_sat [°C]"] == pytest.approx(13.249, abs=1e-3)
-    assert row["cop_sys [-]"] == pytest.approx(4.2901, abs=1e-4)
+    assert row["SHR_iu [-]"] == pytest.approx(0.8458, abs=1e-4)
+    assert row["Q_iu_latent [W]"] == pytest.approx(617.0, abs=0.1)
+    assert row["T_ref_evap_sat [°C]"] == pytest.approx(13.184, abs=1e-3)
+    assert row["cop_sys [-]"] == pytest.approx(4.4689, abs=1e-4)
     # No moist-air exergy: the balance of a coil that removes water is not reported; the dry coil's is.
     dry = _steady(hp, 4000.0, 35.0, 27.0, RH_room=0.0)
     for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]"):
@@ -148,15 +148,15 @@ def test_the_source_is_named_where_a_room_humidity_is_used_and_nowhere_else(hp: 
     assert math.isnan(ceiling["RH_room [-]"]) and ceiling[SOURCE] is None
 
 
-#: ``E_tot [W]`` and ``cop_sys [-]`` of the default unit on main 95aaef69, where no humidity given was the dry coil.
+#: ``E_tot [W]`` and ``cop_sys [-]`` of the default unit on main f2e2365d, where no humidity given was the dry coil.
 BEFORE = (
-    ((-4000.0, 7.0, 20.0), {}, 851.984588195272, 4.722065463835142),
-    ((-3000.0, 0.0, 20.0), {"RH_out": 0.85}, 838.5410179207079, 3.6006036778631754),
-    ((-3000.0, -7.0, 20.0), {}, 980.2847674257129, 3.080313802296686),
-    ((4000.0, 35.0, 27.0), {"RH_room": 0.6}, 853.8425644685218, 4.657621249591107),
-    ((2000.0, 30.0, 24.0), {"RH_room": 0.5}, 351.49038950883437, 5.624259060175859),
+    ((-4000.0, 7.0, 20.0), {}, 799.0392891788144, 5.0349551683515035),
+    ((-3000.0, 0.0, 20.0), {"RH_out": 0.85}, 790.0823542166627, 3.8211590965354065),
+    ((-3000.0, -7.0, 20.0), {}, 915.2230493676915, 3.2991677261938244),
+    ((4000.0, 35.0, 27.0), {"RH_room": 0.6}, 830.1789381809614, 4.790381427007706),
+    ((2000.0, 30.0, 24.0), {"RH_room": 0.5}, 399.70010322521625, 4.95096665439903),
     # The default before, now asked for with dry room air.
-    ((4000.0, 35.0, 27.0), {"RH_room": 0.0}, 996.8128717130858, 3.989588388166549),
+    ((4000.0, 35.0, 27.0), {"RH_room": 0.0}, 950.0643332096606, 4.185899262565079),
 )
 
 
@@ -170,15 +170,15 @@ def test_heating_given_humidities_and_the_dry_coil_are_where_they_were(
 
 def test_the_dry_ceiling_is_where_it_was(hp: AirSourceHeatPump) -> None:
     dry = hp.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.0)
-    assert dry["Q_max [W]"] == pytest.approx(6617.768, rel=1e-6) and dry["SHR_iu [-]"] == 1.0
-    assert hp.max_capacity(35.0, 27.0, mode="cooling")["Q_max [W]"] == pytest.approx(7901.526, rel=1e-4)
-    assert hp.max_capacity(7.0, 20.0, mode="heating")["Q_max [W]"] == pytest.approx(7552.719, rel=1e-6)
+    assert dry["Q_max [W]"] == pytest.approx(6598.950, rel=1e-6) and dry["SHR_iu [-]"] == 1.0
+    assert hp.max_capacity(35.0, 27.0, mode="cooling")["Q_max [W]"] == pytest.approx(7860.904, rel=1e-4)
+    assert hp.max_capacity(7.0, 20.0, mode="heating")["Q_max [W]"] == pytest.approx(7473.995, rel=1e-6)
 
 
 def test_the_rated_state_is_the_dry_coils() -> None:
     """The reference state and the inputs derived from it take no room humidity: the rated speed is the dry row's."""
     hp = AirSourceHeatPump()
-    assert hp.rps_rated == pytest.approx(46.48247179599104, rel=1e-9)
+    assert hp.rps_rated == pytest.approx(47.34211251782189, rel=1e-9)
     dry, default = (_steady(hp, hp.hp_capacity, 35.0, 27.0, **kwargs) for kwargs in ({"RH_room": 0.0}, {}))
     assert dry["cmp_rpm [rpm]"] / 60.0 == pytest.approx(hp.rps_rated, rel=1e-3)
     assert default["cmp_rpm [rpm]"] / 60.0 < 0.95 * hp.rps_rated

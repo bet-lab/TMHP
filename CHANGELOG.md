@@ -50,21 +50,21 @@ The measurements behind a change are in its issue or pull request, not here.
   19 °C wet bulb, and is held at any room temperature. It applies to
   `analyze_steady`, `max_capacity`, `analyze_dynamic` and `operating_range`.
   The default 4 kW unit at 35 °C outdoor and a 27 °C room carries 4 kW with a
-  sensible heat ratio of 0.85 and a system COP of 4.29 instead of 1.00 and
-  3.99, and its ceiling is 7.90 instead of 6.62 kW. The smallest cooling
+  sensible heat ratio of 0.85 and a system COP of 4.47 instead of 1.00 and
+  4.19, and its ceiling is 7.86 instead of 6.60 kW. The smallest cooling
   request that runs is larger, so a small request can now be off: 1.0 kW there.
   Where the coil removes water, `Xc_iu_hx [W]`, `X_eff_iu_hx [-]` and
-  `X_eff_sys [-]` are NaN: at requests above 3.03 kW and below 1.46 kW there.
+  `X_eff_sys [-]` are NaN: at requests above 2.99 kW and below 1.46 kW there.
   `RH_room=0` gives the former results. Heating and cooling with a given
   humidity do not change. A row says where its humidity comes from in the new
   key `RH_room_source` (`"given"` or `"default"`).
 - The air-to-air catalogue comparison runs each cooling row at the indoor wet
   bulb its catalogue prints instead of with a dry coil
   ([#248](https://github.com/bet-lab/TMHP/issues/248)): the COP bias of the 180
-  Daikin cooling rows is −3.1 instead of −12.8 %. A cooling row without a wet
-  bulb is refused. The results name the humidity in the column `rh_room`, and
-  their `cop_basis` is `final_indoor_air_total` instead of
-  `final_indoor_air_sensible`.
+  Daikin cooling rows is +1.6 instead of −7.8 %, and their mean absolute error
+  10.4 instead of 8.8 %. A cooling row without a wet bulb is refused. The
+  results name the humidity in the column `rh_room`, and their `cop_basis` is
+  `final_indoor_air_total` instead of `final_indoor_air_sensible`.
 - The default compressor maps have ten constants instead of 21, and the
   refrigerant enters the overall efficiency
   ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). They

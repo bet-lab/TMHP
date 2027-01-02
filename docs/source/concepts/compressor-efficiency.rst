@@ -230,7 +230,7 @@ every default machine gets them, whatever its refrigerant, compressor type and
 capacity. No constant depends on the refrigerant. It enters through the fluid
 properties: those of the cycle, and the :math:`w` and :math:`p_c` that
 :math:`\eta_{ov}` reads. Applied without calibration, the defaults give a COP bias of
-+1.7 % for the ten scored air-to-water units (ASHPB) and −3.8 % for the five
++1.7 % for the ten scored air-to-water units (ASHPB) and +0.9 % for the five
 scored air-to-air units (ASHP), all rated to EN 14511, whose test conditions
 are in EN 14511-2 (CEN, 2022a); see :doc:`/validation/index`. The ASHPB mean
 is close because errors offset: the machines without vapour injection run high

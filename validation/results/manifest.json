@@ -1,14 +1,14 @@
 {
  "coefficient_version": "ossorio-r290-2027-01-01",
- "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
- "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
+ "src_tmhp_tree": "767c3ada9d58453c62f888659db79cd4e95d8cf0",
+ "validation_parity_tree": "69f7eb965a10d5a05fc99ddfacf1ff07690d8981",
  "dirty_digest": null,
- "python": "3.13.14",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "git_head": "fae694f7b7988a15581889fe3a141365c1f1d66d",
+ "git_head": "3586780ff07ab41b4ffcd5839f8ea50a995830a3",
  "git_heads": [
-  "fae694f7b7988a15581889fe3a141365c1f1d66d"
+  "3586780ff07ab41b4ffcd5839f8ea50a995830a3"
  ],
  "dirty": false,
  "dirty_scope": [
@@ -18,10 +18,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "run_started": "2027-01-01T14:27:41+00:00",
- "run_finished": "2027-01-01T14:27:56+00:00",
+ "run_started": "2027-01-02T12:10:44+00:00",
+ "run_finished": "2027-01-02T12:11:04+00:00",
  "provenance": "provenance/<slug>.json, one per unit",
- "space_conditioning_cop_basis": "final_indoor_air_sensible",
+ "space_conditioning_cop_basis": "final_indoor_air_total",
  "units": 17,
  "adopted_units": 15,
  "held_units": [
@@ -35,7 +35,7 @@
    "capacity_ratio_min": 0.9999999999999997,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.737483647060902,
+   "capacity_ceiling_headroom_mean": 1.897195801453834,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -45,7 +45,7 @@
    "capacity_ratio_min": 0.9999999999999997,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.7977943522708675,
+   "capacity_ceiling_headroom_mean": 1.959239597515431,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -55,7 +55,7 @@
    "capacity_ratio_min": 0.9999999999999996,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.6332156405917577,
+   "capacity_ceiling_headroom_mean": 1.8077729273694654,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -65,7 +65,7 @@
    "capacity_ratio_min": 0.9999999999999994,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.5267391629267726,
+   "capacity_ceiling_headroom_mean": 1.7096397089783073,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -75,7 +75,7 @@
    "capacity_ratio_min": 0.9999999999999996,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 72,
-   "capacity_ceiling_headroom_mean": 1.5367351905934028,
+   "capacity_ceiling_headroom_mean": 1.739711183001195,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -85,7 +85,7 @@
    "capacity_ratio_min": 0.9999999999999928,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 122,
-   "capacity_ceiling_headroom_mean": 1.7350549155647363,
+   "capacity_ceiling_headroom_mean": 1.9611006976656113,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -95,7 +95,7 @@
    "capacity_ratio_min": 0.9999999999999901,
    "capacity_binding_counts": {},
    "points_capacity_ceiling": 122,
-   "capacity_ceiling_headroom_mean": 1.612425873327123,
+   "capacity_ceiling_headroom_mean": 1.8642228968357144,
    "points_capacity_lower_bound": 0,
    "points_capacity_no_estimate": 0
   },
@@ -218,7 +218,7 @@
     "capacity_ratio_min": 0.9999999999999994,
     "capacity_binding_counts": {},
     "points_capacity_ceiling": 360,
-    "capacity_ceiling_headroom_mean": 1.6463935986887404,
+    "capacity_ceiling_headroom_mean": 1.8227118436636465,
     "points_capacity_lower_bound": 0,
     "points_capacity_no_estimate": 0
    },
@@ -244,7 +244,7 @@
     "capacity_ratio_min": 0.9999999999999901,
     "capacity_binding_counts": {},
     "points_capacity_ceiling": 244,
-    "capacity_ceiling_headroom_mean": 1.6737403944459297,
+    "capacity_ceiling_headroom_mean": 1.912661797250663,
     "points_capacity_lower_bound": 0,
     "points_capacity_no_estimate": 0
    }

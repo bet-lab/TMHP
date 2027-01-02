@@ -79,7 +79,7 @@ short count with what it delivered.
 .. chart:: bar-chart
    :data: annual-months
    :name: annual-months
-   :alt: Electricity of the default ASHP in each month of the example file. Heating takes 813 kWh in January, 129 kWh in April and none from May to September. Cooling takes 109 kWh in July.
+   :alt: Electricity of the default ASHP in each month of the example file. Heating takes 813 kWh in January, 129 kWh in April and none from May to September. Cooling takes 115 kWh in July.
 
    The default ASHP on the example file above. One day stands for each month:
    the 15th, times the days of the month.

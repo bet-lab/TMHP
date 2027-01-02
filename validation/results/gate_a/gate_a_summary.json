@@ -1,16 +1,16 @@
 {
  "coefficient_version": "ossorio-r290-2027-01-01",
- "rated_within_10pct": 16,
+ "rated_within_10pct": 15,
  "rated_total": 19,
- "rated_worst_abs_pct": 15.121035833332657,
+ "rated_worst_abs_pct": 17.971808319429204,
  "headline": [
   {
    "model_class": "ASHP",
    "rating_standard": "EN 14511",
    "units": 5,
    "points": 360,
-   "cop_MAPE_pct": 7.397386159779174,
-   "cop_bias_pct": -3.752396396513523,
+   "cop_MAPE_pct": 8.194996990068196,
+   "cop_bias_pct": 0.9340363997639846,
    "meets_target": true
   },
   {

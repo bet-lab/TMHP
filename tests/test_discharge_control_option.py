@@ -42,8 +42,8 @@ CASES: dict[str, tuple[tuple[str, SteadyCase, dict[str, Any]], ...]] = {
         ("wet", SteadyCase(-25.0, 27.0, 3000.0), {}),
     ),
     "ASHP-cool": (
-        ("superheat", SteadyCase(27.0, 40.0, 5000.0), {"T_dis_max": 97.0}),
-        ("wet", SteadyCase(27.0, 46.0, 5000.0), {"T_dis_max": 100.0}),
+        ("superheat", SteadyCase(27.0, 43.0, 5000.0), {"T_dis_max": 97.0}),
+        ("wet", SteadyCase(27.0, 46.0, 5000.0), {"T_dis_max": 97.0}),
     ),
     "GSHP-heat": (
         ("superheat", SteadyCase(5.0, 27.0, 6000.0), {"T_dis_max": 112.0}),

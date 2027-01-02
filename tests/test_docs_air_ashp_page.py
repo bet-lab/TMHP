@@ -157,18 +157,20 @@ def test_the_wet_indoor_coil_table(page: str) -> None:
     unit = _unit()
     assert unit.hp_capacity == 1000.0 * capacity
     rows = _table(page, "Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat")
-    assert list(rows) == ["Room humidity", "none, 0.3", "0.4", "0.5", "0.6", "0.7", "0.8"]
+    assert list(rows) == ["Room humidity", "0, 0.3", "0.4", "0.47 (default)", "0.5", "0.6", "0.7", "0.8"]
     for label, (dew_points, evaporating, heats, *rest) in list(rows.items())[1:]:
         for humidity, dew_point in zip(
             label.split(", "), dew_points.split(" / ")[-len(label.split(", ")) :], strict=True
         ):
-            RH_room = None if humidity == "none" else float(humidity)
+            number, _, default = humidity.partition(" ")
+            assert not default or float(number) == RH_ROOM_COOLING_DEFAULT
+            RH_room = None if default else float(number)  # the default row is solved without a humidity
             row = unit.analyze_steady(
                 Q_r_iu=1000.0 * request, T0=T0, T_a_room=T_room, RH_room=RH_room, return_dict=True
             )
             assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0, humidity
-            if RH_room is not None:
-                dew = HAPropsSI("D", "T", T_room + 273.15, "R", RH_room, "P", 101325.0) - 273.15
+            if float(number) > 0.0:
+                dew = HAPropsSI("D", "T", T_room + 273.15, "R", float(number), "P", 101325.0) - 273.15
                 _quotes(dew_point, dew, f"ashp.rst, wet indoor coil table, dew point, {humidity}")
             figures = (
                 row["T_ref_evap_sat [°C]"],
@@ -179,8 +181,8 @@ def test_the_wet_indoor_coil_table(page: str) -> None:
                 row["E_tot [W]"],
                 row["cop_sys [-]"],
             )
-            for cell, number in zip((evaporating, *heats.split(" / "), *rest), figures, strict=True):
-                _quotes(cell, number, f"ashp.rst, wet indoor coil table, {humidity}")
+            for cell, figure in zip((evaporating, *heats.split(" / "), *rest), figures, strict=True):
+                _quotes(cell, figure, f"ashp.rst, wet indoor coil table, {humidity}")
 
 
 @pytest.mark.parametrize(

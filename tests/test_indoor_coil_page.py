@@ -77,7 +77,7 @@ def test_ratio_chart_draws_the_study_and_the_text_quotes_it(units: pd.DataFrame)
     assert set(points) == {36}
     mean = lambda column: float((units[column] * points).sum() / points.sum())  # noqa: E731
     flat = _flat()
-    assert f"and lie {-mean('cop_bias_pct_wet'):.1f} % below the Daikin catalogues on average" in flat
+    assert f"and lie {mean('cop_bias_pct_wet'):.1f} % above the Daikin catalogues on average" in flat
     assert f"A dry coil lies {-mean('cop_bias_pct_dry'):.1f} % below the catalogues." in flat
     assert (
         f"the bias is {_signed(mean('cop_bias_pct_wet'))} %, from {_signed(wet[2.0])} % for the smallest unit to "
@@ -100,14 +100,16 @@ def test_ratio_chart_draws_the_study_and_the_text_quotes_it(units: pd.DataFrame)
     # "A third of the size trend is the indoor coil's default"
     assert 1.0 - spread["wet_ua_shr"] / spread["wet"] == pytest.approx(1.0 / 3.0, abs=0.01)
     # "every rule fitted to the implied values takes the mean further from the catalogue and raises the mean absolute
-    # error" with the dry coil and in heating, and "with the wet coil four of the five lower it".
+    # error" in heating (and with the dry coil), and "in cooling four of the five lower it, and the same four lower it
+    # over the two together".
     rules = pd.read_csv(RESULTS / "indoor_ua_wet_coil_once" / "default_summary.csv")
     rules = rules[rules.slug == "all"].set_index(["path", "rule"])
     for path in ("dry", "heat"):
         of_path = rules.loc[path]
         assert len(of_path) == 5 and (of_path.cop_bias_pct.abs() > of_path.cop_bias_pct_shipped.abs()).all(), path
         assert (of_path.cop_MAPE_pct > of_path.cop_MAPE_pct_shipped).all(), path
-    assert (rules.loc["wet"].cop_MAPE_pct < rules.loc["wet"].cop_MAPE_pct_shipped).sum() == 4
+    lower = {path: rules.loc[path].cop_MAPE_pct < rules.loc[path].cop_MAPE_pct_shipped for path in ("wet", "parity")}
+    assert lower["wet"].sum() == 4 and lower["wet"].equals(lower["parity"])
 
 
 def test_conductance_chart_draws_the_study_and_the_text_quotes_it() -> None:

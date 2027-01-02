@@ -59,8 +59,9 @@ Pass the same day to a GSHP. ``Ts`` sets the undisturbed
 ground temperature. Outdoor air supplies the exergy reference. The
 borehole exchanges heat with the ground according to the load history.
 Its indoor coil is dry: a cooling load is all sensible heat, where part of
-the ASHP's is latent. To compare the two on the same sensible duty, run the ASHP
-with ``RH_room_schedule=np.zeros(len(hours))``.
+the ASHP's can be latent. At the 2 kW of this day it is not: the ASHP's coil
+stays above the dew point of the room. To compare the two on the same sensible
+duty at any load, run the ASHP with ``RH_room_schedule=np.zeros(len(hours))``.
 
 .. code-block:: python
 

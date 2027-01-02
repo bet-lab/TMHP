@@ -179,9 +179,10 @@ the rated 9 kW.
 
     At air 7 °C, water entering at 42.5 °C and 9 kW R32 the outdoor fan stays
     above 25 % of rated flow over the whole sweep and the air-side temperature
-    drop stays within 4.52 K; the ASHP sweep stays above 23 % and within 6.5 K but
-    for its last point in cooling, where the compressor is at its lowest speed and
-    the fan at 18 % of rated flow with a drop of 11.0 K.
+    drop stays within 4.52 K. In the ASHP sweep the fan stays above 23 %, and the
+    outdoor air cools by at most 4.2 K in heating and warms by at most 6.5 K in
+    cooling, but for the last point in cooling: there the compressor is at its
+    lowest speed, the fan at 18 % of rated flow, and the air warms by 11.0 K.
     Below the smallest duty that runs the model
     does not run (``failure_reason == "compressor_min_speed"``,
     :mod:`tmhp.min_capacity`): each curve ends at the machine solved

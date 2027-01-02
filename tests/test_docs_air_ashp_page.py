@@ -461,11 +461,11 @@ def _edge(state: Callable[[float], object], low: float, high: float) -> float:
 
 
 def test_where_the_default_room_humidity_leaves_the_indoor_coil_dry(page: str) -> None:
-    T0, room, capacity, upper, lower, share_small, small, share_large, large = _read(
+    T0, room, capacity, least, lower, upper, share_small, small, share_large, large = _read(
         page,
-        "At the default room humidity, {} °C outdoor and a {} °C room, the default {} kW unit removes water at "
-        "requests above {} kW and below {} kW, and its coil stays dry between them. The upper bound is {} % of the "
-        "nameplate on a {} kW unit and {} % on a {} kW unit.",
+        "At the default room humidity, {} °C outdoor and a {} °C room, the default {} kW unit runs from {} kW up. It "
+        "removes water at requests below {} kW and above {} kW, and its coil stays dry between them. The upper bound "
+        "is {} % of the nameplate on a {} kW unit and {} % on a {} kW unit.",
     )
 
     def wet(unit: AirSourceHeatPump) -> Callable[[float], bool]:
@@ -484,6 +484,16 @@ def test_where_the_default_room_humidity_leaves_the_indoor_coil_dry(page: str) -
     middle = 500.0 * (_value(upper) + _value(lower))
     assert not default(middle)
     _quotes(lower, _edge(default, 900.0 * _value(lower), middle) / 1000.0, "ashp.rst, indoor coil dry from")
+
+    def runs(request: float) -> bool:
+        row = _unit().analyze_steady(request, _value(T0), _value(room), return_dict=True)
+        if row["failure_reason"] != "none":
+            assert row["failure_reason"] == "compressor_min_speed" and row["Q_iu_latent [W]"] == 0.0, request
+        return row["failure_reason"] == "none"
+
+    _quotes(least, _edge(runs, 800.0 * _value(least), 1000.0 * _value(lower)) / 1000.0, "ashp.rst, least that runs")
+    (off,) = _read(page, "With a request below {} kW the unit is off and removes no water.")
+    assert off == least
     _quotes(upper, _edge(default, middle, 1000.0 * _value(capacity)) / 1000.0, "ashp.rst, indoor coil dry to")
     for share, size in ((share_small, small), (share_large, large)):
         nameplate = 1000.0 * _value(size)

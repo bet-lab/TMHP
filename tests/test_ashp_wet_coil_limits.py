@@ -19,8 +19,10 @@ exergy columns do when the room humidity is given:
 
 from __future__ import annotations
 
+import contextlib
 import math
 import warnings
+from collections.abc import Iterator
 
 import numpy as np
 import pandas as pd
@@ -40,6 +42,17 @@ def hp():
     return _quiet(AirSourceHeatPump)
 
 
+@contextlib.contextmanager
+def no_room_humidity(monkeypatch: pytest.MonkeyPatch, unit: AirSourceHeatPump) -> Iterator[None]:
+    """Solve the block's cooling points of ``unit`` with no room humidity at all: the dry coil of the reference state.
+
+    A call without ``RH_room`` did this before the default humidity (#248). Room air without water vapour
+    (``RH_room=0``) comes through the wet coil's code and has to end on the same numbers."""
+    with monkeypatch.context() as patch:
+        patch.setattr(unit, "_solving_with_room_humidity", lambda *args, **kwargs: contextlib.nullcontext())
+        yield
+
+
 # ---------------------------------------------------------------------------
 # 1. Ceiling of a weak indoor coil
 # ---------------------------------------------------------------------------
@@ -50,16 +63,21 @@ def weak():
     return _quiet(AirSourceHeatPump, UA_iu_rated=150.0)
 
 
-def test_weak_coil_without_water_vapour_has_the_dry_ceiling(weak):
+def test_weak_coil_without_water_vapour_has_the_dry_ceiling(weak, monkeypatch):
+    with no_room_humidity(monkeypatch, weak):
+        dry = weak.max_capacity(35.0, 27.0, mode="cooling")
+        reference = weak.analyze_steady(20000.0, 35.0, 27.0, verbose=False)
+    assert math.isnan(dry["RH_room [-]"]) and math.isnan(reference["RH_room [-]"])
     # The figure is that of the dry coil, recorded when it was the default (before #248).
+    assert dry["Q_max [W]"] == pytest.approx(3464.751330243249, rel=1e-12) and dry["binding"] == "cycle"
     none = weak.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.0)
-    assert none["Q_max [W]"] == pytest.approx(3464.751330243249, rel=1e-12) and none["binding"] == "cycle"
-    assert none["SHR_iu [-]"] == 1.0
+    for key in ("Q_max [W]", "dT_ref_evap [K]", "dT_ref_cond [K]", "E_tot [W]", "cop_sys [-]", "binding"):
+        assert none[key] == dry[key], key
+    assert none["RH_room [-]"] == 0.0 and none["SHR_iu [-]"] == 1.0
     row = weak.analyze_steady(20000.0, 35.0, 27.0, RH_room=0.0, verbose=False)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
-    assert row["capacity_binding"] == "cycle"
-    assert row["Q_ref_iu [W]"] == pytest.approx(none["Q_max [W]"], rel=1e-12)
-    assert row["E_tot [W]"] == pytest.approx(none["E_tot [W]"], rel=1e-12)
+    for key in ("Q_ref_iu [W]", "Q_unmet [W]", "E_tot [W]", "T_ref_evap_sat [°C]", "capacity_binding"):
+        assert row[key] == reference[key], key
     assert row["Q_iu_latent [W]"] == 0.0
 
 

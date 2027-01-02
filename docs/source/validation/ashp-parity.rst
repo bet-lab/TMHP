@@ -17,12 +17,15 @@ heating. The two Fujitsu units run high: their bias is +25.1 % (all 244).
 
 - **Daikin cooling runs high in mild weather and low in heat**, from +7.2 % at
   20 °C to −3.4 % at 40 °C outdoor. Each row is run at the indoor wet bulb its
-  catalogue prints, so the coil removes water. A dry indoor coil is at −7.8 %
-  where this one is at +1.6 % over the same rows (:doc:`indoor-coil`).
+  catalogue prints, and the coil removes water on 179 of the 180. A dry indoor
+  coil is at −7.8 % where this one is at +1.6 % over the same rows
+  (:doc:`indoor-coil`).
 - **The cooling error follows the latent load.** The rows with the least latent
-  load (sensible heat ratio 0.95 or above, 25 rows) run −13.2 %, and those with
-  the most latent load (below 0.75, 79 rows) +13.3 % (②). The mean is near zero
-  because the two cancel: the mean absolute error is 10.4 %.
+  load (sensible heat ratio 0.95 or above, 25 rows) run −13.2 %, those with
+  the most latent load (below 0.75, 79 rows) +13.3 %, and the 76 rows between
+  them −5.7 % (②). Counted by their rows, the wettest group adds 5.8 points to
+  the mean and the other two take 1.8 and 2.4 points off it, which leaves +1.6 %.
+  The mean absolute error is 10.4 %.
 - **Daikin heating is even on average, +0.3 %, and not at each temperature**:
   high at −15 °C, low from −10 to 0 °C, and within 2 % of the catalogues at 6 and 10 °C.
   The frost and defrost adjustment (:ref:`ASHP frost and defrost <ashp-frost>`) acts

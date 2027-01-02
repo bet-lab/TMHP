@@ -419,17 +419,19 @@ What a row with a wet indoor coil does not contain:
 - **Exergy of moist air.** ``X_a_iu_*`` are the thermal exergy of dry air. On a
   row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and
   ``X_eff_sys [-]`` are therefore NaN. ``RH_room=0`` gives them at every cooling
-  point.
+  point that runs.
 
 :doc:`/validation/indoor-coil` compares the dry and the wet coil with catalogues.
 
 .. dropdown:: Which requests condense water at the default humidity
 
    At the default room humidity, 35 °C outdoor and a 27 °C room, the default 4 kW
-   unit removes water at requests above 2.99 kW and below 1.46 kW, and its coil
-   stays dry between them. The upper bound is 88 % of the nameplate on a 2.5 kW
-   unit and 54 % on a 15 kW unit. A large request needs a colder coil, and at the
-   smallest ones the indoor fan is turned down, which makes the coil colder too.
+   unit runs from 1.08 kW up. It removes water at requests below 1.46 kW and above
+   2.99 kW, and its coil stays dry between them. The upper bound is 88 % of the
+   nameplate on a 2.5 kW unit and 54 % on a 15 kW unit. A large request needs a
+   colder coil, and at the smallest ones the indoor fan is turned down, which makes
+   the coil colder too. With a request below 1.08 kW the unit is off and removes no
+   water.
 
 .. dropdown:: When the electricity rises with the humidity
 

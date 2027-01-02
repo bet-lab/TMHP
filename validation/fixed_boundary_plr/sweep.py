@@ -140,6 +140,7 @@ def sweep_ashp(cases=ASHP_CASES, fractions=FRACTIONS) -> pd.DataFrame:
                     "q_delivered_W": delivered,
                     "cr_actual": delivered / cap,
                     "fan_fraction": float(r.get("dV_ou_a [m3/s]", float("nan"))) / model.dV_ou_fan_a_rated,
+                    # The size of the change: the outdoor air cools in heating and warms in cooling.
                     "air_dT_K": abs(
                         float(r.get("T_ou_a_in [°C]", float("nan"))) - float(r.get("T_ou_a_out [°C]", float("nan")))
                     ),

@@ -13,8 +13,9 @@ the error means a systematic cause, and this module separates the causes.
 
 2. **Indoor coil size (cooling half).** Each machine runs at the room humidity
    of its rating point (27/19 degC, and 26.7/19.4 degC for the Fujitsu pair),
-   so its coil removes water in the model as in the unit. The default indoor
-   conductance is proportional to the nameplate; the published sensible heat
+   so its coil removes water in the model, as the published sensible heat ratio
+   says of every unit but RXM20A (1.00 there). The default indoor conductance
+   is proportional to the nameplate; the published sensible heat
    ratios say that of the wall-mounted units is not
    (``validation.indoor_ua_wet_coil``). The Daikin bias at the cooling rating
    point therefore runs with size, from -15 % at 2.0 kW to +18 % at 5.0 kW.

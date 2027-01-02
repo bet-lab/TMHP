@@ -54,7 +54,8 @@ The measurements behind a change are in its issue or pull request, not here.
   4.19, and its ceiling is 7.86 instead of 6.60 kW. The smallest cooling
   request that runs is larger, so a small request can now be off: 1.0 kW there.
   Where the coil removes water, `Xc_iu_hx [W]`, `X_eff_iu_hx [-]` and
-  `X_eff_sys [-]` are NaN: at requests above 2.99 kW and below 1.46 kW there.
+  `X_eff_sys [-]` are NaN: there at requests from 1.08 kW, the least that runs,
+  to 1.46 kW and above 2.99 kW.
   `RH_room=0` gives the former results. Heating and cooling with a given
   humidity do not change. A row says where its humidity comes from in the new
   key `RH_room_source` (`"given"` or `"default"`).

@@ -191,8 +191,8 @@ Air side
   below the dew point of the room. Its surface is at the evaporating temperature and its ``UA`` is that of
   the dry coil (:ref:`ashp-wet-coil`). Where you give no ``RH_room`` or ``RH_room_schedule`` the room air is
   taken at 47 %, and the row says ``RH_room_source == "default"``; ``RH_room=0`` is a dry coil. The row splits
-  the duty into ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``, with a sensible heat ratio above
-  that of the catalogues (:doc:`/validation/indoor-coil`). The exergy of moist air is
+  the duty into ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``, with a sensible heat ratio that is on average
+  above that of the catalogues (:doc:`/validation/indoor-coil`). The exergy of moist air is
   not modelled: on a row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and
   ``X_eff_sys [-]`` are NaN.
 - **A dry indoor coil in GSHP.** The duty is all sensible. Do not compare it with a catalogue's *total*

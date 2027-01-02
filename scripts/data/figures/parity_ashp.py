@@ -88,13 +88,13 @@ def build() -> dict[str, Any]:
         "at": 0,
         "panels": [
             {
-                "name": "COP bias",
+                "name": "COP bias from the catalogue",
                 "unit": "%",
                 "digits": 1,
                 "height": 280,
                 "domain": [-30, 40],
                 "ticks": [-30, -20, -10, 0, 10, 20, 30, 40],
-                "limits": [{"value": 0, "label": "Catalogue"}],
+                "limits": [{"value": 0}],
             }
         ],
         "series": [

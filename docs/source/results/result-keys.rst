@@ -683,7 +683,7 @@ or ``E_tot``.
     * - ``RH_room_source``
 
         ASHP
-      - Where ``RH_room [-]`` comes from: ``"given"``, or ``"default"`` where the call gave no room humidity. ``None`` where ``RH_room [-]`` is NaN.
+      - Where ``RH_room [-]`` comes from: ``"given"``, or ``"default"`` where the call gave no room humidity. Where ``RH_room [-]`` is NaN there is none: ``None`` in a dictionary, and ``None`` or NaN in the DataFrame of ``analyze_dynamic`` (``isna()`` finds both).
     * - ``w_iu_a_in [kg/kg]``
 
         ASHP
@@ -1252,8 +1252,8 @@ temperature.
      refrigerant side carries the latent heat there and the air side only the
      thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not what
      the coil destroys. At the default room humidity that is so for the larger
-     cooling requests and the smallest ones (:ref:`ashp-wet-coil`); with
-     ``RH_room=0`` every row has its values.
+     cooling requests and the smallest ones that run (:ref:`ashp-wet-coil`);
+     with ``RH_room=0`` every row that runs has its values.
    - **Whole machine:** for ASHP the thermal exergy the room air gains over
      the electrical input. NaN on a row whose coil removes water, since the
      dehumidification is not in the air's thermal exergy, and negative in

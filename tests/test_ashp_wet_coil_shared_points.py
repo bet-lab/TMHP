@@ -32,6 +32,7 @@ import pandas as pd
 import pytest
 
 from tests._docs_figures import sentence, value
+from tests.test_ashp_wet_coil_limits import no_room_humidity
 from tmhp import AirSourceHeatPump
 
 #: The suction superheat these scenarios were found with [K]: the default before #357 (5 K now). The ceilings,
@@ -623,6 +624,16 @@ def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(monkeypatch):
     assert searched == []
     assert row["failure_reason"] == "none"
     assert row["Q_unmet [W]"] == 0.0
+    # Every number of the row is that of the coil solved with no room humidity at all.
+    other = _build(hp_capacity=2000.0)
+    with no_room_humidity(monkeypatch, other):
+        reference = _steady(other, top, 20.0, 20.0)
+    assert list(row) == list(reference)
+    humidity_keys = {"RH_room [-]", "RH_room_source", "w_iu_a_in [kg/kg]", "w_iu_a_out [kg/kg]"}
+    compared = [key for key in reference if key not in humidity_keys and reference[key] == reference[key]]
+    assert len(compared) > 100
+    for key in compared:
+        assert row[key] == reference[key], key
 
 
 def test_dynamic_rows_at_and_around_the_ceiling_do_not_depend_on_the_steps_before(hot_day):

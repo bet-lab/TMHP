@@ -41,7 +41,7 @@ import pandas as pd
 from tmhp import AirSourceHeatPump
 
 from ..parity.run import run_catalog
-from ..parity.spec import load_all, room_humidity
+from ..parity.spec import load_all
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -59,25 +59,32 @@ CONTROL = "daikin_rxm25a"
 
 #: One operating point both documents describe, as close as the two rating
 #: standards come to naming the same condition: outdoor 35 degC, indoor around
-#: 27 degC, cooling near the nameplate. ``(slug, refrigerant, nameplate W,
-#: indoor flow m3/s, room dry bulb degC, room wet bulb degC, duty W, declared
-#: COP)``; each machine runs at the room humidity its own document states.
+#: 27 degC, cooling near the nameplate. ``(unit, catalogue slug, point id)``:
+#: the nameplate, the indoor airflow, the room's dry and wet bulb, the duty and
+#: the declared COP are read from the catalogue file, so each machine runs at
+#: what its own document states.
 MATCHED = (
-    ("Fujitsu ASUH09LPAS", "R410A", 2640.0, 0.1944, 26.7, 19.4, 2640.0, 3.67),
-    ("Daikin RXM25A", "R32", 2500.0, 0.1500, 27.0, 19.0, 2500.0, 5.21),
+    ("Fujitsu ASUH09LPAS", "fujitsu_asuh09lpas", 58),
+    ("Daikin RXM25A", "daikin_rxm25a", 23),
 )
 
 
 def matched_point() -> pd.DataFrame:
     """What the model says about each machine at one shared condition."""
     rows = []
-    for name, refrigerant, nameplate_w, indoor_flow, t_room, t_room_wb, duty_w, declared in MATCHED:
-        model = AirSourceHeatPump(hp_capacity=nameplate_w, ref=refrigerant, dV_iu_fan_a_rated=indoor_flow)
+    for name, slug, point_id in MATCHED:
+        (catalog,) = load_all(slug)
+        (point,) = (p for p in catalog.points if p.id == point_id)
+        model = AirSourceHeatPump(
+            hp_capacity=catalog.nominal_capacity_kW * 1000.0,
+            ref=catalog.refrigerant,
+            dV_iu_fan_a_rated=float(catalog.published_inputs["rated_indoor_air_flow_m3_s"]),
+        )
         result = model.analyze_steady(
-            Q_r_iu=duty_w,
-            T0=35.0,
-            T_a_room=t_room,
-            RH_room=room_humidity(t_room, t_room_wb),
+            Q_r_iu=point.q_kW * 1000.0,
+            T0=point.t_source_C,
+            T_a_room=point.t_sink_C,
+            RH_room=point.room_RH,
             return_dict=True,
             verbose=False,
         )
@@ -85,9 +92,9 @@ def matched_point() -> pd.DataFrame:
         rows.append(
             {
                 "unit": name,
-                "refrigerant": refrigerant,
-                "nameplate_kW": nameplate_w / 1000.0,
-                "declared_cop": declared,
+                "refrigerant": catalog.refrigerant,
+                "nameplate_kW": catalog.nominal_capacity_kW,
+                "declared_cop": point.target_cop(),
                 "predicted_cop": float(result["cop_sys [-]"]),
                 "t_evap_C": float(result["T_ref_evap_sat [°C]"]),
                 "t_cond_C": float(result["T_ref_cond_sat_l [°C]"]),
@@ -177,8 +184,8 @@ def main() -> None:
             "validation/analysis/refrigerant_diagnosis.py",
             [OUT_MATCHED, OUT_SWEEP],
             {
-                "matched_point": "library defaults (cooling at the nameplate: no frost); RH_room from each document's "
-                "indoor dry and wet bulb",
+                "matched_point": "library defaults (cooling at the nameplate: no frost); nameplate, indoor airflow and "
+                "RH_room (from the indoor dry and wet bulb) of each catalogue",
                 "nameplate_sweep": "the parity harness's own model (validation.parity.run._build_model)",
             },
             "is the air-to-air R410A parity offset the refrigerant, or the machine-level block it comes with",

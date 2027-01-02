@@ -568,13 +568,32 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     assert list(by_t_cool.values()) == sorted(by_t_cool.values(), reverse=True) and by_t_cool[lo] > 0.0 > by_t_cool[hi]
     shr = _cooling_shr(cooling)
     errors = (cooling.cop_pred - cooling.cop_target) / cooling.cop_target * 100.0
-    dry, wet = errors[shr >= 0.95], errors[shr < 0.75]
+    dry, wet, between = errors[shr >= 0.95], errors[shr < 0.75], errors[(shr >= 0.75) & (shr < 0.95)]
+    assert len(dry) + len(wet) + len(between) == len(cooling)
     assert (
-        f"(sensible heat ratio 0.95 or above, {len(dry)} rows) run {_signed(dry.mean())} %, and those with the most "
-        f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %"
+        f"(sensible heat ratio 0.95 or above, {len(dry)} rows) run {_signed(dry.mean())} %, those with the most "
+        f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %, and the {len(between)} rows between them "
+        f"{_signed(between.mean())} %"
     ) in ashp
     cool_mape, cool_bias, *_ = _stats(cooling)
-    assert abs(cool_bias) < 2.0 and f"because the two cancel: the mean absolute error is {cool_mape:.1f} %." in ashp
+    # What each group adds to the mean of all the rows: its sum over their number.
+    share_wet, share_dry, share_between = (group.sum() / len(cooling) for group in (wet, dry, between))
+    assert share_wet + share_dry + share_between == pytest.approx(cool_bias, abs=1e-9)
+    assert share_wet > 0.0 > max(share_dry, share_between)
+    assert (
+        f"Counted by their rows, the wettest group adds {share_wet:.1f} points to the mean and the other two take "
+        f"{-share_dry:.1f} and {-share_between:.1f} points off it, which leaves {_signed(cool_bias)} %. "
+        f"The mean absolute error is {cool_mape:.1f} %."
+    ) in ashp
+    wet_coil = pd.read_csv(REPO_ROOT / "validation" / "results" / "wet_coil_shr_once" / "wet_coil_shr_once.csv")
+    assert len(wet_coil) == len(cooling)
+    assert (
+        f"and the coil removes water on {(wet_coil.q_latent_W_wet > 0.0).sum()} of the {len(wet_coil)}. A dry" in ashp
+    )
+    scope = re.sub(r"\s+", " ", _read("docs/source/concepts/scope-and-limits.rst"))
+    assert "with a sensible heat ratio that is on average above that of the catalogues" in scope
+    higher = wet_coil.shr_net_wet - wet_coil.shr_catalog
+    assert higher.mean() > 0.0 > higher.min()  # on average, not on every row
     heating = daikin[daikin["mode"] == "heating"]
     by_t_heat = {t: _stats(heating[heating.t_source_C == t])[1] for t in sorted(heating.t_source_C.unique())}
     # "even on average and not at each temperature": high at -15 °C, low from -10 to 0 °C, within 2 % where no frost is.

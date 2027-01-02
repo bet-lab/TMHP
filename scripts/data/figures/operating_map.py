@@ -166,7 +166,7 @@ def machines() -> list[Machine]:
             title="ASHP (air-to-air)",
             source="Outdoor air",
             # Above the largest duty, 8.9 kW in cooling at 15 °C, so that the edge has room for its labels.
-            top_kW=11,
+            top_kW=10,
             step_kW=0.1,
             nameplate_W=ashp.hp_capacity,
             switch="Mode",

@@ -620,21 +620,31 @@ of zero switches the whole fixed loss on at the frost point.
    The season is that of the default 4 kW ASHP heating a 20 °C room in three
    cold climates of the United States. The load, counted at the indoor coil, is
    a straight line from nothing at 16 °C outdoor to the nameplate capacity at
-   the site's 99.6 % heating design temperature. Resistance heat makes up what
-   the unit does not deliver. That includes the mildest hours, where the load line asks
-   for less than the unit delivers at its speed floor and the study does not cycle the
-   unit on and off: there resistance heat carries the whole load. With 3 K and the
-   dew-point reading this is about 17 % of the season's load in Denver, 17 % in Helena
-   and 13 % in Fairbanks, most of it above 2 °C outdoor. The rest is in the coldest
-   hours: in Fairbanks the discharge limit begins to hold the unit (R32) below the load
-   at −27 °C and stops it at −38 °C, the coldest hours of the year, and resistance heat
-   carries 8 % of the load below −20 °C. In Denver and Helena the resistance heat hardly
-   changes with the band, so it lowers the seasonal COPs below and narrows the differences
-   between the bands. In Fairbanks it changes between 2 and 5 °C: the frost correction
-   also lowers the least heat the unit delivers, and with a wider band, and so less
-   correction, the unit is off in more of these hours. Each hour of the
-   typical year (NREL TMY3) is taken at its own temperature and humidity, in bins of 1 K
-   and 5 %.
+   the site's 99.6 % heating design temperature. Each hour of the typical year
+   (NREL TMY3) is taken at its own temperature and humidity, in bins of 1 K and
+   5 %.
+
+   A load below the least duty the unit runs at is met by cycling. The model
+   does not cycle and leaves the unit off for such a load
+   (:mod:`tmhp.min_capacity`), so the study adds the cycling itself. The unit
+   runs at its floor, just above the least duty the model reports for the hour
+   (``Q_min [W]``, at the minimum compressor speed), for the capacity ratio ``CR``
+   of the hour, which is the load over the heat delivered there. Its mean power is
+   ``CR`` times the power at the floor, divided by the part-load factor
+   ``PLF = 1 − C_d(1 − CR)``. The degradation coefficient ``C_d`` stands for the
+   loss at every start. The table takes 0.25, the default for heating with a
+   variable-speed unit in the United States test procedure
+   (`81 FR 36992
+   <https://www.federalregister.gov/documents/2016/06/08/2016-12592/energy-conservation-program-test-procedures-for-central-air-conditioners-and-heat-pumps>`_),
+   and shows the seasonal COP without that loss, ``C_d = 0``, beside it. With a
+   band of 3 K the loads met by cycling are 17 % (Denver), 17 % (Helena) and 10 %
+   (Fairbanks) of the season's.
+
+   Resistance heat makes up what the unit does not deliver for any other reason. That is
+   at most 2.5 % of the season's load in Fairbanks and below 0.1 % in Denver and Helena.
+   With 3 K and the dew-point reading, in Fairbanks the discharge limit begins to hold the
+   unit (R32) below the load at −27 °C and stops it at −38 °C, the coldest hours of the
+   year, and resistance heat carries 8 % of the load below −20 °C.
 
    The humidity of such a file can be read in
    two ways that are far apart in cold air, and its two columns do not settle
@@ -644,44 +654,61 @@ of zero switches the whole fixed loss on at the frost point.
    Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
    first reading and 7 % under the second.
 
-   .. list-table:: Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)
+   .. list-table:: Electricity of a heating season against a band of 3 K, with C_d = 0.25 except where noted (humidity read from the dew point / from the relative-humidity column)
       :name: ashp-frost-season-energy
       :class: stack-narrow stack-term
       :header-rows: 1
-      :widths: 28 14 14 15 15 14
+      :widths: 20 13 13 17 13 12 12
 
       * - Site (ASHRAE 169 zone)
         - Heating hours (below −10 °C)
         - Seasonal COP, 3 K
-        - No band
-        - 0 K
-        - 6 K
+        - Seasonal COP, 3 K, C_d = 0
+        - No band (%)
+        - 0 K (%)
+        - 6 K (%)
       * - Denver, CO (5B, cool and dry)
         - 5,509 (117)
-        - 2.65 / 2.67
-        - +2.1 % / +2.5 %
-        - +0.6 % / +0.6 %
-        - −0.9 % / −1.0 %
+        - 3.72 / 3.75
+        - 3.80 / 3.83
+        - +2.9 / +3.5
+        - +0.8 / +0.8
+        - −1.2 / −1.4
       * - Helena, MT (6B, cold and dry)
         - 6,624 (459)
-        - 2.53 / 2.55
-        - +1.0 % / +1.5 %
-        - +0.5 % / +0.8 %
-        - −1.1 % / −1.4 %
+        - 3.46 / 3.50
+        - 3.54 / 3.58
+        - +1.4 / +2.1
+        - +0.7 / +1.1
+        - −1.6 / −1.9
       * - Fairbanks, AK (8, subarctic)
         - 7,441 (2,926)
-        - 2.31 / 2.34
-        - −0.7 % / +0.3 %
-        - −0.6 % / −0.1 %
-        - −1.0 % / −2.3 %
+        - 2.72 / 2.77
+        - 2.76 / 2.81
+        - +1.4 / +2.5
+        - +0.9 / +1.3
+        - −1.4 / −3.0
 
    Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-   by −2.3 to +0.8 % against 3 K, and dropping the band (the fixed losses
-   in any air below 5 °C, the default) by −0.7 to +2.5 %. The default is
-   the most pessimistic of the four settings at every site and reading but one: in
-   Fairbanks, with the dew-point reading, the hours between 2 and 5 °C make it a band of
-   3 K. The reading of the weather file's humidity moves it by as much: 0.6 % (Denver),
-   0.7 % (Helena) and 1.5 % (Fairbanks) with 3 K.
+   by −3.0 to +1.3 % against 3 K, and dropping the band (the fixed losses
+   in any air below 5 °C, the default) by +1.4 to +3.5 %. The default is
+   the most pessimistic of the four settings at every site and reading. The
+   reading of the weather file's humidity moves it by as much: 0.8 % (Denver),
+   1.0 % (Helena) and 1.8 % (Fairbanks) with 3 K.
+
+   The loss at the starts lowers the seasonal COP by up to 0.08 and changes the
+   effect of a band by at most 0.1 percentage points. The operating point the unit
+   cycles at matters more. At its floor the unit runs in most hours with its indoor
+   fan turned down, at a lower COP than with more air at the same compressor speed
+   (:doc:`/validation/part-load`), so the electricity of the cycling hours is on the
+   high side. With the duty raised from there in steps of 2 % for as long as the COP
+   rises and the speed stays within 5 %, cycling at the last point instead would raise
+   the seasonal COP by about 0.1 in Fairbanks and by 0.3 to 0.4 in Denver and Helena, and
+   change the effect of a band by less than 0.4 percentage points.
+
+   The least duty the model reports is not always the least one the unit runs at. In
+   some hours the unit still runs at a duty up to 5 % smaller, with less indoor air and a
+   lower COP. Cycling at that duty instead would lower the seasonal COP by 0.01 to 0.05.
 
 .. dropdown:: What the literature says about the band
 

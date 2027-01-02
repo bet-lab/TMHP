@@ -14,6 +14,16 @@
   "T_room_C": 20.0,
   "T_balance_C": 16.0,
   "load_line": "hp_capacity * (T_balance - T_out) / (T_balance - T_design)",
+  "below_least_continuous_duty": {
+   "operating_point": "validation.floor.at_floor (1.001 * Q_min [W])",
+   "capacity_ratio": "CR = load / Q_floor",
+   "part_load_factor": "PLF = 1 - C_d * (1 - CR)",
+   "mean_electrical_power": "CR * E_floor / PLF",
+   "C_d": [
+    0.25,
+    0.0
+   ]
+  },
   "sites": {
    "denver": {
     "station": "Denver Intl AP, CO (WMO 725650)",
@@ -43,7 +53,7 @@
   "validation/results/frost_band_sensitivity/seasonal_by_temperature.csv"
  ],
  "coefficient_version": "ossorio-r290-2027-01-01",
- "git_head": "a40a3dce8412d7848c15e83aa375e0995e85c0c1",
+ "git_head": "f6f5e2fb59bcc41d202b0c0a18854cabf5f282c0",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -53,10 +63,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
+ "src_tmhp_tree": "54daad7ae4af99d85c316a804f740fbd2247c5c6",
  "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
- "python": "3.13.14",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2027-01-01T15:06:51+00:00"
+ "run_at": "2027-01-02T12:35:07+00:00"
 }

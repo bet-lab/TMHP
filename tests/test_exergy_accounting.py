@@ -455,6 +455,20 @@ def test_product_storage_losses_and_destruction_are_the_input(name, settings):
     assert (df["Xc_tank [W]"] > 0.0).all()
 
 
+@pytest.mark.parametrize("name", ["AirSourceHeatPumpBoiler", "ASHPB_PV_ESS", "ASHPB_STC_preheat", "ASHPB_STC_tank"])
+def test_the_tanks_efficiency_counts_all_that_enters_it(days, name):
+    """What leaves the tank or stays in it, over what enters: also where a collector loop returns its water to it."""
+    df = days[name].select_dtypes("number").fillna(0.0)
+    entering = df["X_ref_tank [W]"] + df["X_tank_w_in [W]"]
+    leaving = df["X_tank_w_out [W]"] + df["Xst_tank [W]"]
+    if name == "ASHPB_STC_tank":
+        entering, leaving = entering + df["X_stc_pump_w_out [W]"], leaving + df["X_stc_w_in [W]"]
+        assert ((df["X_stc_pump_w_out [W]"] > 0.0) & (df["X_ref_tank [W]"] == 0.0)).any()
+    column = days[name]["X_eff_tank [-]"]
+    assert (column.isna() == (entering == 0.0)).all() and (column.dropna() < 1.0).all()
+    np.testing.assert_allclose(column.dropna(), (leaving / entering)[entering > 0.0], rtol=1e-9, atol=1e-12)
+
+
 @pytest.mark.parametrize("sink", ["tank", "ground"])
 def test_the_routed_loop_is_in_the_tanks_balance_only_where_it_charges_the_tank(days, sink):
     """A router that always names one sink destroys in the tank what the variant with that sink does."""

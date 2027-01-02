@@ -300,9 +300,13 @@ The measurements behind a change are in its issue or pull request, not here.
   temperature. The first minute of a 0.1 L/s draw from a 65 °C tank at 20 °C
   outdoors stores −1,386 W instead of 0 in the default ASHPB, and the tank
   destroys 753 W instead of −633 W. Each row now carries its own step, so one
-  row or a slice processed again keeps its values. `tank_level [-]` of a GSHPB
-  or WSHPB kept full reports the level its balance uses instead of always 1:
-  with a lumped tank, the one the run was started with.
+  row or a slice processed again keeps its values. `X_eff_tank [-]` of
+  `ASHPB_STC_tank` counts the water the collector loop returns to the tank. It
+  had been left out, and a step the sun heats the tank in could have an
+  efficiency above 1 (2.80 instead of 0.99 in one at 0 °C outdoors) or NaN.
+  `tank_level [-]` of a GSHPB or WSHPB kept full reports the level its balance
+  uses instead of always 1: with a lumped tank, the one the run was started
+  with.
 - `Xc_tank [W]` of `GSHPB_STC_routed` counts the exergy the collector loop
   brings on the steps it charges the tank, as `GSHPB_STC_tank` does
   ([#384](https://github.com/bet-lab/TMHP/issues/384)). It had been left out,

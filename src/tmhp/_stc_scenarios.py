@@ -460,7 +460,7 @@ class STCScenario:
     # ------------------------------------------------------------------
 
     def _stc_exergy(self, df: pd.DataFrame, *, tank_boundary: bool) -> pd.DataFrame:
-        """STC exergy columns; ``tank_boundary`` adds the loop's in/out flows to ``Xc_tank``.
+        """STC exergy columns; ``tank_boundary`` counts the loop's in/out flows in ``Xc_tank`` and ``X_eff_tank``.
 
         .. math::
 
@@ -513,6 +513,11 @@ class STCScenario:
             X_in_tank_add = df["X_stc_pump_w_out [W]"].fillna(0)
             X_out_tank_add = df["X_stc_w_in [W]"].fillna(0)
             df["Xc_tank [W]"] = df["Xc_tank [W]"].add(X_in_tank_add - X_out_tank_add, fill_value=0)
+            if "X_eff_tank [-]" in df.columns:
+                # The boiler formed it without the loop: what enters the tank is the refrigerant's exergy,
+                # the make-up and the water the loop returns.
+                X_in_tank = df["X_ref_tank [W]"].fillna(0) + df["X_tank_w_in [W]"].fillna(0) + X_in_tank_add
+                df["X_eff_tank [-]"] = 1 - df["Xc_tank [W]"] / X_in_tank.replace(0, np.nan)
         return df
 
     def _solar_columns(self, ctx: StepContext, state: dict, active: bool, e_pump: float) -> dict:

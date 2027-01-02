@@ -170,6 +170,17 @@ def test_every_result_key_belongs_to_a_part_the_machine_has(family: str) -> None
     assert set().union(*_PARTS.values()) == set(system_parts.PART_NAMES)
 
 
+@pytest.mark.parametrize("family", ["ASHPB", "GSHPB", "WSHPB"])
+def test_the_lookup_files_a_step_start_with_the_tank_and_the_make_up_with_the_tap(family: str) -> None:
+    source, demand = system_parts.FAMILIES[family]
+    keys = result_keys(family)
+    parts = {key: system_parts.part_of_result(key, source=source, demand=demand) for key in keys}
+    starts = {key for key in keys if "_start [" in key}
+    assert {"T_tank_w_start [°C]", "tank_level_start [-]"} <= starts
+    assert {parts[key] for key in starts} == {"tank"}
+    assert {parts[key] for key in ("T_sup_w [°C]", "T_makeup_w [°C]", "X_feed_w [W]") if key in keys} == {"draw"}
+
+
 def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
     documented = result_keys()
     for key in (

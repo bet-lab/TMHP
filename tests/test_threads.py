@@ -50,7 +50,7 @@ def _read_only(cls: type, name: str) -> bool:
     if name == "make_initial_state":
         return cls is not tmhp.ASHPB_PV_ESS  # that one resets the battery
     if name == "postprocess_exergy":
-        return issubclass(cls, _SPACE)  # the boilers read the run's time step
+        return issubclass(cls, _SPACE)  # the boilers ask their subsystems, which a run changes
     if name == "step":
         return issubclass(cls, tmhp.GroundSourceHeatPumpBoiler)  # refuses every call
     return False
@@ -79,6 +79,13 @@ def test_every_public_method_that_changes_a_model_takes_its_lock(cls: type) -> N
         with contextlib.suppress(Exception):  # no arguments: the call fails, after the lock if it takes one
             getattr(model, name)()
         assert probe.entered != _read_only(cls, name), f"{cls.__name__}.{name}"
+
+
+@pytest.mark.parametrize("cls", MODELS, ids=lambda cls: cls.__name__)
+def test_wrapped_of_a_public_method_is_the_undecorated_one(cls: type) -> None:
+    for name, method in inspect.getmembers(cls, inspect.isfunction):
+        if not name.startswith("_"):
+            assert not hasattr(getattr(method, "__wrapped__", method), "__wrapped__"), f"{cls.__name__}.{name}"
 
 
 def test_a_step_of_the_empirical_heat_pump_takes_its_lock() -> None:

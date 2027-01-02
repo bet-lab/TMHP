@@ -241,7 +241,7 @@ def convert_electricity_to_exergy(
     return df
 
 
-def source_loop_exergy_flows(df, T0_K):
+def source_loop_exergy_flows(df, T0_K, fluid):
     """Step-average exergy flows of a boiler's source-water / ground loop [W].
 
     The source loop carries the evaporator duty only while the compressor
@@ -253,7 +253,9 @@ def source_loop_exergy_flows(df, T0_K):
     power and refrigerant flows in the row. Exergy is not linear in
     temperature, so evaluating it at averaged temperatures would not give
     the average exergy. A frame without these columns (a steady result)
-    is treated as a full run at the reported temperatures.
+    is treated as a full run at the reported temperatures. ``fluid`` is the
+    :class:`~tmhp.source_fluid.SourceFluid` of the loop, with whose heat
+    capacity the temperatures were solved.
 
     Returns ``(X_loop_in, X_loop_out, X_src_in, X_src_out)``: the flows at
     the loop's borehole/source inlet and outlet, entering the evaporator
@@ -264,9 +266,8 @@ def source_loop_exergy_flows(df, T0_K):
     import pandas as pd
 
     from . import calc_util as cu
-    from .constants import c_w, rho_w
 
-    G = c_w * rho_w * df["dV_bhe_f [m3/s]"]
+    G = fluid.cp * fluid.rho * df["dV_bhe_f [m3/s]"]
     if "T_bhe_f_in_running [°C]" in df.columns and "runtime_fraction [-]" in df.columns:
         f = df["runtime_fraction [-]"].astype(float).fillna(0.0)
         T_in_C = df["T_bhe_f_in_running [°C]"]

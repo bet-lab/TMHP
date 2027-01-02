@@ -219,6 +219,7 @@ def subsystem_exergy(subsystems: Mapping[str, Any], df: pd.DataFrame, T0_K: pd.S
     X_tot_add: Any = 0.0
     X_in_tank_add: Any = 0.0
     X_out_tank_add: Any = 0.0
+    X_natural_add: Any = 0.0
     for subsystem in subsystems.values():
         calc_exergy = getattr(subsystem, "calc_exergy", None)
         if not callable(calc_exergy):
@@ -232,6 +233,13 @@ def subsystem_exergy(subsystems: Mapping[str, Any], df: pd.DataFrame, T0_K: pd.S
         X_tot_add = X_tot_add + result.X_tot_add
         X_in_tank_add = X_in_tank_add + result.X_in_tank_add
         X_out_tank_add = X_out_tank_add + result.X_out_tank_add
+        X_natural_add = X_natural_add + result.X_natural_add
     if not given:
         return None
-    return SubsystemExergy(columns={}, X_tot_add=X_tot_add, X_in_tank_add=X_in_tank_add, X_out_tank_add=X_out_tank_add)
+    return SubsystemExergy(
+        columns={},
+        X_tot_add=X_tot_add,
+        X_in_tank_add=X_in_tank_add,
+        X_out_tank_add=X_out_tank_add,
+        X_natural_add=X_natural_add,
+    )

@@ -1009,6 +1009,8 @@ def route_pv_ess(
         ``E_dc_to_inv`` (``E_pv_to_inv + E_ess_dis``),
         ``E_inv_out`` (AC out of the inverter, ``eta_inv * E_dc_to_inv``),
         ``E_grid_import`` (AC), ``E_dump``,
+        ``E_ess_stored`` (rise of the energy in the battery,
+        ``C_ess_max·ΔSOC/dt``, negative where the step ends with less),
         losses ``Q_l_ctrl``, ``Q_l_inv``, ``Q_l_ess`` and ``ess_result``
         (the dict of the battery call, with the state of charge at the end of
         the step).
@@ -1046,6 +1048,7 @@ def route_pv_ess(
     eta_inv = check_efficiency("eta_inv", eta_inv)
     E_ctrl_out: float = pv_result["E_ctrl_out"]
     E_load = max(float(E_load), 0.0)
+    SOC_start: float = ess.SOC_ess
 
     if E_load == 0.0:
         # Load off: all controller output goes to the battery, the rest is dumped.
@@ -1082,6 +1085,7 @@ def route_pv_ess(
         "E_pv_to_inv": E_pv_to_inv,
         "E_ess_chg": ess_r["E_ess_chg"],
         "E_ess_dis": E_dis,
+        "E_ess_stored": (ess.SOC_ess - SOC_start) * ess.C_ess_max / dt,
         "E_dc_to_inv": E_dc_to_inv,
         "E_inv_out": E_inv_out,
         "E_grid_import": E_grid_import,
@@ -1158,7 +1162,9 @@ def pv_ess_result_columns(
       controller (``Q_l_ctrl`` is the difference).
     - ``E_pv_to_inv`` DC PV power sent to the inverter (self-consumption path).
     - ``E_ess_chg`` / ``E_ess_dis`` DC power into / out of the battery terminals;
-      ``Q_l_ess`` battery charge + discharge loss; ``SOC_ess`` [-].
+      ``Q_l_ess`` battery charge + discharge loss; ``SOC_ess`` [-] at the end of
+      the step; ``Xst_ess`` the change of the energy in the battery over the step,
+      which is exergy.
     - ``E_inv_out`` AC power out of the inverter (``eta_inv`` × DC in);
       ``Q_l_inv`` inverter loss; ``E_grid_import`` AC power from the grid.
       ``E_inv_out + E_grid_import`` is the AC load, i.e. ``E_tot``.
@@ -1185,6 +1191,7 @@ def pv_ess_result_columns(
         "E_ess_chg [W]": route["E_ess_chg"],
         "E_ess_dis [W]": route["E_ess_dis"],
         "SOC_ess [-]": ess_r["SOC_ess"],
+        "Xst_ess [W]": route["E_ess_stored"],
         "Q_l_ess [W]": route["Q_l_ess"],
         "X_c_ess [W]": ess_r["X_c_ess"],
         "X_l_ess [W]": ess_r["X_l_ess"],
@@ -1223,19 +1230,19 @@ def pv_ess_postprocess(df: pd.DataFrame) -> pd.DataFrame:
     not a physical quantity), so it is reported as undefined rather than as a
     number like 4e11.
     """
-    # System exergy input: Solar exergy + Grid (= pure electricity = exergy)
-    df["X_tot_sys [W]"] = df["X_sol [W]"].fillna(0) + df["E_grid_import [W]"].fillna(0)
-    if "X_uv [W]" in df.columns:
-        df["X_tot_sys [W]"] += df["X_uv [W]"].fillna(0)
+    if "E_grid_import [W]" not in df.columns:
+        return df  # no step routed the array's power: a steady point draws on the grid alone
 
-    # Total exergy destruction across system (all Xc_ components)
-    df["Xc_sys_tot [W]"] = df.filter(regex=r"^Xc_").sum(axis=1)
+    # The electricity bought is what the array and the battery do not cover; the array absorbs sunlight.
+    df["X_grid_fuel [W]"] = df["E_grid_import [W]"]
+    df["X_natural_in [W]"] = df["X_natural_in [W]"] + df["X_sol [W]"]
+    df["X_tot_sys [W]"] = df["X_grid_fuel [W]"] + df["X_natural_in [W]"]
+
+    # Exergy destroyed in the boiler (Xc_…) and in the array, the controller, the battery and the inverter (X_c_…).
+    df["Xc_sys_tot [W]"] = df.filter(regex=r"^X_?c_(?!sys_tot)").sum(axis=1)
 
     grid = df["E_grid_import [W]"]
     df["cop_grid [-]"] = df["Q_tank_w_out [W]"] / grid.where(grid > GRID_IMPORT_FLOOR_W)
-
-    # System exergy efficiency
-    df["ex_eff_sys [-]"] = (df["Xst_tank [W]"] + df["X_tank_w_out [W]"]) / df["X_tot_sys [W]"].replace(0, np.nan)
     return df
 
 

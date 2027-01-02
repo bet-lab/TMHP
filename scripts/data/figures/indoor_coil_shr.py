@@ -35,7 +35,7 @@ def build() -> dict[str, Any]:
                 "unit": "%",
                 "digits": 1,
                 "height": 200,
-                "domain": [-20, 20],
+                "domain": [-22, 20],
                 "ticks": [-20, -10, 0, 10, 20],
                 "limits": [{"value": 0, "label": "Catalogue", "left": True}],
             },

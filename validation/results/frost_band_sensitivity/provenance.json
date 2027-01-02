@@ -52,8 +52,8 @@
   "validation/results/frost_band_sensitivity/seasonal.csv",
   "validation/results/frost_band_sensitivity/seasonal_by_temperature.csv"
  ],
- "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "8e8c0ac93a3b2046d2c6df7bd3db02a2375adf6c",
+ "coefficient_version": "ossorio-r290-2027-01-01",
+ "git_head": "3a6c6cc0a055136a3bc78e641077b4f923fe525c",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -63,10 +63,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "2d0477e58fac9e70f925646bc30b9f438f2fd465",
- "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
- "python": "3.13.15",
+ "src_tmhp_tree": "54daad7ae4af99d85c316a804f740fbd2247c5c6",
+ "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-23T13:06:27+00:00"
+ "run_at": "2027-01-02T12:18:41+00:00"
 }

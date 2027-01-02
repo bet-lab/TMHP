@@ -64,8 +64,9 @@ def test_every_chart_has_its_script_its_data_and_a_description(page: str, kind: 
 
 #: Figures of a description that its chart does not show: what the run was asked for, and what is known elsewhere.
 GIVEN = {
-    "charge-over-time": {"4.7 kW"},  # the smallest continuous duty; the last step runs at it for a part of its time
+    "charge-over-time": {"4.8 kW"},  # the smallest continuous duty; the last step runs at it for a part of its time
     "condensing-limits": {"7 K"},  # between the limit and the cut-out
+    "cop-by-k-ov": {"45 °C"},  # the water
     "fan-power": {"42 %"},  # where the curve reaches its floor; test_docs_operating_map.py reads it from the curve
     "frost-band": {"−20 °C"},  # where the curves part, by eye
     "ground-fields": {"4", "9", "25"},  # boreholes of the fields that the chart names 2 × 2, 3 × 3 and 5 × 5
@@ -107,8 +108,8 @@ def test_the_figures_of_a_description_are_in_the_chart(page: str, kind: str, opt
         ("fan-power", r"below about \d+ %", "below about 20 %"),
         ("ground-cycling", r"\d+ minutes on and \d+ minutes off", "50 minutes on and 90 minutes off"),
         ("loop-hour", r"in \d+ minutes", "in 45 minutes"),
-        # The tank is at the temperature of the clause before, "to 58 °C at once, the second starts at".
-        ("first-day", r"starts at \d+:\d+", "starts at 22:42"),
+        # The tank is at the temperature of the clause before, "to 63 °C at once, the others start at".
+        ("first-day", r"start at \d+:\d+", "start at 22:42"),
     ],
 )
 def test_a_figure_the_chart_does_not_have_is_found(name: str, said: str, wrong: str) -> None:

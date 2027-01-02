@@ -37,9 +37,9 @@ The library does not cycle: a load below what the compressor delivers at its
 minimum speed is the unit off (``failure_reason == "compressor_min_speed"``,
 :mod:`tmhp.min_capacity`). A real unit meets such a load by switching on and
 off, and the study counts it that way. The unit runs at its floor
-(:func:`validation.floor.at_floor`: the operating point 0.1 % above
-``Q_min [W]``, solved as a request of its own) for the capacity ratio ``CR``
-of the hour, and there is no backup::
+(:func:`validation.floor.at_floor`: the operating point 0.1 % above the
+``Q_min [W]`` of the off row, solved as a request of its own) for the capacity
+ratio ``CR`` of the hour, and there is no backup::
 
     CR = load / Q_floor
     PLF = 1 - C_d * (1 - CR)
@@ -53,6 +53,11 @@ the default for the heating mode of a variable-speed unit in the United
 States test procedure for heat pumps (81 FR 36992, 8 June 2016); 0, no loss
 at a start, is tabled beside it (column ``C_d``). Neither is a measurement of
 this unit, and the coefficient is the study's: the library has none.
+
+``Q_min [W]`` is the least duty the search found at the minimum speed, and in
+some bins the unit runs at a duty up to 5 % below it, with less air over the
+indoor coil and a lower COP. The study takes ``Q_min [W]`` as it is reported:
+with the least duty that runs, the seasonal COP would be 0.01 to 0.05 lower.
 
 ``cycling_hours`` and ``cycling_load_kWh`` are the hours of such bins and
 their load. ``frosting_hours`` counts the time the unit runs with a frosting

@@ -12,17 +12,21 @@ from scripts.data._common import rounded
 from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_reach
 
 #: R32, because its limit lies inside the usual tank temperatures.
-BOILER: dict[str, Any] = {"ref": "R32", "T_tank_w_lower_bound": 60.0, "T_tank_w_upper_bound": 63.0}
-OUTDOOR_C = (-15, -7, 15, 35)
+BOILER: dict[str, Any] = {"ref": "R32", "T_tank_w_lower_bound": 60.0, "T_tank_w_upper_bound": 62.9}
+OUTDOOR_C = (-3, 0, 7, 15, 35)
 CONTROLS = ("stop", "reduce_duty")
 START_C, STEP_S, MINUTES = 52.0, 15, 15
 TOP_KW = 17.5
 #: What the chart says where another limit withholds the charging, by the row's ``reduced_duty_withheld``.
-WITHHELD = {"outdoor_coil": "the outdoor coil cannot carry the nameplate duty there"}
+WITHHELD = {"discharge_temperature": "the discharge limit holds the cycle below the nameplate duty there"}
 
 
 def charge(control: str, outdoor: float) -> dict[str, Any]:
-    """One charge from ``START_C`` without a draw: its path, where it ends and what ended it."""
+    """One charge from ``START_C`` without a draw: its path, where it ends and what ended it.
+
+    A step gives the mean duty of the time it ran, which stands at the middle of its tank temperatures. The end is the
+    duty at the temperature the tank came to.
+    """
     boiler = tmhp.AirSourceHeatPumpBoiler(**BOILER, condensing_limit_control=control)
     steps = MINUTES * 60 // STEP_S
     run = boiler.analyze_dynamic(MINUTES * 60, STEP_S, START_C, np.zeros(steps), np.full(steps, float(outdoor)))
@@ -40,7 +44,7 @@ def charge(control: str, outdoor: float) -> dict[str, Any]:
     return {
         "boiler": boiler,
         "x": [START_C, *middle[:-1], end],
-        "y": [duty[0], *duty[:-1], duty[-1]],
+        "y": [duty[0], *duty[:-1], duty_at(boiler, outdoor, end)],
         "end": end,
         "withheld": withheld.pop() if withheld else None,
         "limited": limited,
@@ -53,6 +57,15 @@ def limit_line(boiler: tmhp.AirSourceHeatPumpBoiler) -> tuple[list[float], list[
     slope, reach = factor * boiler.K_tank_hx / 1000, condensing_tank_reach(boiler)
     duties = [TOP_KW, 0.0]
     return [reach - (duty + defrost / 1000) / slope for duty in duties], duties
+
+
+def duty_at(boiler: tmhp.AirSourceHeatPumpBoiler, outdoor: float, tank: float) -> float:
+    """The duty of the charge at a tank temperature on the condensing limit [kW], or what another limit leaves of it."""
+    (warm, reach), (top, _) = limit_line(boiler)
+    request = 1000 * top * (reach - tank) / (reach - warm)
+    row = boiler.analyze_steady(T_tank_w=tank, T0=outdoor, Q_ref_tank=request)
+    assert row["failure_reason"] == "none", (outdoor, tank, row["failure_reason"])
+    return float(row["Q_ref_tank [W]"]) / 1000
 
 
 def note(control: str, run: dict[str, Any], smallest: float | None) -> str:
@@ -122,7 +135,7 @@ def build() -> dict[str, Any]:
             "at": 61,
         },
         "choices": [
-            {"name": "Outdoor air", "options": [f"{T} °C".replace("-", "−") for T in OUTDOOR_C], "at": 2},
+            {"name": "Outdoor air", "options": [f"{T} °C".replace("-", "−") for T in OUTDOOR_C], "at": 3},
             {"name": "At the limit", "options": ["Stop", "Reduce the duty"], "at": 1},
         ],
         "notes": notes,

@@ -246,7 +246,10 @@ def test_every_column_lies_on_the_axes_and_names_what_the_script_can_say() -> No
                     assert run.get("limit") in {None, *limits}
                 for less in column["held"]:
                     assert set(less["by"]) <= limits
-                    assert max(less["kW"]) <= column["runs"][-1]["kW"][1]
+                    if column["runs"]:
+                        assert max(less["kW"]) <= column["runs"][-1]["kW"][1]
+                    else:  # the range is one duty between two steps: only a larger request finds it
+                        assert max(less["kW"]) - min(less["kW"]) < 0.01
                 assert {reason for *_, reason in column["off"]} <= reasons
 
 
@@ -393,6 +396,6 @@ def test_standard_conditions_says_what_the_rating_points_show() -> None:
     warm, cold = sentence(page, "the default ASHPB with a system COP of {} at A7/W35 and {} at A−15/W55.")
     assert value(warm) == points["ASHPB", "A7/W35"]["cop"]
     assert value(cold) == points["ASHPB", "A−15/W55"]["cop"]
-    # The example's machine falls short "in one of the eight": the eight conditions of an ASHPB.
-    assert "falls short of its 15 kW in one of the eight" in flat(page)
+    # The example's machine falls short "in two of the eight": the eight conditions of an ASHPB.
+    assert "falls short of its 15 kW in two of the eight" in flat(page)
     assert len([machine for machine, _ in points if machine == "ASHPB"]) == 8

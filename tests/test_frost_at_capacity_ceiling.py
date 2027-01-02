@@ -20,6 +20,7 @@ import numpy as np
 import pytest
 
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
+from tmhp.compressor_envelope import _REDUCTION_REL_TOL
 from tmhp.defrost import DefrostModel, FrostState
 
 os.environ.setdefault("TQDM_DISABLE", "1")
@@ -163,14 +164,15 @@ def boiler() -> AirSourceHeatPumpBoiler:
 
 @pytest.mark.parametrize("RH_out", [0.84, 0.70])
 def test_boiler_row_on_the_pressure_ratio_ceiling_frosts_as_the_duty_it_runs(boiler, RH_out):
-    """-20 degC, 65 degC tank: the pressure-ratio ceiling holds the unit at about 6.3 kW frost-free."""
-    T0, T_tank = -20.0, 65.0
+    """-20 degC, 58 degC tank: the pressure-ratio ceiling holds the unit at about 8.0 kW frost-free."""
+    T0, T_tank = -20.0, 58.0
+    requests = (8000.0, 9000.0, 15000.0, 40000.0)
     delivered = []
-    for request in (7000.0, 9000.0, 15000.0, 40000.0):
+    for request in requests:
         row = boiler.analyze_steady(T_tank_w=T_tank, T0=T0, Q_ref_tank=request, RH_out=RH_out)
         assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "pressure_ratio"
         q_frost_free = row["Q_ref_tank_frost_free [W]"]
-        assert q_frost_free == pytest.approx(6300.0, abs=300.0)
+        assert q_frost_free == pytest.approx(8000.0, abs=300.0)
         running = _state_of(row, T0, RH_out)
         assert running.active
         assert row["frost_capacity_factor [-]"] == pytest.approx(running.capacity_multiplier, rel=1e-12)
@@ -181,9 +183,11 @@ def test_boiler_row_on_the_pressure_ratio_ceiling_frosts_as_the_duty_it_runs(boi
         )
         assert row["Q_max [W]"] == pytest.approx(row["Q_ref_tank [W]"], rel=1e-12) and row["Q_request [W]"] == request
         delivered.append(row["Q_ref_tank [W]"])
-    # What is left between the rows is the tolerance of the envelope search on the duty (it starts
-    # from the request), not the frost.
-    assert max(delivered) / min(delivered) < 1.03
+    # What is left between the rows is the tolerance of the envelope search on the duty, not the
+    # frost: it starts from the request and stops within _REDUCTION_REL_TOL (1 %) of the request
+    # under the largest duty that runs (400 W for the 40 kW request, 6 % of the duty).
+    for request, q in zip(requests, delivered, strict=True):
+        assert max(delivered) - q <= _REDUCTION_REL_TOL * request
 
 
 def test_dynamic_step_at_the_ceiling_frosts_as_the_duty_it_runs(boiler):

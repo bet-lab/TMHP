@@ -119,7 +119,12 @@ def test_committed_season_cycles_below_the_floor_and_nowhere_else(season: pd.Dat
     for key in ("hours", "load_kWh", "hp_heat_kWh", "backup_kWh", "cycling_hours", "cycling_load_kWh"):
         assert (reference[key] == lossless[key]).all(), key
     assert (reference.electricity_kWh > lossless.electricity_kWh).all()
-    assert (season.cycling_load_kWh > 0.0).all() and (season.backup_kWh < 0.01 * season.load_kWh).all()
+    assert (season.cycling_load_kWh > 0.0).all()
+    # Resistance heat is left to the cold: no class with a cycling bin has any.
+    by_class = pd.read_csv(RESULTS / "seasonal_by_temperature.csv", dtype={"band": str})
+    cycles = by_class.cycling_hours > 0
+    assert set(by_class["class"][cycles]) == {"2 to 5", "5 to 16"}
+    assert (by_class.backup_kWh[by_class["class"].isin(["-5 to 2", "2 to 5", "5 to 16"])] < 1e-9).all()
     assert season.hp_heat_kWh.to_numpy() + season.backup_kWh.to_numpy() == pytest.approx(season.load_kWh, rel=1e-4)
 
 
@@ -314,15 +319,15 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     _quotes(high, max(spans["band"]), "frost.rst, largest effect of the band")
     least, most = _sentence(
         page,
-        "and dropping the band (the fixed losses in any air below 5 °C, the default) by {} to {} %",
+        "and dropping the band (the fixed losses in any air below 5 °C, the default) by +{} to +{} %",
     )
     _quotes(least, min(spans["none"]), "frost.rst, least effect of dropping the band")
     _quotes(most, max(spans["none"]), "frost.rst, largest effect of dropping the band")
-    # "the default ... the most pessimistic of the four settings at every site and reading" (#280).
+    # The default takes the most electricity of the four settings (#280).
     assert DefrostModel().frost_point_band_K is None
     for _, part in season.groupby(["site", "humidity"]):
         assert part.set_index("band").electricity_kWh.idxmax() == "none"
-    assert "the default is the most pessimistic of the four settings at every site and reading" in re.sub(
+    assert "The default is the most pessimistic of the four settings at every site and reading." in re.sub(
         r"\s+", " ", page
     )
     readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")
@@ -345,8 +350,12 @@ def test_page_sentences_on_the_cycling_and_the_resistance_heat(page: str, season
     for figure, site in zip(shares, SITE_ROWS.values(), strict=True):
         for value in share[(season.site == site) & (season.band == band)]:  # either reading and coefficient
             _quotes(figure, value, f"frost.rst, load met by cycling at {site}")
-    (backup,) = _sentence(page, "That is at most {} % of the season's load")
-    _quotes(backup, (100.0 * season.backup_kWh / season.load_kWh).max(), "frost.rst, resistance heat")
+    backup = (100.0 * season.backup_kWh / season.load_kWh).groupby(season.site).max()
+    fairbanks, elsewhere = _sentence(
+        page, "That is at most {} % of the season's load in Fairbanks and below {} % in Denver and Helena"
+    )
+    _quotes(fairbanks, backup["fairbanks"], "frost.rst, resistance heat in Fairbanks")
+    assert backup[["denver", "helena"]].max() < _value(elsewhere)
 
     loss, points = _sentence(
         page,
@@ -360,6 +369,28 @@ def test_page_sentences_on_the_cycling_and_the_resistance_heat(page: str, season
     _quotes(points, effect.abs().max(), "frost.rst, effect of the starts on that of a band")
 
 
+def test_page_sentence_on_the_resistance_heat_in_the_coldest_hours(page: str) -> None:
+    """In Fairbanks the discharge limit takes the coldest hours, with 3 K and the dew-point reading."""
+    band, held, stopped, share, T_class = _sentence(
+        page,
+        "With {} K and the dew-point reading, in Fairbanks the discharge limit begins to hold the unit (R32) below the "
+        "load at {} °C and stops it at {} °C, the coldest hours of the year, and resistance heat carries {} % of the "
+        "load below {} °C.",
+    )
+    assert band == study.DEFAULT_BAND
+    by_class = pd.read_csv(RESULTS / "seasonal_by_temperature.csv", dtype={"band": str})
+    classes = by_class.query("site == 'fairbanks' and humidity == 'dew_point' and band == @band")
+    coldest = classes[classes["class"] == f"below {_value(T_class):g}"]
+    assert tuple(coldest.C_d) == study.C_D
+    for value in 100.0 * coldest.backup_kWh / coldest.load_kWh:
+        _quotes(share, value, "frost.rst, resistance heat in the coldest hours")
+    bins = pd.read_csv(study.WEATHER_BINS).query("site == 'fairbanks' and humidity == 'dew_point'")
+    at = {T: study.bin_results(bins[bins.T_out_C == T], "fairbanks", band) for T in (-26.0, -27.0, -37.0, -38.0)}
+    assert _value(held) == -27.0 and at[-26.0].backup_kWh.max() < 1e-9 < at[-27.0].backup_kWh.max()
+    assert _value(stopped) == -38.0 == bins.T_out_C.min()
+    assert at[-37.0].hp_heat_kWh.min() > 0.0 == at[-38.0].hp_heat_kWh.max()
+
+
 def test_page_statement_on_the_cop_of_the_floor(page: str) -> None:
     """ "at a lower COP than with more air at the same compressor speed": the floor against 20 % more heat."""
     assert "at a lower COP than with more air at the same compressor speed" in re.sub(r"\s+", " ", page)
@@ -370,6 +401,31 @@ def test_page_statement_on_the_cop_of_the_floor(page: str) -> None:
     assert floor["cmp_rpm [rpm]"] == pytest.approx(more["cmp_rpm [rpm]"], rel=1e-6)
     assert min(more[key] / floor[key] for key in ("dV_iu_a [m3/s]", "dV_ou_a [m3/s]")) > 1.2
     assert abs(more["Q_ref_iu [W]"]) / more["E_tot [W]"] > 1.2 * abs(floor["Q_ref_iu [W]"]) / floor["E_tot [W]"]
+
+
+def test_page_statement_on_a_duty_below_the_reported_least(page: str) -> None:
+    """The floor of the study is the reported ``Q_min [W]``, and in some bins the unit runs at a smaller duty.
+
+    The bin with the largest gap, 7 °C and saturated air. Once the search reports the least duty that runs, this
+    fails: take the paragraph out of the page and the sentence out of the study's docstring.
+    """
+    (smaller,) = _sentence(
+        page,
+        "In some hours the unit still runs at a duty up to {} % smaller, with less indoor air and a lower COP",
+    )
+    bins = pd.read_csv(study.WEATHER_BINS)
+    assert ((bins.T_out_C == 7.0) & (bins.RH == 1.0)).any()
+    unit = AirSourceHeatPump()
+    condition = {"T0": 7.0, "T_a_room": study.T_ROOM, "RH_out": 1.0}
+    q_min = unit.analyze_steady(Q_r_iu=-500.0, **condition)["Q_min [W]"]
+    floor, below, off = (
+        unit.analyze_steady(Q_r_iu=-factor * q_min, **condition)
+        for factor in (1.001, 1.0 - _value(smaller) / 100.0, 0.99 - _value(smaller) / 100.0)
+    )
+    assert floor["hp_is_on"] and below["hp_is_on"] and below["failure_reason"] == "none"
+    assert not off["hp_is_on"] and off["failure_reason"] == "compressor_min_speed"
+    assert below["dV_iu_a [m3/s]"] < floor["dV_iu_a [m3/s]"]
+    assert abs(below["Q_ref_iu [W]"]) / below["E_tot [W]"] < abs(floor["Q_ref_iu [W]"]) / floor["E_tot [W]"]
 
 
 def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:

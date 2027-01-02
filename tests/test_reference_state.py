@@ -18,6 +18,7 @@ from tmhp.compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from tmhp.default_inputs import estimate_displacement
 from tmhp.gshpb_stc_ground import GSHPB_STC_ground
 from tmhp.reference_state import REFERENCE_CAPACITY_INCONSISTENT, ReferenceStateError
+from tmhp.refrigerant import compression_state
 from tmhp.subsystems import SolarThermalCollector
 
 from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
@@ -90,8 +91,8 @@ def test_reference_state_closes_cycle_and_both_heat_exchangers(cls):
     P_cond = CP.PropsSI("P", "T", T_cond_K, "Q", 0, hp.ref)
     assert state.pressure_ratio == pytest.approx(P_cond / P_evap, rel=1e-6)
     pr, rps = state.pressure_ratio, hp.rps_rated
-    # The maps are read at the reference cycle's evaporating temperature.
-    maps = hp.compressor_scale.evaluate(pr, rps, T_evap_K)
+    # The overall efficiency is read at the reference cycle's suction state and discharge pressure.
+    maps = hp.compressor_scale.evaluate(pr, rps, *compression_state(hp.ref, state.T_evap_sat_C, pr, hp.dT_superheat))
     assert hp.compressor_scale is IDENTITY_SCALE
     for name in EFFICIENCIES:
         assert getattr(state, name) == pytest.approx(getattr(maps, name), rel=1e-6)
@@ -239,7 +240,8 @@ def test_reference_state_is_cached_per_identical_machine():
 def test_a_scaled_compressor_is_rated_on_its_scaled_maps():
     hp = AirSourceHeatPumpBoiler(compressor_scale=CompressorMapScale(k_v=0.9, k_ov=1.2))
     s = hp.reference_state
-    maps = hp.compressor_scale.evaluate(s.pressure_ratio, hp.rps_rated, s.T_evap_sat_C + 273.15)
+    states = compression_state(hp.ref, s.T_evap_sat_C, s.pressure_ratio, hp.dT_superheat)
+    maps = hp.compressor_scale.evaluate(s.pressure_ratio, hp.rps_rated, *states)
     assert (s.eta_v, s.eta_ov, s.f_loss) == pytest.approx(tuple(maps), rel=1e-9)
     # less flow per revolution: the same capacity needs a higher speed than the default machine's
     assert hp.rps_rated > AirSourceHeatPumpBoiler().rps_rated

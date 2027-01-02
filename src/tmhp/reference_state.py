@@ -69,10 +69,12 @@ from typing import Any, Literal
 import CoolProp.CoolProp as CP
 from scipy.optimize import brentq
 
+from ._superheat import liquid_subcooling, superheat_approach
 from .compressor_efficiency import (
     COEFFICIENT_VERSION,
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     resolve_scale,
 )
 from .compressor_envelope import RATED_SPEED_SEARCH_MAX, check_rated_condensing, default_rps_max
@@ -81,9 +83,8 @@ from .constants import c_a, c_w, rho_a, rho_w
 from .default_inputs import (
     DefaultInputEstimate,
     estimate_displacement,
-    estimate_hx_UA,
     estimate_max_airflow,
-    hx_duty_per_nameplate,
+    estimate_rated_LMTD,
 )
 from .refrigerant import calc_ref_state
 
@@ -381,6 +382,9 @@ def _solve(
 
     def saturation(side: HXSide, duty: float, condenser: bool) -> tuple[float, float]:
         approach = duty / side.conductance
+        if not condenser:
+            # An evaporator larger than the rated duty needs runs at the approach its superheat needs.
+            approach = max(approach, superheat_approach(dT_superheat, dT_hx_min))
         T_sat_K = side.T_in_C + 273.15 + (approach if condenser else -approach)
         return T_sat_K, approach
 
@@ -428,8 +432,7 @@ def _solve(
             raise ReferenceStateError("condensing temperature not above evaporating temperature")
         if T_cond_K >= T_crit_K:
             raise supercritical_condensing(T_cond_K)
-        # Same margin rule as the models' cycles: superheat/subcool cannot
-        # exceed the approach less the minimum HX temperature difference.
+        # Superheat and subcooling follow the models' rule (tmhp._superheat).
         # The ideal-fluid state depends on HX duty, not trial speed. Reuse it
         # within this one solve when adaptive speed trials revisit a duty.
         if Q_other not in cycle_properties:
@@ -440,22 +443,25 @@ def _solve(
                 eta_ov=1.0,
                 f_loss=0.0,
                 mode=condition.mode,
-                dT_superheat=min(dT_superheat, max(0.0, dT_evap - dT_hx_min)),
-                dT_subcool=min(dT_subcool, max(0.0, dT_cond - dT_hx_min)),
+                dT_superheat=dT_superheat,
+                dT_subcool=liquid_subcooling(dT_subcool, dT_cond, dT_hx_min),
                 is_active=True,
             )
         states = cycle_properties[Q_other]
-        PR = states["P_ref_cmp_out [Pa]"] / states["P_ref_cmp_in [Pa]"]
+        P_cond = states["P_ref_cmp_out [Pa]"]
+        PR = P_cond / states["P_ref_cmp_in [Pa]"]
         h1 = states["h_ref_cmp_in [J/kg]"]
-        dh_isen = states["h_ref_cmp_out [J/kg]"] - h1
+        h2s = states["h_ref_cmp_out [J/kg]"]
+        dh_isen = h2s - h1
         h3 = states["h_ref_exp_in [J/kg]"]
         h4 = states["h_ref_exp_out [J/kg]"]
         rho = states["rho_ref_cmp_in [kg/m3]"]
         # The states were solved with eta_ov = 1 and f_loss = 0, so
         # h_ref_cmp_out is the isentropic discharge enthalpy.
+        work = compression_work(rho, h1, h2s)
 
         def duties(rps: float) -> tuple[float, float, float, Any]:
-            eta = scale.evaluate(PR, rps, T_evap_K)
+            eta = scale.evaluate(PR, rps, P_cond, work)
             m_dot = V_cmp_ref * rho * eta.eta_v * rps
             # energy balance: h2 = h1 + (E_cmp - Q_cmp_loss) / m_dot
             h2 = h1 + (1.0 - eta.f_loss) * dh_isen / eta.eta_ov
@@ -466,7 +472,7 @@ def _solve(
             # With raw speed-dependent maps, condenser duty can decrease before
             # rising again, so its value at rps_min is not a lower capacity
             # bound.
-            eta = scale.evaluate(PR, rps, T_evap_K)
+            eta = scale.evaluate(PR, rps, P_cond, work)
             m_dot = V_cmp_ref * rho * eta.eta_v * rps
             return float(m_dot * (h1 - h4) - Q_evap)
 
@@ -563,7 +569,9 @@ def _solve(
 
     Q_cond_hx = cond_side.conductance * (c["T_cond_K"] - 273.15 - cond_side.T_in_C)
     Q_evap_hx = evap_side.conductance * (evap_side.T_in_C + 273.15 - c["T_evap_K"])
-    closure_residuals = (abs(c["Q_cond"] - Q_cond_hx), abs(c["Q_evap"] - Q_evap_hx))
+    # At the smallest evaporator approach the exchanger can carry more than the duty.
+    Q_evap_carried = max(c["Q_evap"], evap_side.conductance * superheat_approach(dT_superheat, dT_hx_min))
+    closure_residuals = (abs(c["Q_cond"] - Q_cond_hx), abs(Q_evap_carried - Q_evap_hx))
     if not all(math.isfinite(value) and value <= 1e-9 * Q_rated for value in closure_residuals):
         raise ReferenceStateError("reference heat exchangers did not close the energy balance")
 
@@ -718,6 +726,35 @@ def _root_in_bracket(f: Callable[[float], float], bracket: tuple[float, float], 
     return float(brentq(f, *bracket, xtol=1e-12 * scale, rtol=1e-12))
 
 
+@dataclass(frozen=True)
+class ExchangerInput:
+    """One exchanger's rating-point LMTD input as a model constructor received it (#311).
+
+    ``name`` is the constructor argument of the LMTD [K] and ``LMTD_rated`` its
+    value (``None``: not given). ``stratum`` is the exchanger kind and
+    refrigerant role whose default stands in
+    (:data:`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`); ``None`` means the
+    exchanger has no default and ``missing`` says why. ``UA_name`` and ``UA``
+    are the deprecated conductance argument [W/K] and its value, after any
+    older alias was folded into it.
+    """
+
+    name: str
+    LMTD_rated: float | None
+    stratum: str | None
+    UA_name: str
+    UA: float | None = None
+    missing: str = ""
+
+
+def _positive_finite(name: str, value: float) -> float:
+    """``value`` as a float; ``ValueError`` naming the argument ``name`` unless it is positive and finite."""
+    number = float(value)
+    if not (0.0 < number < math.inf):
+        raise ValueError(f"{name} must be positive and finite, got {value!r}")
+    return number
+
+
 class ReferenceStateMixin:
     """Shared reference-state initialization for compressor-based models.
 
@@ -786,23 +823,61 @@ class ReferenceStateMixin:
         """
         return self._use_default_input(name, estimate_max_airflow(hp_capacity, side=side, product=product, mode=mode))
 
-    def _default_hx_UA(
-        self, name: str, stratum: str, *, nameplate: float, nameplate_mode: str | None, heat_capacity_rate: float
-    ) -> float:
-        """Effective conductance of an exchanger of ``stratum`` from real machines' approaches [W/K] (recorded).
+    def _rated_conductance(self, given: ExchangerInput, *, nameplate: float) -> tuple[float, float]:
+        """Rating-point LMTD [K] and conductance [W/K] of one exchanger: ``UA = nameplate / LMTD`` (#311).
 
-        ``name`` is the constructor argument it stands in for. The exchanger's
-        rating-point duty is the stratum's median duty per watt of the
-        ``nameplate_mode`` nameplate times ``nameplate`` [W]
-        (:func:`~tmhp.default_inputs.hx_duty_per_nameplate`); ``None`` takes the
-        duty as the nameplate itself (a stratum whose sources print no
-        nameplate). ``heat_capacity_rate`` [W/K] is that of the fluid at the
-        reference flow the conductance is stated at
-        (:func:`~tmhp.default_inputs.estimate_hx_UA`).
+        ``nameplate`` is the model's ``hp_capacity`` [W]. An LMTD the caller
+        gave is used; a conductance given through the deprecated argument is
+        used as given (the constructor warns that it is deprecated), and its LMTD is
+        ``nameplate / UA``. Otherwise the default of the input's stratum
+        (:func:`~tmhp.default_inputs.estimate_rated_LMTD`) stands in and is
+        recorded in :attr:`default_input_estimates` under the LMTD argument's
+        name.
+
+        Raises ``ValueError`` when both an LMTD and the deprecated conductance
+        are given, when a given value is not positive and finite, and when
+        nothing is given for an exchanger without a default (``stratum`` is
+        ``None``; ``missing`` says why).
         """
-        ratio = 1.0 if nameplate_mode is None else hx_duty_per_nameplate(stratum, nameplate_mode)
-        estimate = estimate_hx_UA(stratum, duty=ratio * nameplate, heat_capacity_rate=heat_capacity_rate)
-        return self._use_default_input(name, estimate)
+        if given.LMTD_rated is not None and given.UA is not None:
+            raise ValueError(
+                f"Give {given.name} [K] or the deprecated {given.UA_name} [W/K], not both "
+                f"(UA = hp_capacity / {given.name})"
+            )
+        if given.UA is not None:
+            # The constructor has already warned that the conductance argument is
+            # deprecated (tmhp._deprecated_arguments).
+            UA = _positive_finite(given.UA_name, given.UA)
+            return nameplate / UA, UA
+        if given.LMTD_rated is not None:
+            LMTD = _positive_finite(given.name, given.LMTD_rated)
+        elif given.stratum is None:
+            raise ValueError(f"Give {given.name} [K]: {given.missing}")
+        else:
+            LMTD = self._use_default_input(given.name, estimate_rated_LMTD(given.stratum, nameplate=nameplate))
+        return LMTD, nameplate / LMTD
+
+    def _rated_conductance_roles(
+        self, condensing: ExchangerInput, evaporating: ExchangerInput, *, nameplate: float
+    ) -> tuple[tuple[float, float], tuple[float, float]]:
+        """``(LMTD, UA)`` of one exchanger as a condenser and as an evaporator (:meth:`_rated_conductance`).
+
+        A value the caller gives for only one role serves both: a coil value
+        is not split into two roles. With nothing given, each role takes its
+        own default.
+        """
+        cond_given = condensing.LMTD_rated is not None or condensing.UA is not None
+        evap_given = evaporating.LMTD_rated is not None or evaporating.UA is not None
+        if cond_given and not evap_given:
+            cond = self._rated_conductance(condensing, nameplate=nameplate)
+            return cond, cond
+        if evap_given and not cond_given:
+            evap = self._rated_conductance(evaporating, nameplate=nameplate)
+            return evap, evap
+        return (
+            self._rated_conductance(condensing, nameplate=nameplate),
+            self._rated_conductance(evaporating, nameplate=nameplate),
+        )
 
     def _rating_side(self, role: str, mode: str, T_in_C: float) -> HXSide:
         """The model's own heat exchanger on ``role`` at its rated UA and reference flow."""

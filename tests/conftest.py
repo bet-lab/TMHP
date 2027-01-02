@@ -36,13 +36,24 @@
       ``GroundSourceHeatPump`` ``UA_ground_rated = 0.18 hp_capacity`` for both
       roles and ``UA_iu_rated = 0.08 hp_capacity``; ``GroundSourceHeatPumpBoiler``
       and ``WaterSourceHeatPumpBoiler`` ``UA_tank_hx = hp_capacity / 5`` without
-      circulating water and a source exchanger of ``0.18 hp_capacity``;
+      circulating water and a source exchanger of ``0.18 hp_capacity``. They
+      are filled in as the rating-point LMTDs they amount to (``UA =
+      hp_capacity / LMTD``, #311), so a model built under the marker gives no
+      deprecation warning for them;
     - the compressor speed ceiling of before the fixed 120 rev/s, where the
       test gives no ``rps_max``: ``max(min(2 rps_rated, 120), 1.5 rps_rated)``
       (:func:`earlier_rps_max`);
     - the dry outdoor coil of before the wet one (issue #279,
       ``outdoor_wet_coil=False``) for ``AirSourceHeatPump`` and
-      ``AirSourceHeatPumpBoiler``.
+      ``AirSourceHeatPumpBoiler``;
+    - the 3 K suction superheat of ``AirSourceHeatPump`` and
+      ``GroundSourceHeatPumpBoiler`` of before the 5 K of every model
+      (issue #357, ``dT_superheat=3.0``). The discharge-temperature control
+      that was on by default then is not held: a test that needs it gives
+      ``x_suction_min``;
+    - the charge of the three boilers that stops where the nameplate duty meets
+      the condensing limit, of before the reduced-duty charge past it (issue
+      #227, ``condensing_limit_control="stop"``).
 
     These are explicit inputs given on the test's behalf -- the constructors
     still take them through ``default_input_estimates`` -- so the scenario
@@ -101,6 +112,12 @@ EARLIER_ARGUMENTS: tuple[tuple[type, str, Any], ...] = (
     (AirSourceHeatPump, "dT_approach_bounds", (1.0, 20.0)),  # (1, 30) now
     (AirSourceHeatPumpBoiler, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
     (AirSourceHeatPump, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
+    (AirSourceHeatPump, "dT_superheat", 3.0),  # 5 K now (#357)
+    (GroundSourceHeatPumpBoiler, "dT_superheat", 3.0),  # 5 K now (#357)
+    # "reduce_duty" now (GroundSourceHeatPumpBoiler: with the one-node tank; #227).
+    (AirSourceHeatPumpBoiler, "condensing_limit_control", "stop"),
+    (GroundSourceHeatPumpBoiler, "condensing_limit_control", "stop"),
+    (WaterSourceHeatPumpBoiler, "condensing_limit_control", "stop"),
 )
 
 
@@ -122,29 +139,39 @@ class EarlierRule:
     aliases: tuple[str, ...] = ()
 
 
+def _lmtd_of(arguments: dict[str, Any], lmtd: str, *conductances: str) -> float:
+    """Rating-point LMTD [K] the arguments give an exchanger: ``lmtd``, or ``hp_capacity / UA`` of the first
+    of the deprecated ``conductances`` given."""
+    if arguments.get(lmtd) is not None:
+        return float(arguments[lmtd])
+    return arguments["hp_capacity"] / _first(arguments, *conductances)
+
+
 #: The deprecated cycle-role conductances of GroundSourceHeatPump (their adapter needs the physical ones unset).
 _GSHP_ROLE_NAMES = ("UA_cond", "UA_evap", "UA_cond_design", "UA_evap_design")
-#: Conductance rules of before the approach-temperature defaults (issues #115-#118).
+#: Conductance rules of before the approach-temperature defaults (issues #115-#118), given as the rating-point
+#: LMTDs they amount to (``UA = hp_capacity / LMTD``, #311): ``UA = hp_capacity / 5`` is an LMTD of 5 K.
 EARLIER_UA_RULES: tuple[tuple[type, tuple[EarlierRule, ...]], ...] = (
     (
         AirSourceHeatPump,
         (
-            EarlierRule("UA_ou_rated", lambda a: a["hp_capacity"] / 5.0, ("UA_cond_rated", "UA_cond_design")),
+            # One outdoor value: given for one role, it serves both.
+            EarlierRule("LMTD_ou_cond_rated", lambda a: 5.0, ("UA_ou_rated", "UA_cond_rated", "UA_cond_design")),
             EarlierRule(
-                "UA_iu_rated",
-                lambda a: 0.8 * _first(a, "UA_ou_rated", "UA_cond_rated", "UA_cond_design"),
-                ("UA_evap_rated", "UA_evap_design"),
+                "LMTD_iu_rated",
+                lambda a: _lmtd_of(a, "LMTD_ou_cond_rated", "UA_ou_rated", "UA_cond_rated", "UA_cond_design") / 0.8,
+                ("UA_iu_rated", "UA_evap_rated", "UA_evap_design"),
             ),
         ),
     ),
     (
         AirSourceHeatPumpBoiler,
         (
-            EarlierRule("UA_tank_hx", lambda a: a["hp_capacity"] / 5.0, ("UA_tank", "UA_cond_design")),
+            EarlierRule("LMTD_tank_hx_rated", lambda a: 5.0, ("UA_tank_hx", "UA_tank", "UA_cond_design")),
             EarlierRule(
-                "UA_ou_rated",
-                lambda a: 0.7 * _first(a, "UA_tank_hx", "UA_tank", "UA_cond_design"),
-                ("UA_evap_design",),
+                "LMTD_ou_rated",
+                lambda a: _lmtd_of(a, "LMTD_tank_hx_rated", "UA_tank_hx", "UA_tank", "UA_cond_design") / 0.7,
+                ("UA_ou_rated", "UA_evap_design"),
             ),
             # No circulating water: the tank exchanger works against the tank temperature.
             EarlierRule("m_dot_w_rated", lambda a: 0.0),
@@ -155,23 +182,26 @@ EARLIER_UA_RULES: tuple[tuple[type, tuple[EarlierRule, ...]], ...] = (
         (
             # 0.18 W/K per W for both roles (ground_hx_ua_per_capacity, given, keeps that rule itself).
             EarlierRule(
-                "UA_ground_rated",
-                lambda a: 0.18 * a["hp_capacity"],
-                ("ground_hx_ua_per_capacity", *_GSHP_ROLE_NAMES),
+                "LMTD_ground_cond_rated",
+                lambda a: 1.0 / 0.18,
+                ("UA_ground_rated", "ground_hx_ua_per_capacity", *_GSHP_ROLE_NAMES),
             ),
-            EarlierRule("UA_iu_rated", lambda a: 0.08 * a["hp_capacity"], _GSHP_ROLE_NAMES),
+            EarlierRule("LMTD_iu_rated", lambda a: 1.0 / 0.08, ("UA_iu_rated", *_GSHP_ROLE_NAMES)),
         ),
     ),
     *(
         (
             cls,
             (
-                EarlierRule("UA_tank_hx", lambda a: a["hp_capacity"] / 5.0, ("UA_tank", "UA_cond_design")),
+                EarlierRule("LMTD_tank_hx_rated", lambda a: 5.0, ("UA_tank_hx", "UA_tank", "UA_cond_design")),
                 EarlierRule("m_dot_w_rated", lambda a: 0.0),
-                EarlierRule(source, lambda a: 0.18 * a["hp_capacity"], ("UA_evap_design",)),
+                EarlierRule(lmtd, lambda a: 1.0 / 0.18, (source, "UA_evap_design")),
             ),
         )
-        for cls, source in ((GroundSourceHeatPumpBoiler, "UA_ground"), (WaterSourceHeatPumpBoiler, "UA_water"))
+        for cls, lmtd, source in (
+            (GroundSourceHeatPumpBoiler, "LMTD_ground_rated", "UA_ground"),
+            (WaterSourceHeatPumpBoiler, "LMTD_water_rated", "UA_water"),
+        )
     ),
 )
 

@@ -1406,8 +1406,21 @@ step means and finite on every row. A variant with a battery adds
    - **Dehumidification.** The air's exergy is that of a dry air stream, so the
      water a wet indoor coil removes is not part of ``X_serv_net [W]``.
    - **Changing outdoor temperature.** Each row takes its own ``T0 [°C]`` as the
-     dead state. The sum of ``Xst_tank [W]`` over a period is the difference of
-     the tank's exergy at its two ends only if ``T0`` does not change.
+     dead state. ``Xst_tank [W]`` times ``dt [s]``, summed over a period, is the
+     difference of the tank's exergy at its two ends only if ``T0`` does not
+     change.
+   - **Steps with two duties.** A boiler that reaches its condensing limit can
+     run a part of a step at full duty and the rest below it
+     (``reduced_duty_fraction [-]`` above 0 and below
+     ``runtime_fraction [-]``). The row has the mean heat and power of the two
+     parts, but the condensing temperature of the one that ran longer and the
+     loop temperatures at the mean heat. Exergy taken at these temperatures is
+     not the sum over the two parts. On days of R32 and R410A boilers at −10 to
+     25 °C outdoors, in steps of 60 to 1800 s, such a row was off by up to 7 %
+     in ``X_ratio_ref_to_tank [-]``, 45 % in ``Xc_tank [W]`` and 1.2 W in
+     ``X_natural_in [W]``, and in steps of 60 s by up to 0.3 %, 2 % and 0.03 W.
+     Over the day ``Xc_tank [W]`` was off by up to 1.3 % and the exergy
+     efficiency by less than 0.03 %.
 
 :class:`~tmhp.GroundSourceHeatPumpEmpirical` keeps its last step as
 attributes, among them ``X_serv_net``, ``X_grid_fuel`` and ``X_natural_in``.

@@ -232,6 +232,7 @@ default charges on at a reduced duty (:doc:`/concepts/shared/condensing-limit-ch
    Each run closes ``Σ Q_ref_tank·dt = C_tank·ΔT_tank_w + Σ ρc·dV_tank_w_out·(T_tank_w_out −
    T_tank_w_in)·dt + Σ Q_tank_loss·dt``.
 
-   The storage exergy ``Xst_tank [W]`` is that of all the nodes: ``Σ C_i·[(T_i − T0) −
-   T0·ln(T_i / T0)] = C_tank·[(T̄ − T0) − T0·ln(T_g / T0)]`` with their arithmetic mean ``T̄``
-   (``T_tank_w``) and geometric mean ``T_g`` (``T_tank_w_geomean``) by volume.
+   The exergy stored in the tank is that of all the nodes: ``B = Σ C_i·[(T_i − T0) −
+   T0·ln(T_i / T0)] = C_tank·[(T̄ − T0) − T0·ln(T_g / T0)]`` [J] with their arithmetic mean ``T̄``
+   (``T_tank_w``) and geometric mean ``T_g`` (``T_tank_w_geomean``) by volume. ``Xst_tank [W]`` is
+   its change over the step, ``(B_end − B_start) / dt``.

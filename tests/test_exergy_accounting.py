@@ -8,6 +8,7 @@ efficiency has to respect are checked on tmhp's own results.
 from __future__ import annotations
 
 import warnings
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -17,6 +18,7 @@ pytest.importorskip("pygfunction")
 
 import tmhp  # noqa: E402
 from tmhp import calc_util as cu  # noqa: E402
+from tmhp import dynamic_context  # noqa: E402
 from tmhp.constants import c_w, rho_w  # noqa: E402
 from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem, SolarThermalCollector, UVLamp  # noqa: E402
 
@@ -144,29 +146,92 @@ def test_every_row_of_a_boiler_has_the_columns(days, name):
     assert 0.0 < system <= grid and system <= 1.0
 
 
-@pytest.mark.parametrize("name", BASE)
-def test_a_charge_at_a_reduced_duty_has_the_columns(name):
-    """An R32 unit charges on along its condensing limit: a step can hold a stretch at full duty and one below it."""
-    model = build(name, ref="R32")
-    df = boiler_day(model, T0=20.0)
+def split_day(model, T0: float):
+    """A day at one outdoor temperature, its steps with a stretch at full duty and one below it, and their two cycles.
+
+    The cycles are read where ``merge_running_rows`` makes one row of them: per step, each cycle and the part of the
+    step it ran.
+    """
+    merge = dynamic_context.merge_running_rows
+    with mock.patch.object(dynamic_context, "merge_running_rows", wraps=merge) as merged:
+        df = boiler_day(model, T0=T0)
     reduced = df["reduced_duty_fraction [-]"]
-    assert ((reduced > 0.0) & (reduced < df["runtime_fraction [-]"] - 1e-6)).any()
+    split = df[(reduced > 0.0) & (reduced < df["runtime_fraction [-]"])]
+    cycles = [((full, f), (below, g)) for full, f, below, g, _ in (call.args for call in merged.call_args_list)]
+    assert len(split) == len(cycles) > 0
+    return df, split, cycles
+
+
+# A step of two stretches is one row: the mean heat of its two cycles, the condensing temperature of the one that ran
+# longer, and the loop at the mean heat. Its exergy is that of these temperatures and not the sum over the two cycles.
+# Largest differences over the 280 R32 days with such steps of a sweep of the three boilers (steps of 60 to 1800 s, −10 to
+# 25 °C outdoors, a source of 5 to 25 °C): 4.1 % of the exergy given to the tank, 1.16 W of the source's and 0.026 % of a
+# day's efficiency.
+SPLIT_HEAT_RTOL, SPLIT_SOURCE_ATOL_W, SPLIT_EFFICIENCY_RTOL = 0.042, 1.2, 3e-4
+
+
+@pytest.mark.parametrize("T0", [0.0, 20.0])
+@pytest.mark.parametrize("name", BASE)
+def test_a_charge_at_a_reduced_duty_has_the_columns(name, T0):
+    """An R32 unit charges on along its condensing limit: a step can hold a stretch at full duty and one below it.
+
+    The source is 16 °C: it gives exergy on every such step at 0 °C outdoors and takes it at 20 °C.
+    """
+    model = build(name, ref="R32")
+    df, split, cycles = split_day(model, T0)
     assert_columns(df, (*START, *FLOWS, "X_feed_w [W]", "Xst_tank [W]"))
     assert df["T_tank_w_start [°C]"].tolist() == pytest.approx([INIT_C, *df["T_tank_w [°C]"][:-1]], abs=1e-9)
-    change = tank_exergy(model.C_tank, df["T_tank_w [°C]"].iloc[-1], 20.0) - tank_exergy(model.C_tank, INIT_C, 20.0)
+    change = tank_exergy(model.C_tank, df["T_tank_w [°C]"].iloc[-1], T0) - tank_exergy(model.C_tank, INIT_C, T0)
     assert energy(df, "Xst_tank [W]") == pytest.approx(change, rel=1e-9)
     system, grid = efficiency(df)
     assert 0.0 < system <= grid and system <= 1.0
 
+    by_cycle = df.copy()
+    for (i, row), pair in zip(split.iterrows(), cycles, strict=True):
+        assert row["Q_ref_tank [W]"] == pytest.approx(sum(w * cycle["Q_ref_tank [W]"] for cycle, w in pair), rel=1e-9)
+        given = sum(
+            w * cycle["Q_ref_tank [W]"] * (1.0 - cu.C2K(T0) / cu.C2K(cycle["T_ref_cond_sat_l [°C]"]))
+            for cycle, w in pair
+        )
+        assert row["X_ratio_ref_to_tank [-]"] == pytest.approx(given / row["E_cmp [W]"], rel=SPLIT_HEAT_RTOL)
+        destroyed = given + row["X_tank_w_in [W]"] - row["X_tank_w_out [W]"] - row["Xst_tank [W]"]
+        assert row["Xc_tank [W]"] == pytest.approx(destroyed, abs=SPLIT_HEAT_RTOL * given)
+        source = 0.0
+        if name != "AirSourceHeatPumpBoiler":
+            loop = model.source_fluid
+            source = sum(
+                w
+                * (loop.cp * loop.rho * cycle["dV_bhe_f [m3/s]"])
+                * (specific_exergy(cycle["T_bhe_f_out [°C]"], T0) - specific_exergy(cycle["T_bhe_f_in [°C]"], T0))
+                for cycle, w in pair
+            )
+            assert abs(source) > 15.0 and (source > 0.0) == (T0 == 0.0)
+        by_cycle.loc[i, "X_natural_in [W]"] = max(source, 0.0)
+        assert row["X_natural_in [W]"] == pytest.approx(max(source, 0.0), abs=SPLIT_SOURCE_ATOL_W)
+    assert system == pytest.approx(efficiency(by_cycle)[0], rel=SPLIT_EFFICIENCY_RTOL)
+
 
 def test_a_step_a_limit_leaves_off_has_the_columns():
     """The discharge temperature keeps the unit off: nothing is bought, and the tank goes on serving."""
-    df = boiler_day(build("AirSourceHeatPumpBoiler", ref="R32"), T0=-12.0)
+    T0 = -12.0
+    model = build("AirSourceHeatPumpBoiler", ref="R32")
+    df = boiler_day(model, T0=T0)
     off = df["failure_reason"] == "discharge_temp_above_max"
-    assert off.any() and not off.all()
+    drawn = df["dV_mix_w_out [m3/s]"] > 0.0
+    assert (off & drawn).any() and (off & ~drawn).any() and not off.all()
     assert_columns(df, (*START, *FLOWS, "X_feed_w [W]", "Xst_tank [W]"))
     assert (df.loc[off, "X_grid_fuel [W]"] == 0.0).all()
-    assert (df.loc[off & (df["dV_mix_w_out [m3/s]"] > 0.0), "X_serv_net [W]"] > 0.0).any()
+    # The service is the water delivered less the mains water it was made of, and there is none without a draw.
+    assert (df.loc[off & ~drawn, "X_serv_net [W]"] == 0.0).all()
+    served = df[off & drawn]
+    assert (served["X_serv_net [W]"] > 0.0).all()
+    gain = specific_exergy(served["T_mix_w_out [°C]"], T0) - specific_exergy(MAINS_C, T0)
+    np.testing.assert_allclose(served["X_serv_net [W]"], c_w * rho_w * served["dV_mix_w_out [m3/s]"] * gain, rtol=1e-9)
+    # Every one of these steps lowers the tank, and stores what its two ends differ by.
+    ends = [[INIT_C, *df["T_tank_w [°C]"][:-1]], df["T_tank_w [°C]"]]
+    start, end = (model.C_tank * specific_exergy(np.asarray(T, dtype=float), T0) for T in ends)
+    assert (df.loc[off, "Xst_tank [W]"] < 0.0).all()
+    np.testing.assert_allclose(df.loc[off, "Xst_tank [W]"], ((end - start) / DT)[off], rtol=1e-9)
 
 
 @pytest.mark.parametrize("cooling", [False, True], ids=["heating", "cooling"])
@@ -415,6 +480,7 @@ def test_the_loops_exergy_is_that_of_its_own_liquid(name):
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("T0", [WINTER, 20.0], ids=["winter", "warm"])
 @pytest.mark.parametrize(
     ("name", "settings"),
     [
@@ -432,13 +498,15 @@ def test_the_loops_exergy_is_that_of_its_own_liquid(name):
     ],
     ids=str,
 )
-def test_product_storage_losses_and_destruction_are_the_input(name, settings):
-    """Electricity, sunlight and the source's exergy end in the service, the stores, the losses and the destructions."""
-    df = boiler_day(build(name, **settings)).select_dtypes("number").fillna(0.0)
-    given = df["X_grid_fuel [W]"]
+def test_product_storage_losses_and_destruction_are_the_input(name, settings, T0):
+    """Electricity and what nature gives end in the service, the stores, the losses and the destructions.
+
+    A source colder than the outdoor air gives nothing and takes exergy up, which leaves the system.
+    """
+    df = boiler_day(build(name, **settings), T0=T0).select_dtypes("number").fillna(0.0)
+    given = df["X_grid_fuel [W]"] + df["X_natural_in [W]"]
     used = df["X_serv_net [W]"] + df["Xst_tank [W]"]
     if name in PV:
-        given = given + df["X_sol [W]"]
         # What the electrical devices lose and the surplus nobody takes leave the system.
         out = df.filter(regex=r"^X_l_(pv|ctrl|ess|inv) ").sum(axis=1) + df["E_dump [W]"]
         used = used + df["Xst_ess [W]"] + out + df["Xc_sys_tot [W]"]
@@ -447,12 +515,17 @@ def test_product_storage_losses_and_destruction_are_the_input(name, settings):
     if name in ("AirSourceHeatPumpBoiler", "ASHPB_PV_ESS"):
         used = used + df["X_a_ou_out [W]"] - df["X_a_ou_in [W]"]
     else:
-        given = given + df["X_bhe_f_out [W]"] - df["X_bhe_f_in [W]"]
+        returned = (df["X_bhe_f_in [W]"] - df["X_bhe_f_out [W]"]).clip(lower=0.0)
+        assert (returned > 0.0).any() == (T0 is not WINTER)
+        used = used + returned
         # The evaporator is charged at its saturation temperature, the refrigerant's gain across it is the stream's.
         at_saturation = df["X_ref_water [W]" if name.startswith("Water") else "X_ref_ground [W]"]
         used = used + at_saturation - (df["X_ref_cmp_in [W]"] - df["X_ref_exp_out [W]"])
     np.testing.assert_allclose(used, given, rtol=1e-9, atol=1e-6)
     assert (df["Xc_tank [W]"] > 0.0).all()
+    # The ratio is the exergy the tank's own balance takes from the refrigerant, per unit of compressor electricity.
+    taken = df["Xc_tank [W]"] + df["Xst_tank [W]"] + df["X_tank_w_out [W]"] - df["X_tank_w_in [W]"]
+    np.testing.assert_allclose(df["X_ratio_ref_to_tank [-]"] * df["E_cmp [W]"], taken, rtol=1e-9, atol=1e-6)
 
 
 @pytest.mark.parametrize("name", ["AirSourceHeatPumpBoiler", "ASHPB_PV_ESS", "ASHPB_STC_preheat", "ASHPB_STC_tank"])

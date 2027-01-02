@@ -1,7 +1,7 @@
 """Why the air-to-air residuals look the way they do -- in three pictures.
 
 Companion to ``validation.analysis.residual_decomposition``. The point of the
-figure is that the harness-wide +33 % on the Fujitsu units is not one thing,
+figure is that the offset of the Fujitsu units over the whole grid is not one thing,
 and reading it as one thing is how an earlier version of this analysis got it
 wrong.
 """

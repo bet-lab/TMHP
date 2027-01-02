@@ -28,7 +28,7 @@ The authority for every statement is the archive,
       run is below the certified 10th percentile. With the maps before these
       none was (`Does the map survive both tests?`_).
     * Uncalibrated, the defaults give a COP bias of +1.7 % for the ASHPB units
-      and −3.8 % for the ASHP units against their catalogues (:doc:`index`).
+      and +0.9 % for the ASHP units against their catalogues (:doc:`index`).
       Both are balances of errors that go opposite ways, not a match of every
       unit.
 
@@ -285,11 +285,11 @@ not modelled.
 
 **Uncalibrated, the defaults are right on average and not unit by unit.**
 Applied unchanged, the defaults give a COP bias of +1.7 % for the ten
-ASHPB units and −3.8 % for the five ASHP units (:doc:`index`). Neither is a
+ASHPB units and +0.9 % for the five ASHP units (:doc:`index`). Neither is a
 match: the ASHPB units without injection run high and those with injection low,
-and the ASHP units run low in cooling and come out even in heating, where
-−15 °C reads high and −5 and 0 °C low. How much of either is the compressor was
-not separated.
+and the ASHP units run low in cooling with little latent load and high with much
+of it, and come out even in heating, where −15 °C reads high and −5 and 0 °C
+low. How much of either is the compressor was not separated.
 
 **Low pressure ratios.** A scroll has a built-in volume
 ratio and over-compresses below it, and the maps fall towards a low

@@ -230,15 +230,19 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
     cool_lo = _stats(cooling[cooling.t_source_C == lo])[1]
     cool_hi = _stats(cooling[cooling.t_source_C == hi])[1]
     assert (
-        f"Air-to-air cooling runs low ({_signed(cool_bias)} %; from {_signed(cool_lo)} % at {lo:g} °C "
-        f"to {_signed(cool_hi)} % at {hi:g} °C outdoor"
+        f"Air-to-air cooling is near the catalogues on average ({_signed(cool_bias)} %; from {_signed(cool_lo)} % at "
+        f"{lo:g} °C to {_signed(cool_hi)} % at {hi:g} °C outdoor) with each catalogue row run at its own indoor wet bulb"
     ) in text
     by_t_cool = [_stats(cooling[cooling.t_source_C == t])[1] for t in sorted(cooling.t_source_C.unique())]
-    assert max(by_t_cool) < 0.0, "cooling no longer runs low at every outdoor temperature"
-    # "lowest where the catalogue carries no latent load": the rows of sensible heat ratio 0.95 or above.
+    assert abs(cool_bias) < 2.0 and by_t_cool == sorted(by_t_cool, reverse=True) and cool_lo > 0.0 > cool_hi
+    # The two ends of the latent load: the rows of sensible heat ratio 0.95 or above, and those below 0.75.
     shr = _cooling_shr(cooling)
     errors = (cooling.cop_pred - cooling.cop_target) / cooling.cop_target * 100.0
-    assert errors[shr >= 0.95].mean() < errors[shr < 0.95].mean()
+    assert errors[shr >= 0.95].mean() < 0.0 < errors[shr < 0.75].mean()
+    assert (
+        f"and the average hides two opposite errors: {_signed(errors[shr >= 0.95].mean())} % where the catalogue "
+        f"carries almost no latent load, {_signed(errors[shr < 0.75].mean())} % where it carries the most."
+    ) in text
     assert (
         f"comes out even on average ({_signed(heat_bias)} % over its {heat_n} points), high at -15 °C "
         f"({_signed(by_t[-15.0])} %), low from -10 to 0 °C ({_signed(by_t[-10.0])} % at -10 °C, "
@@ -560,7 +564,36 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"{_signed(_stats(cooling[cooling.t_source_C == hi])[1])} % at {hi:g} °C outdoor"
     ) in ashp
     by_t_cool = {t: _stats(cooling[cooling.t_source_C == t])[1] for t in sorted(cooling.t_source_C.unique())}
-    assert max(by_t_cool.values()) < 0.0 and min(by_t_cool, key=by_t_cool.get) == hi  # "low at every ..., most at 40"
+    # "high in mild weather and low in heat", from the one end to the other.
+    assert list(by_t_cool.values()) == sorted(by_t_cool.values(), reverse=True) and by_t_cool[lo] > 0.0 > by_t_cool[hi]
+    shr = _cooling_shr(cooling)
+    errors = (cooling.cop_pred - cooling.cop_target) / cooling.cop_target * 100.0
+    dry, wet, between = errors[shr >= 0.95], errors[shr < 0.75], errors[(shr >= 0.75) & (shr < 0.95)]
+    assert len(dry) + len(wet) + len(between) == len(cooling)
+    assert (
+        f"(sensible heat ratio 0.95 or above, {len(dry)} rows) run {_signed(dry.mean())} %, those with the most "
+        f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %, and the {len(between)} rows between them "
+        f"{_signed(between.mean())} %"
+    ) in ashp
+    cool_mape, cool_bias, *_ = _stats(cooling)
+    # What each group adds to the mean of all the rows: its sum over their number.
+    share_wet, share_dry, share_between = (group.sum() / len(cooling) for group in (wet, dry, between))
+    assert share_wet + share_dry + share_between == pytest.approx(cool_bias, abs=1e-9)
+    assert share_wet > 0.0 > max(share_dry, share_between)
+    assert (
+        f"Counted by their rows, the wettest group adds {share_wet:.1f} points to the mean and the other two take "
+        f"{-share_dry:.1f} and {-share_between:.1f} points off it, which leaves {_signed(cool_bias)} %. "
+        f"The mean absolute error is {cool_mape:.1f} %."
+    ) in ashp
+    wet_coil = pd.read_csv(REPO_ROOT / "validation" / "results" / "wet_coil_shr_once" / "wet_coil_shr_once.csv")
+    assert len(wet_coil) == len(cooling)
+    assert (
+        f"and the coil removes water on {(wet_coil.q_latent_W_wet > 0.0).sum()} of the {len(wet_coil)}. A dry" in ashp
+    )
+    scope = re.sub(r"\s+", " ", _read("docs/source/concepts/scope-and-limits.rst"))
+    assert "with a sensible heat ratio on average above that of the catalogues" in scope
+    higher = wet_coil.shr_net_wet - wet_coil.shr_catalog
+    assert higher.mean() > 0.0 > higher.min()  # on average, not on every row
     heating = daikin[daikin["mode"] == "heating"]
     by_t_heat = {t: _stats(heating[heating.t_source_C == t])[1] for t in sorted(heating.t_source_C.unique())}
     # "even on average and not at each temperature": high at -15 °C, low from -10 to 0 °C, within 2 % where no frost is.
@@ -615,13 +648,16 @@ def test_ashp_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
         f"{_signed(bare[-15.0])} % at -15 °C and {_signed(bare[0.0])} % at 0 °C."
     ) in alt
     cool = lines["Cooling mean", 0]
-    assert f"between {_signed(min(cool.values()))} and {_signed(max(cool.values()))} % from 20 to 40 °C" in alt
+    assert list(cool.values()) == sorted(cool.values(), reverse=True) and (min(cool), max(cool)) == (20.0, 40.0)
+    assert f"In cooling it falls from {_signed(cool[20.0])} % at 20 °C to {_signed(cool[40.0])} % at 40 °C." in alt
     mape, bias, *_ = _stats(daikin)
-    cool_bias = _stats(daikin[daikin["mode"] == "cooling"])[1]
+    cool_bias, heat_bias = (_stats(daikin[daikin["mode"] == mode])[1] for mode in ("cooling", "heating"))
     flat = _flat(ASHP_PAGE)
-    assert f"the COP of the five Daikin units runs {-bias:.1f} % below their catalogues on average" in flat
-    assert "low in cooling, even in heating" in flat
-    assert f"brings the mean cooling bias from {_signed(cool_bias)} to" in flat
+    assert (
+        f"the COP of the five Daikin units runs {bias:.1f} % above their catalogues on average: {_signed(cool_bias)} % in "
+        f"cooling and {_signed(heat_bias)} % in heating."
+    ) in flat
+    assert f"to {_signed(cool_bias)} %, and the units spread further apart" in flat
 
 
 def test_ashpb_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
@@ -820,7 +856,7 @@ def test_index_residual_causes_quote_the_decomposition(points: pd.DataFrame) -> 
     assert f"Fujitsu at +{round(heat_f.min())} to +{round(heat_f.max())} %" in text
     assert f"about {round(heat_f.mean() - heat_d.mean(), -1):.0f} points at the heating rating point" in text
     cool_d, cool_f = daikin_d.bias_cooling_pct, fujitsu_d.bias_cooling_pct
-    assert f"Daikin spans {round(cool_d.min()):+d} to {round(cool_d.max()):+d} %, falling with nameplate EER" in text
+    assert f"Daikin spans {round(cool_d.min())} to {round(cool_d.max()):+d} %, falling with nameplate EER" in text
     assert cool_d.is_monotonic_increasing  # sorted by falling EER, the bias rises: it falls with EER
     assert f"Fujitsu +{round(cool_f.min())} to +{round(cool_f.max())} %" in text
     smallest = daikin_d.head(3).bias_cooling_pct
@@ -1028,7 +1064,10 @@ def test_defaults_page_states_the_bias_of_the_comparison(points: pd.DataFrame) -
     """
     ashp, ashpb = (_signed(_stats(points[select(points)])[1]).replace("-", "−") for select in (_daikin, _ashpb))
     flat = re.sub(r"\s+", " ", _read(DEFAULTS_PAGE))
-    assert f"With the present maps the two biases are {ashp} % and {ashpb} %." in flat, (ashp, ashpb)
+    assert f"With the present maps and the wet indoor coil the two biases are {ashp} % and {ashpb} %." in flat, (
+        ashp,
+        ashpb,
+    )
 
 
 def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> None:
@@ -1150,7 +1189,8 @@ def test_defaults_example_table_matches_the_constructors() -> None:
         f"air enters that coil at 35 °C and leaves it at {leaving:.0f} °C, and the refrigerant condenses at "
         f"{condensing:.0f} °C."
     ) in flat
-    solved = ashp.analyze_steady(8000.0, 35.0, 27.0)
+    # With a dry indoor coil, the coil the rated state is solved with.
+    solved = ashp.analyze_steady(8000.0, 35.0, 27.0, RH_room=0.0)
     # The compressor of this machine gives off its own heat, not the ratio the rule assumes for every machine.
     assert solved["T_ref_cond_sat_v [°C]"] == pytest.approx(condensing, abs=0.3)
     mean = duty / ashp.UA_ou_rated
@@ -1341,9 +1381,13 @@ def test_scope_page_gives_the_error_of_each_air_source_family(points: pd.DataFra
     assert (f"The mean error of the ASHPB points is {cold} % at −15 °C outdoors and {mild} % at 7 °C") in re.sub(
         r"\s+", " ", text
     )
-    daikin = points[_daikin(points)]
-    cooling, heating = (_stats(daikin[daikin["mode"] == mode])[1] for mode in ("cooling", "heating"))
-    assert cooling < heating and "an ASHP comes out lower in cooling than in heating" in re.sub(r"\s+", " ", text)
+    # An ASHP in cooling "comes out low where the room air gives up little water and high where it gives up much".
+    cooling = points[_daikin(points) & (points["mode"] == "cooling")]
+    shr, errors = _cooling_shr(cooling), (cooling.cop_pred / cooling.cop_target - 1.0) * 100.0
+    assert errors[shr >= 0.85].mean() < -5.0 and errors[shr < 0.75].mean() > 5.0
+    assert (
+        "An ASHP in cooling comes out low where the room air gives up little water and high where it gives up much"
+    ) in re.sub(r"\s+", " ", text)
 
 
 def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.DataFrame) -> None:
@@ -1784,11 +1828,15 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     w, a = (_signed(v).replace("-", "−") for v in (a2w, a2a))
     assert f"a COP bias of {w} % for the ten ASHPB units and {a} % for the five ASHP units" in flat
     # "the ASHPB units without injection run high and those with injection low, and the ASHP units run low in cooling
-    # and come out even in heating, where -15 °C reads high and -5 and 0 °C low"
+    # with little latent load and high with much of it, and come out even in heating, where -15 °C reads high and -5
+    # and 0 °C low"
     ashpb, daikin = points[_ashpb(points)], points[_daikin(points)]
     assert _stats(ashpb[~_injected(ashpb)])[1] > 2.0 and _stats(ashpb[_injected(ashpb)])[1] < -2.0
     heating = daikin[daikin["mode"] == "heating"]
-    assert _stats(daikin[daikin["mode"] == "cooling"])[1] < -2.0 and abs(_stats(heating)[1]) < 1.0
+    cooling = daikin[daikin["mode"] == "cooling"]
+    shr = _cooling_shr(cooling)
+    assert _stats(cooling[shr >= 0.85])[1] < -5.0 and _stats(cooling[shr < 0.75])[1] > 5.0
+    assert abs(_stats(heating)[1]) < 1.0
     at = {t: _stats(heating[heating.t_source_C == t])[1] for t in (-15.0, -5.0, 0.0)}
     assert at[-15.0] > 2.0 and max(at[-5.0], at[0.0]) < -2.0
     intro = re.sub(r"\s+", " ", _maps_section("Compressor map fit and scores", "="))

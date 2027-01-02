@@ -44,10 +44,12 @@ COLD = dict(T0=-25.0, T_a_room=24.0)
 T_DIS_MAX_COLD = 125.0
 
 
-def _solve(model: AirSourceHeatPump, Q_r_iu: float, T0: float, T_a_room: float) -> dict:
+def _solve(model: AirSourceHeatPump, Q_r_iu: float, T0: float, T_a_room: float, RH_room: float | None = None) -> dict:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return model.analyze_steady(Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, verbose=False, postprocess=False)
+        return model.analyze_steady(
+            Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, RH_room=RH_room, verbose=False, postprocess=False
+        )
 
 
 @pytest.fixture(scope="module")
@@ -296,7 +298,7 @@ def test_ordinary_duties_are_where_they_were(r32):
     out = _solve(r32, -2000.0, T0=7.0, T_a_room=20.0)
     assert out["capacity_clamped"] is None
     assert out["E_tot [W]"] == pytest.approx(435.2577159, rel=1e-6)
-    cooling = _solve(r32, 3000.0, T0=35.0, T_a_room=27.0)
+    cooling = _solve(r32, 3000.0, T0=35.0, T_a_room=27.0, RH_room=0.0)  # the dry indoor coil
     assert cooling["capacity_clamped"] is None
     assert cooling["E_tot [W]"] == pytest.approx(753.6525603, rel=1e-5)
 

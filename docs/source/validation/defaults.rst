@@ -263,9 +263,10 @@ over-predicts a poor one**. If you know the machine, pass its rating-point LMTDs
 both; a value you give is never split.
 
 The values were not chosen by catalogue COP. With the compressor maps of the
-time, they moved the COP bias of the ASHP units in :doc:`index` from −10.0 to
-−11.9 %, and that of the ASHPB units from +0.9 to +1.1 %. With the present maps
-the two biases are −3.8 % and +1.7 %.
+time and a dry indoor coil, they moved the COP bias of the ASHP units in
+:doc:`index` from −10.0 to −11.9 %, and that of the ASHPB units from +0.9 to
++1.1 %. With the present maps and the wet indoor coil the two biases are +0.9 %
+and +1.7 %.
 
 The conductance arguments of earlier releases (``UA_ou_rated``, ``UA_iu_rated``,
 ``UA_tank_hx`` …) still work. A value you give them is used as given, with a
@@ -492,9 +493,10 @@ The data do not cover three kinds of exchanger. Pass your own value for them:
       The inlet difference agrees at 22 K.
     * **Frosted operation.** Frosting rows are excluded; frost and defrost are
       handled by the defrost adjustment, not by the conductance.
-    * **Wet cooling coils.** Indoor coils run wet in cooling and TMHP's coils
-      are dry, so those rows are excluded. The indoor values come from the dry
-      condensing role and are used in both modes.
+    * **Wet cooling coils.** Indoor coils run wet in cooling, and the rated
+      conductance is that of a dry coil, so those rows are excluded. The indoor
+      values come from the dry condensing role and are used in both modes, with
+      the same conductance where the coil is wet (:ref:`ashp-wet-coil`).
     * **Water-to-water machines.** The archive's water-to-water rows come from
       one manufacturer whose heating tables print suction pressures below their
       own low-pressure cut-out; the liquid-source boilers borrow the
@@ -731,20 +733,22 @@ the smallest water-to-air unit.
 
     Among units rated in cooling, the larger a wall-mounted one, the less air the
     default law gives it per kilowatt of nameplate: 209 m³/h at 4 kW, 157 at 9 kW
-    and 123 at 50 kW. A floor-standing one has 153 at any size. TMHP's coils are
-    dry, so the whole nameplate is sensible heat. The less air there is to carry
-    it, the farther the refrigerant stands from the room air at nameplate
-    capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to 21 K for
-    the floor-standing units (a wall-mounted 15 kW unit condenses at 42 °C in a
-    20 °C room and evaporates at 4.5 °C in a 27 °C one).
+    and 123 at 50 kW. A floor-standing one has 153 at any size. The rated state is
+    solved with a dry coil, so the whole nameplate is sensible heat. The less air
+    there is to carry it, the farther the refrigerant stands from the room air at
+    nameplate capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to
+    21 K for the floor-standing units (a wall-mounted 15 kW unit condenses at
+    42 °C in a 20 °C room and evaporates at 4.5 °C in a 27 °C one). An ASHP of that
+    size evaporates at 10.6 °C there at the default room humidity, where part of
+    the duty is latent.
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
     use. With it every default unit from 1.5 to 50 kW, of either indoor class
     and either rated duty, delivers its nameplate at both rating points. In
     mild weather the ceiling of the default 4 kW unit is 7.47 kW at
-    7/20 °C, where a coil is at the edge of the search, and 6.60 kW at
-    35/27 °C, where the compressor sets it.
+    7/20 °C, where a coil is at the edge of the search, and 7.86 kW at
+    35/27 °C (6.60 kW with the coil dry), where the compressor sets it.
 
 Provenance
 ==========

@@ -3,7 +3,7 @@ dartwork-mpl ``scientific`` preset).
 
 One figure per case, eight panels: COP, n*, refrigerant mass flow, saturation
 temperatures, pressure ratio, the three efficiencies, compressor power and the
-outdoor-fan fraction with the air-side temperature drop.  Rows at the compressor
+outdoor-fan fraction with the air-side temperature change.  Rows at the compressor
 speed floor are drawn hollow: there the delivered heat exceeds the request and
 the region is separated, not scored.  Units are scaled so tick labels stay
 within three significant digits (mass flow in g/s, power in kW).

@@ -7,9 +7,10 @@
 # Power input is the whole system measured to EN 14511, and the capacities are
 # net of indoor fan motor heat, both as stated in the document's notes.
 #
-# Cooling rows carry their sensible heat ratio in `note`. TMHP's indoor coil is
-# a dry sensible exchanger, so rows below SHR 0.95 ask it to carry a latent
-# duty it does not compute; those are reported separately rather than dropped.
+# Cooling rows carry their indoor wet bulb and their sensible heat ratio in
+# `note`. The parity harness runs each row at the room humidity of its dry and
+# wet bulb, so the coil removes water where it is below the dew point; the ratio
+# is what the document prints, not an input. "wet coil" marks SHR below 0.95.
 #
 # No compressor displacement is published for these units -- Daikin does not
 # print one and its compressor division has no public catalogue for the swing

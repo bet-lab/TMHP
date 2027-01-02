@@ -64,7 +64,7 @@
    2.0
   ]
  ],
- "dry_pass_vs_committed_parity_max_rel_cop_difference": 0.0,
+ "wet_pass_vs_committed_parity_max_rel_cop_difference": 0.0,
  "headline": {
   "cooling_rows": 180,
   "rows_scored_dry": 180,
@@ -147,7 +147,7 @@
   "T_evap_rise_wet_minus_dry_K_mean": 1.2768177133965208,
   "power_change_wet_vs_dry_pct_mean": -3.6584536743615317,
   "rows_wet_draws_more_than_dry": 2,
-  "bias_shr_correlation_dry": 0.17849248686860214,
+  "bias_shr_correlation_dry": 0.1784924868686022,
   "bias_shr_correlation_wet": -0.052141099504129866,
   "net_delivery_short_of_published_W_mean_wet": 11.643296951105802,
   "net_delivery_short_of_published_pct_mean_wet": 0.4170616207360516,

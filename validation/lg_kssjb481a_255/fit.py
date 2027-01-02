@@ -100,7 +100,7 @@ class Setting:
     dP_iu_fan_rated: float | None = None  # [Pa]; None = library default 60 Pa
     E_iu_fan_rated: float | None = None  # [W] rated indoor fan power (#266); None = flow x dP / eta
     rps_min: float | None = None  # [rev/s]; None = unit.py's 10 (LG manual). Records before 2026-11-29 ran at 15
-    wet_coil: bool = False  # cooling with RH_room from the catalogue indoor DB/WB (PR #233); not a ctor input
+    wet_coil: bool = False  # cooling with RH_room from the catalogue indoor DB/WB (else RH_room=0); not a ctor input
 
     def ctor(self) -> dict:
         out = {}

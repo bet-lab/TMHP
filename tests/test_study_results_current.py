@@ -282,6 +282,23 @@ def test_source_cop_timeseries_figure_reproduces() -> None:
     assert not mismatches, f"docs/source/_static/source_cop_timeseries.svg: {HINT}.\n  " + "\n  ".join(mismatches)
 
 
+def test_refrigerant_matched_point_is_the_catalogue_row_of_each_machine() -> None:
+    """Nameplate, indoor airflow, room air, duty and declared COP are the catalogue's, so the matched point gives the
+    COP of the parity run at the same row."""
+    from validation.analysis import refrigerant_diagnosis as study
+
+    committed = pd.read_csv(study.OUT_MATCHED)
+    mismatches = _frame_mismatches(study.matched_point(), committed, "refrigerant_matched_point.csv")
+    assert not mismatches, f"{HINT}.\n  " + "\n  ".join(mismatches)
+    assert len(committed) == len(study.MATCHED) == 2
+    for (unit, slug, point_id), row in zip(study.MATCHED, committed.itertuples(), strict=True):
+        parity = pd.read_csv(RESULTS / f"{slug}.csv").set_index("point_id").loc[point_id]
+        # One condition of both documents: the rating point in cooling, at the nameplate.
+        assert (parity["mode"], parity.t_source_C, parity.q_kW) == ("cooling", 35.0, parity.nominal_kW), unit
+        assert row.unit == unit and row.predicted_cop == pytest.approx(parity.cop_pred, rel=1e-6), unit
+        assert row.declared_cop == pytest.approx(parity.cop_target, rel=1e-12), unit
+
+
 # ---------------------------------------------------------------------------
 # Every committed study says what it is
 # ---------------------------------------------------------------------------
@@ -294,6 +311,7 @@ STUDY_RECORDS = {
     "validation/data/ashp_part_load_sweep.csv": "validation/data/provenance/ashp_trend.json",
     "validation/data/part_load_figure/": "validation/data/provenance/part_load_figure.json",
     "validation/data/refrigerant_nameplate_sweep.csv": "validation/data/provenance/refrigerant_diagnosis.json",
+    "validation/data/refrigerant_matched_point.csv": "validation/data/provenance/refrigerant_diagnosis.json",
     "validation/data/compressor_maps/": "validation/data/provenance/compressor_maps.json",
     "validation/results/low_load_fixed_power_sh_sc_once/": "validation/results/low_load_fixed_power_sh_sc_once/provenance.json",
     "validation/results/auxiliary_power_pto_proxy/": "validation/results/auxiliary_power_pto_proxy/provenance.json",

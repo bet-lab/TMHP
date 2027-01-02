@@ -53,13 +53,14 @@ MODELS: dict[str, Any] = {
     "ASHP": tmhp.AirSourceHeatPump,
     "GSHP": tmhp.GroundSourceHeatPump,
 }
-#: name -> (family, steady call of a duty, temperature of the evaporator's source before a pump [°C]).
+#: name -> (family, steady call of a duty, temperature of the evaporator's source before a pump [°C]). ASHP cools with
+#: the dry indoor coil here and below, the one these duties and values were taken with.
 CALLS: dict[str, tuple[str, Any, float]] = {
     "ASHPB": ("ASHPB", lambda q: dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=q), 7.0),
     "GSHPB": ("GSHPB", lambda q: dict(T_tank_w=50.0, T_source=5.0, T0=7.0, Q_ref_tank=q), 5.0),
     "WSHPB": ("WSHPB", lambda q: dict(T_tank_w=50.0, T_source=10.0, T0=7.0, Q_ref_tank=q), 10.0),
     "ASHP heating": ("ASHP", lambda q: dict(Q_r_iu=-q, T0=7.0, T_a_room=20.0), 7.0),
-    "ASHP cooling": ("ASHP", lambda q: dict(Q_r_iu=q, T0=35.0, T_a_room=27.0), 27.0),
+    "ASHP cooling": ("ASHP", lambda q: dict(Q_r_iu=q, T0=35.0, T_a_room=27.0, RH_room=0.0), 27.0),
     "GSHP heating": ("GSHP", lambda q: dict(Q_r_iu=-q, T0=0.0, T_a_room=20.0), 16.0),
     "GSHP cooling": ("GSHP", lambda q: dict(Q_r_iu=q, T0=30.0, T_a_room=27.0), 27.0),
 }
@@ -268,7 +269,7 @@ def test_the_air_source_search_does_not_stall_at_the_lowest_speed(monkeypatch, u
         model = _quiet(tmhp.AirSourceHeatPump, **unit)
     else:
         model = _quiet(build, tmhp.AirSourceHeatPump, compressor, **unit)
-    row = _quiet(model.analyze_steady, duty, T0, T_room)
+    row = _quiet(model.analyze_steady, duty, T0, T_room, RH_room=0.0)
     assert row["hp_is_on"] and row["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-3)
     assert row["E_tot [W]"] < least[0] + 0.1
 
@@ -382,7 +383,7 @@ def test_the_control_takes_the_lower_condensing_temperature_of_the_lowest_speed(
     with 21 % more input than for 4 W less or more.
     """
     model = _quiet(build, tmhp.AirSourceHeatPump, LOW_LIFT_COMPRESSOR, **options)
-    rows = [_quiet(model.analyze_steady, duty + change, T0, T_room) for change in (-step, 0.0, step)]
+    rows = [_quiet(model.analyze_steady, duty + change, T0, T_room, RH_room=0.0) for change in (-step, 0.0, step)]
     assert [row["failure_reason"] for row in rows] == ["none"] * 3
     before, here, after = (row["E_tot [W]"] for row in rows)
     assert here == pytest.approx(0.5 * (before + after), rel=5e-3)

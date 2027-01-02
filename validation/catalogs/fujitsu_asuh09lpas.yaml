@@ -15,9 +15,10 @@
 # six dry bulb / wet bulb pairs (64/54, 70/60, 75/63, 80/67, 85/71, 90/73 degF;
 # 17.8/12.2, 21.1/15.6, 23.9/17.2, 26.7/19.4, 29.4/21.7, 32.2/22.8 degC in the
 # SI block), one wet bulb per dry bulb, and the ratio is SHC / TC of the cell,
-# rounded to two decimals here. Without a room humidity TMHP's indoor coil is
-# a dry sensible exchanger, so rows below SHR 0.95 ask it to carry a latent
-# duty it does not compute; the parity harness runs them that way.
+# rounded to two decimals here. The parity harness runs each row at the room
+# humidity of its dry and wet bulb, so the coil removes water where it is below
+# the dew point; the ratio is what the manual prints, not an input. "wet coil"
+# marks SHR below 0.95.
 #
 # No compressor displacement is published, so this unit exercises the derived
 # displacement rule rather than a specification input.
@@ -37,7 +38,7 @@ hold_reason: >-
   The manual does not state what the IP column includes (indoor fan? crankcase heater?),
   while the Daikin data book states net capacities with the indoor-fan heat deducted; a
   COP whose boundary is unknown cannot be a validation reference (ledger U3). Also the
-  only AHRI 210/240-rated grids in the set, so the +33 % offset they show is confounded
+  only AHRI 210/240-rated grids in the set, so the offset they show is confounded
   with the rating standard. Run and written as a diagnostic, excluded from headlines.
 source:
   document: "Fujitsu General ASUH/AOUH LPAS design & technical manual (R-410A)"

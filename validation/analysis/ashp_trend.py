@@ -17,7 +17,9 @@ Two things are computed, and they are different curves:
 
 Both duties are run. Air-to-air is sold on its cooling capacity, so cooling is
 the nameplate duty, but the certified declarations carry heating as well and
-the model is expected to reproduce both.
+the model is expected to reproduce both. The cooling points run at the
+library's default room humidity, which is that of the standards' indoor air,
+27 degC dry bulb / 19 degC wet bulb.
 
 The reference
 -------------
@@ -50,6 +52,7 @@ import pandas as pd
 from tmhp import AirSourceHeatPump
 from validation.floor import at_floor as solve_at_floor
 from validation.floor import at_lowest_step, floor_duty
+from validation.parity.run import SPACE_CONDITIONING_COP_BASIS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -189,8 +192,10 @@ def _run(
         return None
     return {
         "cop_sys": cop,
-        "cop_basis": "final_indoor_air_sensible",
-        "q_air_delivered_W": abs(float(result["Q_a_iu_out [W]"]) - float(result["Q_a_iu_in [W]"])),
+        "cop_basis": SPACE_CONDITIONING_COP_BASIS,
+        # Heat of the final indoor air: sensible (the coil's with the fan heat) and, in cooling, latent.
+        "q_air_delivered_W": abs(float(result["Q_a_iu_out [W]"]) - float(result["Q_a_iu_in [W]"]))
+        + float(result["Q_iu_latent [W]"]),
         "rps": float(result.get("cmp_rpm [rpm]", float("nan"))) / 60.0,
         "q_delivered_W": abs(float(result.get("Q_ref_iu [W]", float("nan")))),
         "e_tot_W": float(result.get("E_tot [W]", float("nan"))),

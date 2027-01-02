@@ -2,25 +2,26 @@
 Indoor coil
 ===========
 
-The cooling results of :doc:`ashp-parity` run the ASHP (air-to-air) with a dry
-indoor coil at its default conductance, and lie 7.8 % below the Daikin
-catalogues on average. This page tests both assumptions on the same catalogue
-rows:
+The cooling results of :doc:`ashp-parity` run the ASHP (air-to-air) with a wet
+indoor coil at its default conductance, and lie 1.6 % above the Daikin
+catalogues on average. This page shows what each of the two does to them, on the
+same catalogue rows:
 
-- **A wet coil removes most of the mean error and widens the spread between
-  the units.** With the room humidity of each row the bias is +1.6 %, from
-  −10.9 % for the smallest unit to +19.6 % for the largest, and the mean absolute
-  error rises from 8.8 to 10.4 %.
+- **Dehumidification removes most of the mean error of a dry coil and widens the
+  spread between the units.** A dry coil lies 7.8 % below the catalogues. With the
+  room humidity of each row the bias is +1.6 %, from −10.9 % for the smallest unit
+  to +19.6 % for the largest, and the mean absolute error rises from 8.8 to 10.4 %.
 - **The default conductance grows with the size of the unit; the one the
   catalogues imply hardly does.** The implied conductance is the one at which the
   model gives the published sensible heat ratio. In the wet coil it narrows the
   spread between the units from 30.5 to 20.5 points, moves the mean to −1.1 % and
   lowers the mean absolute error to 7.5 %.
 
-Both studies are diagnoses. Every parity result uses the dry coil and the default
-conductance. The wet-coil rows speak against that conductance; with the dry coil
-and in heating, every rule fitted to the implied values takes the mean further
-from the catalogue and raises the mean absolute error.
+Both studies are diagnoses. Every parity result uses the wet coil, at the room
+humidity of its row, and the default conductance. The cooling rows speak against
+that conductance. The heating rows do not: there every rule fitted to the implied
+values takes the mean further from the catalogue and raises the mean absolute
+error.
 
 
 Cooling and latent load
@@ -28,9 +29,11 @@ Cooling and latent load
 
 A catalogue publishes the total cooling capacity, and part of it is
 dehumidification. The sensible heat ratio (SHR) is the share that cools the air.
-The dry coil carries the whole capacity as sensible heat. Given the room
-humidity, the model's coil condenses water below the dew point of the room
-(:ref:`ashp-wet-coil`).
+Each cooling row is therefore run at the indoor dry bulb and wet bulb its
+catalogue prints, not at the :ref:`default room humidity
+<ashp-default-room-humidity>`, and the model's coil condenses water below the dew
+point of the room (:ref:`ashp-wet-coil`). The comparison is a dry coil
+(``RH_room=0``), which carries the whole capacity as sensible heat.
 
 .. chart:: xy-chart
     :data: indoor-coil-shr
@@ -90,8 +93,8 @@ from the catalogue. They are shown but not scored.
     The heating rows have no latent component. The catalogues print the sensible
     and the total capacity; the ratio is their quotient, rounded to two decimals.
     The wet pass runs at the indoor dry bulb and wet bulb each row is published
-    at, and the dry pass is the parity result, row for row. The model's ratio is
-    taken net of the indoor fan's heat, as the published capacities are.
+    at, and is the parity result, row for row. The model's ratio is taken net of
+    the indoor fan's heat, as the published capacities are.
 
 .. dropdown:: How close the sensible heat ratio comes, row by row
 
@@ -110,9 +113,9 @@ from the catalogue. They are shown but not scored.
 .. dropdown:: What the wet coil does to the COP
 
     Over these rows the wet coil runs its evaporator 3.2 K warmer than
-    the dry one for the same total heat and draws 8.6 % less — less on all 180
-    rows, which is what these conditions give and not a property of a wet coil
-    (:ref:`ashp-wet-coil`). The bias goes from −7.8 % to +1.6 % and the mean
+    the dry one for the same total heat and draws 8.6 % less — less on 179 of the
+    180 rows, and the same on the one whose coil stays dry, which is what these
+    conditions give and not a property of a wet coil (:ref:`ashp-wet-coil`). The bias goes from −7.8 % to +1.6 % and the mean
     absolute error from 8.8 % to 10.4 %: the mean moves towards the catalogue,
     the rows on average away from it. The rise is not even. It grows with the
     latent load — 15.2 points where the published ratio is below 0.75, 1.6 points
@@ -123,10 +126,10 @@ from the catalogue. They are shown but not scored.
     +2.6 % (5.0 kW) and the wet coil from −10.9 % to +19.6 %: closer to the
     catalogue for the three smaller units, further from it for the two largest.
 
-    The dry coil therefore holds the cooling results of :doc:`ashp-parity` low,
-    by 9.4 points on average, which is more than their mean bias. It does not
-    explain the rows with the least latent load, which run 13 to 15 % low with
-    either coil. The study does not say where that comes from, nor why the
+    Leaving the dehumidification out would therefore lower the cooling results of
+    :doc:`ashp-parity` by 9.4 points on average. It makes little difference to the
+    rows with the least latent load, which run 13 to 15 % low with either coil.
+    The study does not say where that comes from, nor why the
     wettest rows pass the catalogue: the indoor coil's default conductance (the
     nameplate over a rating-point LMTD of 6.5 K, a fixed ratio to the capacity
     not derived for a wet coil), the outdoor coil, the compressor level and the
@@ -159,8 +162,8 @@ from the catalogue. They are shown but not scored.
 .. dropdown:: The two Fujitsu units
 
     The manual prints the indoor condition of its cooling tables as six dry bulb
-    / wet bulb pairs, so the 144 cooling rows of the two units are run wet as
-    well. They are shown but not scored (AHRI 210/240; the manual states neither
+    / wet bulb pairs, and the 144 cooling rows of the two units are run both ways
+    as well. They are shown but not scored (AHRI 210/240; the manual states neither
     what its input power includes nor whether its capacities are net of the
     indoor fan's heat), and nothing of theirs enters a figure above.
 
@@ -235,8 +238,9 @@ largest, with the wet coil, stays high. In heating the mean is close to the
 catalogue at the default, and from twice the default up every unit runs high.
 
 Five rules fitted to the implied values all lower the parity results, in cooling
-and in heating, and raise their mean absolute error; with the wet coil four of the
-five lower it. No rule replaces the default.
+and in heating. In heating they raise the mean absolute error. In cooling four of
+the five lower it, and the same four lower it over the two together. No rule replaces the default, which was not chosen by catalogue COP
+(:doc:`defaults`).
 
 **Limits.** One family of five wall-mounted units of one manufacturer. The
 ratio is published to two decimals. One value per unit to that rounding is
@@ -382,30 +386,32 @@ to solve a heating conductance from.
     any rule.
 
     Each rule, fitted on the five units, is run in place of the default on the
-    two paths of the parity results. With one conductance for every size the
-    cooling rows with the dry coil go from −7.8 % to −12.6 % and the heating
-    rows from +0.3 % to −3.2 %; over the two together the bias goes from −3.8 %
-    to −7.9 % and the mean absolute error from 7.4 % to 9.9 %, with 358 of
-    the 360 rows scored. The five rules end between −7.1 % and −8.5 %. No rule
-    replaces the default. On these five units every rule lowers both parity paths
-    and raises the mean absolute error of each.
+    two paths of the parity results, cooling and heating. With one conductance for
+    every size the cooling rows go from +1.6 % to −0.7 % (mean absolute error 10.4 %
+    to 8.3 %) and the heating rows from +0.3 % to −3.2 % (6.0 % to 7.1 %); over
+    the two together the bias goes from +0.9 % to −1.9 % and the mean absolute
+    error from 8.2 % to 7.7 %, with 359 of the 360 rows scored. The five rules end
+    between −1.3 % and −2.2 %. With a dry indoor coil the same rule moves the
+    cooling bias from −7.8 % to −12.6 %.
 
-    On the wet cooling path one conductance for every size moves the bias from
-    +1.6 % to −0.7 % (mean absolute error 10.4 % to 8.3 %), and only the
-    nameplate rule does not lower that error.
+    On these five units every rule lowers both parity paths. Every rule raises the
+    mean absolute error in heating; in cooling only the nameplate rule does not
+    lower it. Over the two together the nameplate rule raises it, by 0.2 points,
+    and the other four lower it, by 0.4 to 0.6 points. That is no test of the rules:
+    they are fitted to the units they are scored on, and three of them leave 1 to 9
+    heating rows of the two largest units short of the published capacity. No rule
+    replaces the default.
 
     Over the scan, with every row at the conductance that gives it its highest
-    COP, the dry-coil cooling rows are still −2.6 % and the heating rows +4.7 %.
-    None of the conductances run brings the three smaller units to the catalogue
-    in dry-coil cooling: they are −7.5 %, −6.9 % and −5.0 % at best. The 5.0 kW
-    unit is above it already at the default. One conductance for every size
-    is smaller than the default for the three larger units, and takes them, over
-    the two paths together, from −4.2 %, −1.1 % and +2.7 % to −8.6 %, −8.9 % and
-    −8.5 %. The figure at the highest COP is a bound over the conductances of the
-    scan, not over every conductance. A row's COP is not always highest at the
-    largest one (it is not on 7 of the 180 rows of a path at most), and from five
-    times the default conductance up the bias at a single conductance is within
-    0.01 point of the figure.
+    COP, the cooling rows are at +4.0 %, from −7.2 % for the 2.0 kW unit to
+    +21.2 % for the 5.0 kW unit, and the heating rows at +4.7 %, high for every
+    unit: none of the conductances run brings the units together, and a rule that
+    lowers the conductance of the two largest brings their cooling closer to the
+    catalogue and takes their heating further from it. The figure is a bound over
+    the conductances of the scan, not over every conductance. A row's COP is not
+    always highest at the largest one (it is not on 7 of the 180 rows of a path at
+    most), and from five times the default conductance up the bias at a single
+    conductance is within 0.01 point of the figure.
 
 
 Reproduce
@@ -417,5 +423,7 @@ Reproduce
     PYTHONPATH=. uv run --extra integrations python -m validation.indoor_ua_wet_coil.simulate    # validation/results/indoor_ua_wet_coil_once/
 
 Neither study writes to the parity results. The parity results, the per-unit
-files and ``summary.csv`` under ``validation/results/``, are the dry indoor
-coil's. The outdoor coil in heating is wet by default, and they carry it.
+files and ``summary.csv`` under ``validation/results/``, are the wet indoor
+coil's: the column ``rh_room`` of a per-unit file records the room humidity of
+each cooling row. The outdoor coil in heating is wet by default, and they carry
+it.

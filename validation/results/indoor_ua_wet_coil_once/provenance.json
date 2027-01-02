@@ -17,7 +17,7 @@
    30.0,
    100.0
   ],
-  "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); None (dry)",
+  "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); 0 (dry)",
   "request": "the published capacity, as the parity harness passes it",
   "ua_scales": {
    "wet_ua_shr_x70": 0.7,
@@ -70,7 +70,7 @@
   "validation/results/indoor_ua_wet_coil_once/ua_from_shr_held.csv"
  ],
  "coefficient_version": "ossorio-r290-2027-01-01",
- "git_head": "136b527be196e1cb6ec335b69a0ba29aa9559856",
+ "git_head": "3586780ff07ab41b4ffcd5839f8ea50a995830a3",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -80,12 +80,12 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
- "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
- "python": "3.13.14",
+ "src_tmhp_tree": "767c3ada9d58453c62f888659db79cd4e95d8cf0",
+ "validation_parity_tree": "69f7eb965a10d5a05fc99ddfacf1ff07690d8981",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2027-01-01T15:51:39+00:00",
- "study_script_blob": "c16d623c67b91d7546358d28451090f0b6e492c9",
+ "run_at": "2027-01-02T12:27:52+00:00",
+ "study_script_blob": "4a0e1dfc43f154833bcb2fe9a0462d6b9ef644c8",
  "study_script_uncommitted": false
 }

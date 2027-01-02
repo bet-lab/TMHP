@@ -1,7 +1,7 @@
 {
  "slug": "panasonic_wh_mxc16j9e8",
  "coefficient_version": "ossorio-r290-2027-01-01",
- "git_head": "fae694f7b7988a15581889fe3a141365c1f1d66d",
+ "git_head": "3586780ff07ab41b4ffcd5839f8ea50a995830a3",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -11,11 +11,11 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
- "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
- "python": "3.13.14",
+ "src_tmhp_tree": "767c3ada9d58453c62f888659db79cd4e95d8cf0",
+ "validation_parity_tree": "69f7eb965a10d5a05fc99ddfacf1ff07690d8981",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
  "catalog_blob": "edf7449e67090335e96c00fef05411ed869189ca",
- "run_at": "2027-01-01T14:27:42+00:00"
+ "run_at": "2027-01-02T12:10:45+00:00"
 }

@@ -69,6 +69,7 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    :doc:`AirSourceHeatPump <ashp>` (ASHP)
 
    Cool a room at 27 °C. For space cooling, ``Q_r_iu`` is positive.
+   The room air is at 47 % relative humidity unless ``RH_room`` is given.
 
    .. code-block:: python
 

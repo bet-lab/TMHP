@@ -66,16 +66,17 @@ ground- and water-source models have the same cycle, but no unit data has been c
       - 6.0 %
     * - ASHP (air-to-air)
       - 5
-      - −3.8 %
-      - 7.4 %
+      - +0.9 %
+      - 8.2 %
     * - GSHP, GSHPB, WSHPB
       - none
       - not known
       - not known
 
 The averages hide a pattern. The mean error of the ASHPB points is −4.0 % at −15 °C outdoors and
-+3.6 % at 7 °C (:doc:`/validation/ashpb-parity`), and an ASHP comes out lower in cooling than in heating
-(:doc:`/validation/ashp-parity`). :doc:`/validation/index` has every point and says which are not scored.
++3.6 % at 7 °C (:doc:`/validation/ashpb-parity`). An ASHP in cooling comes out low where the room air
+gives up little water and high where it gives up much (:doc:`/validation/ashp-parity`).
+:doc:`/validation/index` has every point and says which are not scored.
 
 .. _high-lift-deficit:
 
@@ -186,19 +187,21 @@ Air side
 - **Dry air at one standard atmosphere.** Every coil takes the density of dry air at 101 325 Pa and at the
   temperature of its inlet. Altitude is left out: at 1 600 m the real density is 18 % lower
   (:ref:`ashp-air-density`).
-- **Dehumidification only on request.** The indoor coil of an ASHP is dry, and all cooling sensible,
-  until you give ``RH_room`` or ``RH_room_schedule``. The row then splits the duty into
-  ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]`` (:ref:`ashp-wet-coil`), with a sensible heat ratio above
+- **Dehumidification with one surface temperature.** In cooling the indoor coil of an ASHP condenses water
+  below the dew point of the room. Its surface is at the evaporating temperature and its ``UA`` is that of
+  the dry coil (:ref:`ashp-wet-coil`). Where you give no ``RH_room`` or ``RH_room_schedule`` the room air is
+  taken at 47 %, and the row says ``RH_room_source == "default"``; ``RH_room=0`` is a dry coil. The row splits
+  the duty into ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``, with a sensible heat ratio on average above
   that of the catalogues (:doc:`/validation/indoor-coil`). The exergy of moist air is
   not modelled: on a row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and
   ``X_eff_sys [-]`` are NaN.
 - **A dry indoor coil in GSHP.** The duty is all sensible. Do not compare it with a catalogue's *total*
-  capacity where the air is humid. A request stated as the room's sensible load is not modelled; ASHP
-  takes one with ``request_basis="sensible"`` (:ref:`ashp-sensible-request`).
+  capacity where the air is humid. The model takes no room humidity and no request stated as the room's
+  sensible load; ASHP takes both (``RH_room``, ``request_basis="sensible"``; :ref:`ashp-sensible-request`).
 - **Fans at the flow of least power.** Each operating point is the one of least total input that the fan
   limits allow, which is the favourable end of what a controller does. With the indoor flow of the default
-  4 kW ASHP held at half of its largest, the COP is 9 to 14 % lower at half load and 26 to 30 % lower at
-  nameplate load, which the unit then falls 1 to 3 % short of (:ref:`ashp-fan-control`). Equal limits hold
+  4 kW ASHP held at half of its largest, the COP is 5 to 14 % lower at half load and 13 to 26 % lower at
+  nameplate load, which the unit then falls 1.3 % short of in heating (:ref:`ashp-fan-control`). Equal limits hold
   a fan at one flow, for example ``dV_iu_fan_a_min`` and ``dV_iu_fan_a_max``
   (:doc:`/concepts/shared/fans`).
 - **Frost as a correlation.** At and below 5 °C outdoors, ASHP and ASHPB lose capacity and efficiency by

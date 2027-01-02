@@ -592,9 +592,14 @@ def test_the_overall_efficiency_along_the_7_45_curve(page: str, figure, sweep: p
 
 
 def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None:
-    """The least outdoor-fan flow and the largest air-side temperature drop of the running rows, from the committed
+    """The least outdoor-fan flow and the largest air-side temperature change of the running rows, from the committed
     fixed-boundary sweeps: the ASHPB sweep at 9 kW R32, 7 degC air and water entering at 42.5 degC, and the whole
-    ASHP sweep, whose last point in cooling has the fan turned down at the speed floor."""
+    ASHP sweep, whose last point in cooling has the fan turned down at the speed floor. The sweep records the size of
+    the ASHP's change; its direction, cooled in heating and warmed in cooling, is read from the model."""
+    from validation.fixed_boundary_plr import sweep
+
+    from tmhp import AirSourceHeatPump
+
     data = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
     water = pd.read_csv(data / "ashpb_sweep.csv")
     water = water[
@@ -618,11 +623,20 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
     assert len(turned_down) == 1 and turned_down.index[0] == air[air.duty == "cooling"].plr_request.idxmin()
     last, air = turned_down.iloc[0], air.drop(turned_down.index)
     assert last.rps == pytest.approx(15.0)
+    change = air.groupby("duty").air_dT_K.max()
     assert (
-        f"the ASHP sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and {air.air_dT_K.max():.1f} K but "
-        "for its last point in cooling, where the compressor is at its lowest speed and the fan at "
-        f"{100 * last.fan_fraction:.0f} % of rated flow with a drop of {last.air_dT_K:.1f} K"
+        f"In the ASHP sweep the fan stays above {math.floor(100 * air.fan_fraction.min()):.0f} %, and the outdoor air "
+        f"cools by at most {change['heating']:.1f} K in heating and warms by at most {change['cooling']:.1f} K in "
+        f"cooling, but for the last point in cooling: there the compressor is at its lowest speed, the fan at "
+        f"{100 * last.fan_fraction:.0f} % of rated flow, and the air warms by {last.air_dT_K:.1f} K."
     ) in note
+    for capacity, ref, duty, outdoor, room in sweep.ASHP_CASES:
+        largest = last if duty == "cooling" else air.loc[air[air.duty == duty].air_dT_K.idxmax()]
+        unit = AirSourceHeatPump(hp_capacity=capacity, ref=ref, **sweep.CYCLE_SETTINGS)
+        sign = 1.0 if duty == "cooling" else -1.0
+        row = unit.analyze_steady(sign * capacity * largest.plr_request, outdoor, room, return_dict=True, verbose=False)
+        # Warmer in cooling, colder in heating: the sign of the request.
+        assert row["T_ou_a_out [°C]"] - row["T_ou_a_in [°C]"] == pytest.approx(sign * largest.air_dT_K, rel=1e-6), duty
 
 
 def test_floor_note_quotes_the_shortfall_penalty(page: str) -> None:
@@ -1180,8 +1194,8 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
         f"{span['cooling'][0]} % to {span['cooling'][1]} % in cooling"
     )
     assert expected in text, f"{expected!r}. {HINT}."
-    assert min(v["inside_min_pct"] for (d, _), v in c.items() if d == "cooling") > 44.0
-    assert "In cooling everything below about 45 % of the maximum lies outside the data of the compressor maps" in text
+    assert min(v["inside_min_pct"] for (d, _), v in c.items() if d == "cooling") > 37.0
+    assert "In cooling everything below about 38 % of the maximum lies outside the data of the compressor maps" in text
     # "The maximum is the top speed's, 120 rev/s, except in heating at +7 °C: ... the ceiling is at 108.4 rev/s".
     below_top = {key: v for key, v in c.items() if v["top_binding"] != "compressor"}
     assert list(below_top) == [("heating", 7.0)], below_top

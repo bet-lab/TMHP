@@ -1,4 +1,4 @@
-"""How the parity harness scores a row: the electrical input it reads, and the rows it does not score."""
+"""How the parity harness runs and scores a row: its room humidity, its electrical input, the rows not scored."""
 
 import math
 from dataclasses import replace
@@ -12,14 +12,23 @@ from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF,
 
 pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
 
+COOLING_POINT = OperatingPoint(1, 30, 26, 3, cop=5, mode="cooling", note="WB 18 C, SHR 0.80, wet coil")
+#: Relative humidity of room air at 26 degC dry bulb and 18 degC wet bulb, 101325 Pa.
+COOLING_ROOM_RH = 0.4585
+
+
+def _air_to_air(*points: OperatingPoint) -> Catalog:
+    return Catalog("fixture", "fixture", "fixture", "ASHP", "R32", 3.0, points)
+
 
 @pytest.fixture
 def capacity_model(monkeypatch):
     """A ceiling probe at the cooling condition shared by these scoring tests."""
 
-    def max_capacity(*, T0, T_a_room, mode):
+    def max_capacity(*, T0, T_a_room, mode, RH_room):
         """Return a ceiling above the published 3 kW cooling duty."""
         assert (T0, T_a_room, mode) == (30, 26, "cooling")
+        assert RH_room == pytest.approx(COOLING_ROOM_RH, abs=5e-4)
         return {"Q_max [W]": 4_500.0}
 
     monkeypatch.setattr(run, "_build_model", lambda *args: SimpleNamespace(max_capacity=max_capacity))
@@ -27,16 +36,14 @@ def capacity_model(monkeypatch):
 
 def test_catalogue_power_uses_actual_electrical_input(monkeypatch, capacity_model):
     """Use the model's electrical input at the catalogue duty for the COP score."""
-    catalog = Catalog(
-        "fixture", "fixture", "fixture", "ASHP", "R32", 3.0, (OperatingPoint(1, 30, 26, 3, cop=5, mode="cooling"),)
-    )
+    catalog = _air_to_air(COOLING_POINT)
     monkeypatch.setattr(
         run, "_run_point", lambda *args: {"failure_reason": "none", "cop_sys [-]": 4.9, "E_tot [W]": 600}
     )
     row = run.run_catalog(catalog).iloc[0]
     assert row["power_pred_kW"] == pytest.approx(0.6)
     assert row["power_pred_kW"] != pytest.approx(3 / 4.9)
-    assert row["cop_basis"] == "final_indoor_air_sensible"
+    assert row["cop_basis"] == "final_indoor_air_total"
     assert row["q_max_pred_kW"] == 4.5
     assert row["capacity_headroom"] == 1.5
 
@@ -53,9 +60,7 @@ def test_a_row_that_is_not_the_catalogue_operating_point_is_not_scored(
     monkeypatch, capacity_model, clamped, delivered_W, reason, scored
 ):
     """Keep the COP scoring decision based on the solve at the catalogue duty."""
-    catalog = Catalog(
-        "fixture", "fixture", "fixture", "ASHP", "R32", 3.0, (OperatingPoint(1, 30, 26, 3, cop=5, mode="cooling"),)
-    )
+    catalog = _air_to_air(COOLING_POINT)
     row = {
         "failure_reason": "none",
         "cop_sys [-]": 4.9,
@@ -99,9 +104,7 @@ def test_invalid_capacity_denominator_keeps_the_catalogue_running(model_class, d
 )
 def test_air_to_air_probe_never_reports_less_than_the_ordinary_duty(monkeypatch, ceiling_W, expected_kW, kind):
     """Keep numerical ties at the ordinary duty and discard larger inversions."""
-    catalog = Catalog(
-        "fixture", "fixture", "fixture", "ASHP", "R32", 3.0, (OperatingPoint(1, 30, 26, 3, cop=5, mode="cooling"),)
-    )
+    catalog = _air_to_air(COOLING_POINT)
     model = SimpleNamespace(
         analyze_steady=lambda **kw: {"Q_ref_iu [W]": 3000.0, "cop_sys [-]": 5.0, "E_tot [W]": 600.0},
         max_capacity=lambda **kw: {"Q_max [W]": ceiling_W},
@@ -115,3 +118,47 @@ def test_air_to_air_probe_never_reports_less_than_the_ordinary_duty(monkeypatch,
     else:
         assert row.q_max_pred_kW == expected_kW
         assert row.capacity_headroom == pytest.approx(expected_kW / 3.0)
+
+
+def test_a_cooling_row_runs_at_the_room_humidity_of_its_own_wet_bulb(monkeypatch):
+    """The request and the ceiling take the humidity of the row's dry and wet bulb; a heating row takes none."""
+    heating = OperatingPoint(2, 7, 20, 4, cop=4, mode="heating", note="outdoor WB")
+    asked = []
+
+    def analyze_steady(**kwargs):
+        asked.append(("steady", kwargs["RH_room"]))
+        return {"Q_ref_iu [W]": abs(kwargs["Q_r_iu"]), "cop_sys [-]": 5.0, "E_tot [W]": 600.0}
+
+    def max_capacity(**kwargs):
+        asked.append(("ceiling", kwargs["RH_room"]))
+        return {"Q_max [W]": 6000.0}
+
+    model = SimpleNamespace(analyze_steady=analyze_steady, max_capacity=max_capacity)
+    monkeypatch.setattr(run, "_build_model", lambda *args: model)
+    frame = run.run_catalog(_air_to_air(COOLING_POINT, heating))
+    cooled = pytest.approx(COOLING_ROOM_RH, abs=5e-4)
+    assert [rh for call, rh in asked if call == "steady"] == [cooled, None]
+    assert [rh for call, rh in asked if call == "ceiling"] == [cooled, None]
+    assert frame["rh_room"].iloc[0] == cooled and math.isnan(frame["rh_room"].iloc[1])
+    # What the table prints beside the point.
+    assert (COOLING_POINT.indoor_wet_bulb_C, COOLING_POINT.published_shr) == (18.0, 0.80)
+    assert heating.indoor_wet_bulb_C is None and heating.room_RH is None
+
+
+def test_the_rows_of_an_adopted_unit_are_the_wet_coils(monkeypatch):
+    """One published row end to end: the harness solves it at the catalogue's wet bulb, not at the default humidity."""
+    (catalog,) = run.load_all("daikin_rxm35a")
+    # 35 degC outdoor, 25 degC room at 18 degC wet bulb: 51 %, more humid than the default 47 %.
+    point = next(p for p in catalog.points if (p.t_source_C, p.t_sink_C, p.mode) == (35.0, 25.0, "cooling"))
+    assert point.indoor_wet_bulb_C == 18.0
+    row = run._run_point(run._build_model(catalog, mode="cooling"), catalog, point)
+    assert row["RH_room [-]"] == point.room_RH == pytest.approx(0.507, abs=1e-3)
+    assert row["RH_room_source"] == "given" and row["Q_iu_latent [W]"] > 0.0
+
+
+def test_an_air_to_air_cooling_point_without_a_wet_bulb_is_refused():
+    """The library's default humidity never stands in for the humidity a row was published at."""
+    with pytest.raises(ValueError, match=r"cooling points \[1\] state no indoor wet bulb"):
+        _air_to_air(replace(COOLING_POINT, note="SHR 0.80"))
+    # Heating points need none, and the water-heating units have no room air.
+    _air_to_air(OperatingPoint(1, 7, 20, 3, cop=4, mode="heating"))

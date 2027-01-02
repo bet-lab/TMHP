@@ -1,7 +1,7 @@
 """Why one refrigerant looks badly predicted, and why that reading is wrong.
 
-The air-to-air parity panel shows R410A sitting well above the diagonal --
-33 % mean error against 9 % for R32 -- which invites the conclusion that the
+The air-to-air parity panel shows R410A sitting above the diagonal, with
+about three times the mean error of R32, which invites the conclusion that the
 compressor correlations mishandle that fluid. They do not. The R410A in that
 panel is two Fujitsu units and nothing else, and those two are also the only
 units in the air-to-air set rated to AHRI 210/240 rather than EN 14511.
@@ -17,8 +17,8 @@ This module separates them, three ways:
    point and compare what the model says about each, rather than what two
    different documents declare about them.
 3. **Find the lever.** Sweep the one scalar that could carry a machine-level
-   offset -- how the nameplate is read -- and watch the bias cross zero while
-   an untouched control does not move.
+   offset -- how the nameplate is read -- and watch the bias fall with it
+   while an untouched control does not move.
 
 The sweep in step 3 is the expensive part: it re-runs both Fujitsu catalogues
 at every multiplier, plus a control. It is cached to CSV so the figure script
@@ -59,27 +59,42 @@ CONTROL = "daikin_rxm25a"
 
 #: One operating point both documents describe, as close as the two rating
 #: standards come to naming the same condition: outdoor 35 degC, indoor around
-#: 27 degC, cooling near the nameplate. ``(slug, refrigerant, nameplate W,
-#: indoor flow m3/s, room degC, duty W, declared COP)``.
+#: 27 degC, cooling near the nameplate. ``(unit, catalogue slug, point id)``:
+#: the nameplate, the indoor airflow, the room's dry and wet bulb, the duty and
+#: the declared COP are read from the catalogue file, so each machine runs at
+#: what its own document states.
 MATCHED = (
-    ("Fujitsu ASUH09LPAS", "R410A", 2640.0, 0.1944, 26.7, 2640.0, 3.67),
-    ("Daikin RXM25A", "R32", 2500.0, 0.1500, 27.0, 2500.0, 5.21),
+    ("Fujitsu ASUH09LPAS", "fujitsu_asuh09lpas", 58),
+    ("Daikin RXM25A", "daikin_rxm25a", 23),
 )
 
 
 def matched_point() -> pd.DataFrame:
     """What the model says about each machine at one shared condition."""
     rows = []
-    for name, refrigerant, nameplate_w, indoor_flow, t_room, duty_w, declared in MATCHED:
-        model = AirSourceHeatPump(hp_capacity=nameplate_w, ref=refrigerant, dV_iu_fan_a_rated=indoor_flow)
-        result = model.analyze_steady(Q_r_iu=duty_w, T0=35.0, T_a_room=t_room, return_dict=True, verbose=False)
+    for name, slug, point_id in MATCHED:
+        (catalog,) = load_all(slug)
+        (point,) = (p for p in catalog.points if p.id == point_id)
+        model = AirSourceHeatPump(
+            hp_capacity=catalog.nominal_capacity_kW * 1000.0,
+            ref=catalog.refrigerant,
+            dV_iu_fan_a_rated=float(catalog.published_inputs["rated_indoor_air_flow_m3_s"]),
+        )
+        result = model.analyze_steady(
+            Q_r_iu=point.q_kW * 1000.0,
+            T0=point.t_source_C,
+            T_a_room=point.t_sink_C,
+            RH_room=point.room_RH,
+            return_dict=True,
+            verbose=False,
+        )
         assert isinstance(result, dict)
         rows.append(
             {
                 "unit": name,
-                "refrigerant": refrigerant,
-                "nameplate_kW": nameplate_w / 1000.0,
-                "declared_cop": declared,
+                "refrigerant": catalog.refrigerant,
+                "nameplate_kW": catalog.nominal_capacity_kW,
+                "declared_cop": point.target_cop(),
                 "predicted_cop": float(result["cop_sys [-]"]),
                 "t_evap_C": float(result["T_ref_evap_sat [°C]"]),
                 "t_cond_C": float(result["T_ref_cond_sat_l [°C]"]),
@@ -152,10 +167,10 @@ def main() -> None:
     print(f"  control {CONTROL} MAPE across the sweep: {control.mape_pct.min():.2f}-{control.mape_pct.max():.2f} %")
     for slug in RESCALED:
         block = sweep[sweep.slug == slug].sort_values("multiplier", ascending=False)
-        crossing = block.iloc[(block.bias_pct.abs()).argmin()]
+        closest = block.iloc[(block.bias_pct.abs()).argmin()]
         print(
             f"  {slug:22s} bias {block.bias_pct.iloc[0]:+.2f} -> {block.bias_pct.iloc[-1]:+.2f} %,"
-            f" crosses zero near x{crossing.multiplier:.2f};"
+            f" closest to zero at x{closest.multiplier:.2f};"
             f" MAPE floors at {block.mape_pct.min():.2f} %"
         )
     print()
@@ -169,7 +184,8 @@ def main() -> None:
             "validation/analysis/refrigerant_diagnosis.py",
             [OUT_MATCHED, OUT_SWEEP],
             {
-                "matched_point": "library defaults (cooling at the nameplate: no cycling, no frost)",
+                "matched_point": "library defaults (cooling at the nameplate: no frost); nameplate, indoor airflow and "
+                "RH_room (from the indoor dry and wet bulb) of each catalogue",
                 "nameplate_sweep": "the parity harness's own model (validation.parity.run._build_model)",
             },
             "is the air-to-air R410A parity offset the refrigerant, or the machine-level block it comes with",

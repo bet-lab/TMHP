@@ -14,12 +14,12 @@ outdoor and indoor temperature.
 The latent boundary
 -------------------
 In cooling these tables publish total capacity ``TC`` and sensible capacity
-``SHC``; the difference is dehumidification. TMHP's indoor coil is a dry
-sensible-heat exchanger, so a cooling row with a low sensible heat ratio asks
-the model to carry a latent duty it does not model. Every cooling point is
-therefore tagged with its sensible heat ratio so the comparison can be read --
-and the headline claim made -- on rows where the coil is nearly dry. Heating
-rows have no latent component and need no such qualification.
+``SHC`` against the indoor dry and wet bulb; the difference is
+dehumidification. Every cooling point therefore carries its indoor wet bulb
+and its sensible heat ratio in ``note``: the parity harness runs the point at
+the room humidity the two bulbs give (:mod:`validation.parity.spec`), and the
+ratio lets the comparison be read by latent load. Heating rows have no latent
+component and carry neither.
 
 Run
 ---
@@ -191,9 +191,7 @@ ANCHORS = {
     ),
 }
 
-#: Cooling rows below this sensible heat ratio ask the model to carry a latent
-#: duty it does not compute. They are written out, tagged, and excluded from
-#: the headline cooling claim.
+#: Cooling rows below this sensible heat ratio are tagged ``wet coil`` in their note.
 DRY_COIL_SHR = 0.95
 
 
@@ -235,9 +233,10 @@ def write_catalogs(book: Databook, units: dict[str, dict]) -> list[str]:
 # Power input is the whole system measured to EN 14511, and the capacities are
 # net of indoor fan motor heat, both as stated in the document's notes.
 #
-# Cooling rows carry their sensible heat ratio in `note`. TMHP's indoor coil is
-# a dry sensible exchanger, so rows below SHR {DRY_COIL_SHR:.2f} ask it to carry a latent
-# duty it does not compute; those are reported separately rather than dropped.
+# Cooling rows carry their indoor wet bulb and their sensible heat ratio in
+# `note`. The parity harness runs each row at the room humidity of its dry and
+# wet bulb, so the coil removes water where it is below the dew point; the ratio
+# is what the document prints, not an input. "wet coil" marks SHR below {DRY_COIL_SHR:.2f}.
 #
 # No compressor displacement is published for these units -- Daikin does not
 # print one and its compressor division has no public catalogue for the swing

@@ -33,6 +33,7 @@ from tmhp.standard_conditions import (
     BRINE_TO_AIR,
     BRINE_TO_WATER,
     COLUMNS,
+    RH_ROOM_COOLING_DEFAULT,
     WATER_TO_WATER,
     en14511_condenser_water,
     en14511_water_rise,
@@ -206,6 +207,11 @@ def test_the_standard_wet_bulb_becomes_the_outdoor_humidity(tables):
     _, space = tables["ASHP"]
     cooling = space.set_index("condition").loc["A35/27"]
     assert cooling["mode"] == "cooling" and "RH_out" not in cooling["inputs"]
+    # The room humidity of a cooling condition is the model's default, not an input of the table; the other rows
+    # have none, and the ground-source unit's indoor coil takes none.
+    assert cooling["RH_room [-]"] == RH_ROOM_COOLING_DEFAULT and "RH_room" not in cooling["inputs"]
+    assert space.loc[space["mode"] == "heating", "RH_room [-]"].isna().all()
+    assert tables["GSHP"][1]["RH_room [-]"].isna().all() and tables["ASHPB"][1]["RH_room [-]"].isna().all()
 
 
 def test_part_load_and_own_conditions():

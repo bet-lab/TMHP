@@ -442,7 +442,7 @@ def test_ashp_coils_carry_their_duty_at_the_computed_conductances(capacity: floa
     """ISO 5151 T1 and H1 (dry coils): each coil's solved LMTD times its conductance at its airflow is its duty."""
     model = build(AirSourceHeatPump, hp_capacity=capacity, outdoor_wet_coil=False)
     for mode, Q, T0, T_room in (("cooling", capacity, 35.0, 27.0), ("heating", -capacity, 7.0, 20.0)):
-        row = model.analyze_steady(Q_r_iu=Q, T0=T0, T_a_room=T_room, return_dict=True, verbose=False)
+        row = model.analyze_steady(Q_r_iu=Q, T0=T0, T_a_room=T_room, RH_room=0.0, return_dict=True, verbose=False)
         assert row["failure_reason"] == "none", mode
         T_cond, T_evap = row["T_ref_cond_sat_l [°C]"], row["T_ref_evap_sat [°C]"]
         if mode == "cooling":

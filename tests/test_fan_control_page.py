@@ -58,9 +58,9 @@ def cop() -> dict[str, list[float]]:
         ]
         assert all(row["failure_reason"] == "none" for row in rows)
         if name == HALF:
-            # Half the indoor flow does not carry the nameplate: the page says what it delivers instead.
-            assert [row["Q_unmet [W]"] > 0.0 for row in rows] == [False, False, True, True]
-            table[DELIVERED] = [abs(float(row["Q_ref_iu [W]"])) / 1000.0 for row in rows[2:]]
+            # Half the indoor flow does not carry the nameplate in heating: the page says what it delivers instead.
+            assert [row["Q_unmet [W]"] > 0.0 for row in rows] == [False, False, False, True]
+            table[DELIVERED] = [abs(float(rows[3]["Q_ref_iu [W]"])) / 1000.0]
         else:
             assert all(row["Q_unmet [W]"] == 0.0 for row in rows), name
         table[name] = [float(row["cop_sys [-]"]) for row in rows]
@@ -75,17 +75,17 @@ def test_the_table_is_what_the_model_gives(cop) -> None:
     page = (DOCS / "concepts" / "models" / "ashp.rst").read_text()
     header = "".join(f"     - {label}\n" for label, *_ in CASES)
     assert "   * - Fan flows\n" + header in page.replace("\u00a0", " ")
-    delivered = cop.pop(DELIVERED)
+    (delivered,) = cop.pop(DELIVERED)
     for name, values in cop.items():
         row = f"   * - {name}\n" + "".join(f"     - {value:.2f}\n" for value in values)
         assert row in page, f"ashp.rst, 'System COP by fan flow': {name} should read {[f'{v:.2f}' for v in values]}"
     assert (
-        f"its coil takes {delivered[0]:.2f} kW in cooling and gives {delivered[1]:.2f} kW in heating (refrigerant side)"
+        "the unit no longer carries its nameplate in heating: its coil gives "
+        f"{delivered:.2f} kW (refrigerant side), and the figure in that row is at that duty"
     ) in _flat(page)
-    short = [round((1.0 - value / 4.0) * 100.0) for value in delivered]
     scope = _flat((DOCS / "concepts" / "scope-and-limits.rst").read_text())
-    assert f"which the unit then falls {min(short)} to {max(short)} % short of" in scope
-    cop[DELIVERED] = delivered
+    assert f"which the unit then falls {(1.0 - delivered / 4.0) * 100.0:.1f} % short of in heating" in scope
+    cop[DELIVERED] = [delivered]
 
 
 def test_the_search_runs_the_indoor_fan_flat_out_and_the_losses_quoted_are_the_models(cop) -> None:
@@ -165,4 +165,4 @@ def test_holding_a_fan_does_not_beat_the_search_beyond_its_tolerance() -> None:
             assert row["Q_ref_iu [W]"] == pytest.approx(searched["Q_ref_iu [W]"], rel=1e-9)
             assert row["E_tot [W]"] >= searched["E_tot [W]"] - SEARCH_TOLERANCE_W, (name, load)
             compared += 1
-    assert compared >= 16  # every held setting but half the indoor flow at nameplate load
+    assert compared >= 19  # every held setting but half the indoor flow at nameplate load in heating

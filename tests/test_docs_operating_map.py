@@ -396,6 +396,6 @@ def test_standard_conditions_says_what_the_rating_points_show() -> None:
     warm, cold = sentence(page, "the default ASHPB with a system COP of {} at A7/W35 and {} at A−15/W55.")
     assert value(warm) == points["ASHPB", "A7/W35"]["cop"]
     assert value(cold) == points["ASHPB", "A−15/W55"]["cop"]
-    # The example's machine falls short "in three of the eight": the eight conditions of an ASHPB.
-    assert "falls short of its 15 kW in three of the eight" in flat(page)
+    # The example's machine falls short "in two of the eight": the eight conditions of an ASHPB.
+    assert "falls short of its 15 kW in two of the eight" in flat(page)
     assert len([machine for machine, _ in points if machine == "ASHPB"]) == 8

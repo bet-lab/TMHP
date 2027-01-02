@@ -16,13 +16,15 @@ the one of least total input is the operating point.
 On the compressor maps of 2026-11-21 (#222) the flat-out heat of that R1234yf
 point falls by 0.46 % across the band, so the largest airflow delivers the most
 heat as well and the ranking no longer depends on a few watts. The scenarios are
-pinned where the heat is flat again: R1234ze(E) at a 0 °C borehole wall and an
-18 °C room, where it varies by 0.01 % across the band while the input rises by
-2.5 %. A band whose largest airflow delivers more than 0.5 % less than the
-starved end (heat rising with the approach) is not found on these maps: for
-R1234ze(E) the shortfall is 0.4 % at most, at a borehole wall of -15 °C and a
-room of 10 °C (walls of -15 to 1 °C, rooms of 5 to 26 °C). That case is examined
-with efficiencies constructed to give it.
+pinned where the heat is flat on the ten-constant maps (#442; R1234ze(E) at the
+same temperatures before): an ammonia unit with a speed ceiling of 52 rev/s at a
+0 °C borehole wall and an 18 °C room, where the heat varies by 0.07 % across the
+band while the input rises by 3.8 %. A band whose largest airflow delivers more
+than 0.5 % less than the starved end (heat rising with the approach) is not found
+on these maps: the shortfall is 0.3 % at most, for ammonia with a speed ceiling of
+70 rev/s at a borehole wall of -4 °C and a room of 5 °C (nine refrigerants, speed
+ceilings of 52 to 110 rev/s and the default one, walls of -15 to 1 °C, rooms of 5
+to 26 °C). That case is examined with efficiencies constructed to give it.
 """
 
 import warnings
@@ -51,15 +53,15 @@ def test_tolerance_is_the_models():
     assert GroundSourceHeatPump._CEILING_HEAT_RTOL == TOL
 
 
-def _unit(ref):
+def _unit(ref, **kwargs):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return GroundSourceHeatPump(ref=ref)
+        return GroundSourceHeatPump(ref=ref, **kwargs)
 
 
 @pytest.fixture(scope="module")
 def flat_out_unit():
-    return _unit("R1234ze(E)")
+    return _unit("R717", rps_max=52.0)
 
 
 def _flat_out_candidates(model, point, request=-6000.0, samples=41):
@@ -122,7 +124,7 @@ def test_a_small_change_of_an_input_does_not_move_the_ceiling_to_another_airflow
     assert all(r["dV_iu_a [m3/s]"] == pytest.approx(flat_out_unit.dV_iu_fan_a_max, rel=1e-4) for r in rows)
 
 
-def _overall_efficiency_falling_with_the_ratio(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+def _overall_efficiency_falling_with_the_ratio(pressure_ratio: float, rps: float) -> float:
     """``0.63 (3 / PR)^0.5``: the work per kilogram, and with it the heat, grows with the lift."""
     return 0.63 * (3.0 / pressure_ratio) ** 0.5
 
@@ -134,9 +136,8 @@ def test_where_the_largest_airflow_delivers_less_the_heat_tolerance_decides():
     not the edge and not the starved end -- so it moves continuously as the
     edge crosses the band.
 
-    The shape is constructed: on the compressor maps of 2026-11-21 the flat-out
-    heat falls as the approach grows at every point that runs (#222; see the
-    module docstring). An overall efficiency that falls with the pressure
+    The shape is constructed: on the default maps the largest airflow is never
+    more than 0.3 % short of the largest heat (see the module docstring). An overall efficiency that falls with the pressure
     ratio and a constant volumetric efficiency and heat-loss share make the
     heat rise with the approach instead (until #274: an isentropic efficiency
     0.7 (3 / PR)^0.5 with eta_cmp_vol = eta_cmp = 0.9, the same compressor); a speed ceiling of 100 rev/s lowers the flat-out heat, so

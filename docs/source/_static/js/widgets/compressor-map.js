@@ -12,7 +12,7 @@
  *
  * Usage: `mount(rootElement, data)`.
  */
-import { evaluate, inDomain, rpRangeAt, hullExtent } from "./compressor-map-model.js";
+import { evaluate as evaluateMaps, stateAt, peakAt, rpRangeAt, hullExtent } from "./compressor-map-model.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -25,7 +25,7 @@ const NAME = {
     f_loss: "Heat-loss share",
 };
 const SPEEDS = [30, 50, 70, 90, 110];
-const T_MIN = -30, T_MAX = 25, T_DEFAULT = 0;
+const T_DEFAULT = 0;
 const N_AXIS = [15, 120];
 const MEASURED_BAND_K = 2.5;
 
@@ -231,17 +231,26 @@ function contourSegments(values, nx, ny, level) {
 export function mount(root, data) {
     const ext = hullExtent(data);
     const [nLo, nHi] = data.domain.N_rps;
-    const peak = data.peak_eta_ov;
-    // r_p axis: log scale (η_ov is a polynomial in ln r_p and changes fastest
-    // at low r_p), wide enough for the whole hull so the axis does not jump as
+    const GASES = Object.keys(data.states.refrigerants);
+    const measuredGas = data.measured_refrigerant;
+    const T_MIN = data.states.T_evap_C[0], T_MAX = data.states.T_evap_C.at(-1);
+    /** The maps at a place of the drawings, for the refrigerant and the evaporating temperature they show. */
+    const evaluate = (r, N, T = state.T, gas = state.gas) => evaluateMaps(data, r, N, T, stateAt(data, gas, r, T));
+    /** The maps at a measured point, from its own states. */
+    const atPoint = (p) => evaluateMaps(data, p.PR, p.N_rps, p.T_evap_C, { p_c: p.p_cond_bar, w: p.w_bar });
+    // r_p axis: log scale (η_ov changes fastest at low r_p), wide enough for the whole hull so the axis does not jump as
     // T_evap moves.
     const R_AXIS = [1.4, Math.max(8, Math.ceil(ext.PR[1] + 0.3))];
     const measured = data.measured_points;
 
-    const state = { T: T_DEFAULT, q: "eta_ov", showMeasured: true, hoverR: null, heatAt: null };
+    const state = { T: T_DEFAULT, gas: measuredGas, q: "eta_ov", showMeasured: true, hoverR: null, heatAt: null };
+    /** The measured points at the temperature shown. They are of one refrigerant, and shown with it alone. */
+    const nearPoints = () => (state.gas === measuredGas
+        ? measured.filter((p) => Math.abs(p.T_evap_C - state.T) <= MEASURED_BAND_K) : []);
 
     // Fixed per-quantity value ranges: in-domain values over the slider's
-    // whole T_evap span, so colours and y axes keep their meaning as T moves.
+    // whole T_evap span and every refrigerant, so colours and y axes keep
+    // their meaning as the two change.
     const ranges = {};
     for (const q of QUANTITIES) ranges[q] = [Infinity, -Infinity];
     for (let T = T_MIN; T <= T_MAX; T++) {
@@ -249,12 +258,15 @@ export function mount(root, data) {
         if (!rr) continue;
         for (let k = 0; k <= 40; k++) {
             const r = rr[0] * (rr[1] / rr[0]) ** (k / 40);
-            for (let N = nLo; N <= nHi; N += 5) {
-                const v = evaluate(data, r, N, T);
-                for (const q of QUANTITIES) {
-                    if (v[q] === null) continue;
-                    ranges[q][0] = Math.min(ranges[q][0], v[q]);
-                    ranges[q][1] = Math.max(ranges[q][1], v[q]);
+            for (const gas of GASES) {
+                const at = stateAt(data, gas, r, T);
+                for (let N = nLo; N <= nHi; N += 5) {
+                    const v = evaluateMaps(data, r, N, T, at);
+                    for (const q of QUANTITIES) {
+                        if (v[q] === null) continue;
+                        ranges[q][0] = Math.min(ranges[q][0], v[q]);
+                        ranges[q][1] = Math.max(ranges[q][1], v[q]);
+                    }
                 }
             }
         }
@@ -277,19 +289,24 @@ export function mount(root, data) {
     }, tRow);
     const tOut = el("output", { for: `${uid}-t`, class: "cmw-out" }, tRow);
 
-    const qField = el("fieldset", { class: "cmw-field cmw-seg" }, controls);
-    el("legend", { text: "Quantity" }, qField);
-    const qWrap = el("div", { class: "cmw-seg-buttons", role: "radiogroup", "aria-label": "Quantity shown in the map" }, qField);
-    for (const q of QUANTITIES) {
-        const lab = el("label", { class: "cmw-seg-item" }, qWrap);
-        const input = el("input", {
-            type: "radio", name: `${uid}-q`, value: q, "aria-label": `${NAME[q]} ${SYMBOL[q].replace(/[_{}]/g, "")}`,
-        }, lab);
-        if (q === state.q) input.checked = true;
-        const span = el("span", {}, lab);
-        span.innerHTML = rich(SYMBOL[q]);
-        input.addEventListener("change", () => { if (input.checked) { state.q = q; dismiss(); renderHeat(); renderReadout(); renderTable(); } });
+    /** A row of buttons of which one is on: `items` are [value, label for a screen reader, markup]. */
+    function choice(name, legend, describe, items, chosen, choose) {
+        const field = el("fieldset", { class: "cmw-field cmw-seg" }, controls);
+        el("legend", { text: legend }, field);
+        const wrap = el("div", { class: "cmw-seg-buttons", role: "radiogroup", "aria-label": describe }, field);
+        for (const [value, label, html] of items) {
+            const lab = el("label", { class: "cmw-seg-item" }, wrap);
+            const input = el("input", { type: "radio", name: `${uid}-${name}`, value, "aria-label": label }, lab);
+            if (value === chosen) input.checked = true;
+            el("span", {}, lab).innerHTML = html;
+            input.addEventListener("change", () => { if (input.checked) { dismiss(); choose(value); } });
+        }
     }
+    choice("gas", "Refrigerant", "Refrigerant of the overall efficiency", GASES.map((gas) => [gas, gas, escapeHtml(gas)]),
+        state.gas, (gas) => { state.gas = gas; renderAll(); });
+    choice("q", "Quantity", "Quantity shown in the map",
+        QUANTITIES.map((q) => [q, `${NAME[q]} ${SYMBOL[q].replace(/[_{}]/g, "")}`, rich(SYMBOL[q])]),
+        state.q, (q) => { state.q = q; renderHeat(); renderReadout(); renderTable(); });
 
     const mField = el("div", { class: "cmw-field cmw-check" }, controls);
     const mLab = el("label", {}, mField);
@@ -312,10 +329,6 @@ export function mount(root, data) {
         const box = el("div", { class: "cmw-panel" }, grid);
         const head = el("div", { class: "cmw-panel-title" }, box);
         head.innerHTML = rich(axisLabel(q));
-        if (q === "eta_v") {
-            el("div", { class: "cmw-panel-note" }, box).innerHTML =
-                "Dotted line at 1: η<sub>v</sub> has no upper bound and is used as it is above 1.";
-        }
         const values = el("div", { class: "cmw-values", "aria-hidden": "true" }, box);
         const plot = el("div", { class: "cmw-plot" }, box);
         panels[q] = { box, values, plot, svg: null, x: null, y: null, m: null, cross: null };
@@ -402,6 +415,9 @@ export function mount(root, data) {
         return frame;
     }
 
+    /** What the drawings and tables hold: the temperature and the refrigerant. */
+    const placeHtml = () => `${escapeHtml(state.gas)} at T<sub>evap</sub> = ${fmtT(state.T)} °C`;
+
     // ------------------------------------------------------------ heatmap
     function renderHeat() {
         const pal = palette();
@@ -409,7 +425,7 @@ export function mount(root, data) {
         const T = state.T;
         const [lo, hi] = ranges[q];
         const colour = (v) => pal.heat((v - lo) / (hi - lo));
-        heatTitle.innerHTML = `${rich(axisLabel(q))} over r<sub>p</sub> and N at T<sub>evap</sub> = ${fmtT(T)} °C`;
+        heatTitle.innerHTML = `${rich(axisLabel(q))} over r<sub>p</sub> and N, ${placeHtml()}`;
 
         heatBox.innerHTML = "";
         const W = Math.max(280, heatBox.clientWidth || 600);
@@ -419,7 +435,7 @@ export function mount(root, data) {
         const y = linear(N_AXIS[0], N_AXIS[1], H - m.b, m.t);
         const svg = el("svg:svg", {
             width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img",
-            "aria-label": `${NAME[q]} map over pressure ratio and speed at T_evap ${T} degrees Celsius`,
+            "aria-label": `${NAME[q]} map over pressure ratio and speed at T_evap ${T} degrees Celsius, ${state.gas}`,
         }, heatBox);
 
         // sampled field
@@ -431,7 +447,7 @@ export function mount(root, data) {
         const nAt = (gj) => N_AXIS[1] - ((gj + 0.5) / ny) * (N_AXIS[1] - N_AXIS[0]);
         for (let j = 0; j < ny; j++) {
             for (let i = 0; i < nx; i++) {
-                const v = evaluate(data, rAt(i), nAt(j), T)[q];
+                const v = evaluate(rAt(i), nAt(j))[q];
                 vals[j * nx + i] = v === null ? NaN : v;
             }
         }
@@ -441,8 +457,8 @@ export function mount(root, data) {
         const img = ctx.createImageData(nx, ny);
         for (let k = 0; k < nx * ny; k++) {
             const v = vals[k];
-            const c = Number.isFinite(v) ? colour(v) : [128, 128, 128];
-            img.data.set([c[0], c[1], c[2], 255], 4 * k);
+            // No value, no colour: the page shows through.
+            img.data.set(Number.isFinite(v) ? [...colour(v), 255] : [0, 0, 0, 0], 4 * k);
         }
         ctx.putImageData(img, 0, 0);
         const pw = W - m.l - m.r, ph = H - m.t - m.b;
@@ -492,8 +508,7 @@ export function mount(root, data) {
         const shown = [];
         if (state.showMeasured) {
             const mg = el("svg:g", { class: "cmw-measured" }, svg);
-            for (const p of measured) {
-                if (Math.abs(p.T_evap_C - T) > MEASURED_BAND_K) continue;
+            for (const p of nearPoints()) {
                 if (p.PR < R_AXIS[0] || p.PR > R_AXIS[1]) continue;
                 const v = p[q];
                 const cx = x(p.PR), cy = y(p.N_rps);
@@ -502,16 +517,16 @@ export function mount(root, data) {
                 el("svg:circle", {
                     cx, cy, r: 4.2, fill: Number.isFinite(v) ? rgbCss(colour(v)) : "none", class: "cmw-pt",
                 }, mark);
-                shown.push({ p, cx, cy, v, mapV: evaluate(data, p.PR, p.N_rps, p.T_evap_C)[q], mark });
+                shown.push({ p, cx, cy, v, mapV: atPoint(p)[q], mark });
             }
         }
 
         // η_ov peak (on top of the measured points)
+        const peak = peakAt(data, state.gas, T);
         const px = x(peak.PR), py = y(peak.N_rps);
-        const peakVal = evaluate(data, peak.PR, peak.N_rps, T).eta_ov;
+        const { eta_ov: peakVal, in_domain: peakIn } = evaluate(peak.PR, peak.N_rps);
         const pg = el("svg:g", { class: "cmw-peak" }, svg);
         el("svg:path", { d: `M${px},${py - 7}L${px + 6},${py}L${px},${py + 7}L${px - 6},${py}Z` }, pg);
-        const peakIn = inDomain(data, peak.PR, peak.N_rps, T);
         if (!peakIn) pg.setAttribute("opacity", "0.45");
         // The label, above the diamond. Where a phone has no room for it beside the peak it takes two lines, and
         // moves back in by what is still past the drawing.
@@ -555,7 +570,7 @@ export function mount(root, data) {
             }
             if (mx < m.l || mx > W - m.r || my < m.t || my > H - m.b) return;
             const r = x.invert(mx), N = y.invert(my);
-            const e = evaluate(data, r, N, T);
+            const e = evaluate(r, N);
             const cross = `M${mx - 6},${my}h12M${mx},${my - 6}v12`;
             el("svg:path", { d: cross, class: "cmw-read cmw-read-back" }, svg);
             el("svg:path", { d: cross, class: "cmw-read" }, svg);
@@ -604,15 +619,16 @@ export function mount(root, data) {
             '<svg width="18" height="10" aria-hidden="true"><line x1="0" y1="5" x2="18" y2="5" class="cmw-sw-domain"/></svg>',
         );
         legItem("η<sub>ov</sub> peak", '<svg width="12" height="12" aria-hidden="true"><path d="M6,0L12,6L6,12L0,6Z" class="cmw-sw-peak"/></svg>');
-        if (state.showMeasured) {
+        if (!Number.isFinite(vals[nx - 1]) && q === "eta_ov") {
+            legItem(`No value where the discharge pressure is above the critical pressure of ${escapeHtml(state.gas)}`, "");
+        }
+        if (state.gas !== measuredGas) {
+            legItem(`The measured points are of ${escapeHtml(measuredGas)} and are shown with it`, "");
+        } else if (state.showMeasured) {
             legItem(
                 `Measured, T<sub>evap</sub> within ±${MEASURED_BAND_K} K (${shown.length}); fill = measured value`,
                 '<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" class="cmw-sw-point"/></svg>',
             );
-        }
-        if (q === "eta_v" && hi > 1) {
-            const note = el("span", { class: "cmw-leg-item cmw-leg-note" }, heatLegend);
-            note.innerHTML = "η<sub>v</sub> above 1 is used as it is: it is a measured ratio with no upper bound.";
         }
     }
 
@@ -628,7 +644,7 @@ export function mount(root, data) {
         const pal = palette();
         const T = state.T;
         const rr = rpRangeAt(data, T);
-        lineTitle.innerHTML = `Map values vs r<sub>p</sub> at T<sub>evap</sub> = ${fmtT(T)} °C, one line per speed`;
+        lineTitle.innerHTML = `Map values vs r<sub>p</sub>, one line per speed, ${placeHtml()}`;
 
         lineLegend.innerHTML = "";
         const head = el("span", { class: "cmw-leg-item" }, lineLegend);
@@ -641,7 +657,7 @@ export function mount(root, data) {
                 + `<span>${N}</span>`;
         });
         const kinds = el("span", { class: "cmw-leg-item" }, lineLegend);
-        kinds.innerHTML = `<span>violet: f(r<sub>p</sub>, N, T<sub>evap</sub>) · teal: f(r<sub>p</sub>, N)</span>`;
+        kinds.innerHTML = "<span>violet: depends on the refrigerant and T<sub>evap</sub> too · teal: f(r<sub>p</sub>, N)</span>";
         const dash = el("span", { class: "cmw-leg-item" }, lineLegend);
         dash.innerHTML = '<svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" class="cmw-sw-extrap"/></svg>'
             + "<span>dashed: outside the measured data</span>";
@@ -654,7 +670,6 @@ export function mount(root, data) {
             const m = { l: 44, r: 10, t: 8, b: 38 };
             const x = logScale(R_AXIS[0], R_AXIS[1], m.l, W - m.r);
             let [lo, hi] = ranges[q];
-            if (q === "eta_v") hi = Math.max(hi, 1);
             const pad = (hi - lo) * 0.08;
             lo -= pad; hi += pad;
             const step = niceStep(hi - lo, 4);
@@ -671,9 +686,6 @@ export function mount(root, data) {
                 el("svg:clipPath", { id: clipId }, el("svg:defs", {}, svg)));
             const g = el("svg:g", { "clip-path": `url(#${clipId})` }, svg);
 
-            if (q === "eta_v") {
-                el("svg:line", { class: "cmw-ref", x1: m.l, x2: W - m.r, y1: y(1), y2: y(1) }, g);
-            }
             if (rr) {
                 for (const v of rr) {
                     if (v > R_AXIS[0] && v < R_AXIS[1]) {
@@ -681,14 +693,14 @@ export function mount(root, data) {
                     }
                 }
             }
-            const ramp = q === "f_loss" ? pal.teal : pal.violet;
+            const ramp = q === "eta_ov" ? pal.violet : pal.teal;
             const clampY = (v) => Math.max(m.t - 40, Math.min(H - m.b + 40, y(v)));
             const rs = rr ? [...rSamples, rr[0], rr[1]].sort((a, b) => a - b) : rSamples;
             SPEEDS.forEach((N, i) => {
                 let dIn = "", dOut = "";
                 let prevIn = null, prev = null;
                 for (const r of rs) {
-                    const v = evaluate(data, r, N, T)[q];
+                    const v = evaluate(r, N)[q];
                     if (v === null) { prev = null; continue; }
                     const inside = rr ? r >= rr[0] && r <= rr[1] : false;
                     const pt = `${x(r).toFixed(1)},${clampY(v).toFixed(1)}`;
@@ -732,7 +744,7 @@ export function mount(root, data) {
             const { values, ramp } = panels[q];
             if (!ramp) continue;
             values.innerHTML = SPEEDS.map((N, i) => {
-                const v = state.hoverR === null ? null : evaluate(data, state.hoverR, N, state.T)[q];
+                const v = state.hoverR === null ? null : evaluate(state.hoverR, N)[q];
                 return `<span style="border-color:${ramp[i]}">${N}<b>${fmt(v)}</b></span>`;
             }).join("");
         }
@@ -751,7 +763,7 @@ export function mount(root, data) {
             const cx = P.x(r), top = P.m.t, bottom = P.H - P.m.b;
             el("svg:line", { x1: cx, x2: cx, y1: top, y2: bottom, class: "cmw-cross-line" }, P.cross);
             SPEEDS.forEach((N, i) => {
-                const v = evaluate(data, r, N, state.T)[q];
+                const v = evaluate(r, N)[q];
                 const cy = v === null ? NaN : P.y(v);
                 if (!(cy >= top && cy <= bottom)) return;
                 el("svg:circle", { cx, cy, r: 3.2, fill: P.ramp[i], class: "cmw-cross-dot" }, P.cross);
@@ -775,26 +787,27 @@ export function mount(root, data) {
     function renderReadout() {
         const T = state.T;
         const rr = rpRangeAt(data, T);
-        const pv = evaluate(data, peak.PR, peak.N_rps, T);
+        const peak = peakAt(data, state.gas, T);
+        const pv = evaluate(peak.PR, peak.N_rps);
         const dom = rr
             ? `r<sub>p</sub> ${fmt(rr[0], 2)}–${fmt(rr[1], 2)} at T<sub>evap</sub> ${fmtT(T)} °C, N ${nLo}–${nHi} rev/s`
             : `no measured data at T<sub>evap</sub> ${fmtT(T)} °C`;
         status.innerHTML = `<span>Coefficients <code>${escapeHtml(data.coefficient_version)}</code></span>`
             + `<span>Data domain: ${dom}</span>`
-            + `<span>η<sub>ov</sub> peak <b>${fmt(pv.eta_ov)}</b> at r<sub>p</sub> ${fmt(peak.PR, 2)}, N ${fmt(peak.N_rps, 0)} rev/s`
+            + `<span>η<sub>ov</sub> peak of ${escapeHtml(state.gas)} <b>${fmt(pv.eta_ov)}</b> at r<sub>p</sub> ${fmt(peak.PR, 2)}, N ${fmt(peak.N_rps, 0)} rev/s`
             + `${pv.in_domain ? "" : " (outside the data at this T<sub>evap</sub>)"}</span>`;
     }
 
     function renderTable() {
         const T = state.T;
         const rr = rpRangeAt(data, T);
-        const near = measured.filter((p) => Math.abs(p.T_evap_C - T) <= MEASURED_BAND_K);
-        summary.innerHTML = `Map values${near.length ? " and measured points" : ""} at T<sub>evap</sub> = ${fmtT(T)} °C (table${near.length ? "s" : ""})`;
+        const near = nearPoints(), peak = peakAt(data, state.gas, T);
+        summary.innerHTML = `Map values${near.length ? " and measured points" : ""}, ${placeHtml()} (table${near.length ? "s" : ""})`;
         // Evaluated at the coordinates the table prints. The edges are rounded into the domain.
         const rps = rr
             ? [Math.ceil(rr[0] * 1000) / 1000, Number(Math.sqrt(rr[0] * rr[1]).toFixed(3)), Math.floor(rr[1] * 1000) / 1000]
             : [2, 4, 8];
-        let html = `<table class="cmw-table"><caption>Map values at T<sub>evap</sub> = ${fmtT(T)} °C. `
+        let html = `<table class="cmw-table"><caption>Map values, ${placeHtml()}. `
             + `r<sub>p</sub> rows: low edge, geometric middle and high edge of the data domain at this T<sub>evap</sub>, and the η<sub>ov</sub> peak.</caption>`
             + "<thead><tr><th scope=\"col\">r<sub>p</sub></th><th scope=\"col\">N [rev/s]</th>"
             + QUANTITIES.map((q) => `<th scope="col">${rich(SYMBOL[q])}</th>`).join("")
@@ -803,7 +816,7 @@ export function mount(root, data) {
         for (const r of rps) for (const N of SPEEDS) rows.push([r, N]);
         rows.push([Number(peak.PR.toFixed(3)), Math.round(peak.N_rps)]);
         for (const [r, N] of rows) {
-            const e = evaluate(data, r, N, T);
+            const e = evaluate(r, N);
             html += `<tr><td>${fmt(r, 3)}</td><td>${fmt(N, 0)}</td>`
                 + QUANTITIES.map((q) => `<td>${fmt(e[q], 4)}</td>`).join("")
                 + `<td>${e.in_domain ? "yes" : "no"}</td></tr>`;
@@ -813,12 +826,12 @@ export function mount(root, data) {
         const q = state.q;
         if (near.length) {
             html += `<table class="cmw-table"><caption>${rich(axisLabel(q))} of the measured points with T<sub>evap</sub> within `
-                + `±${MEASURED_BAND_K} K of ${fmtT(T)} °C. The map is evaluated at each point's own r<sub>p</sub>, N and T<sub>evap</sub>.</caption>`
+                + `±${MEASURED_BAND_K} K of ${fmtT(T)} °C. The map is evaluated at each point's own measured state.</caption>`
                 + "<thead><tr><th scope=\"col\">T<sub>evap</sub> [°C]</th><th scope=\"col\">r<sub>p</sub></th>"
                 + "<th scope=\"col\">N [rev/s]</th><th scope=\"col\">Measured</th><th scope=\"col\">Map</th>"
                 + "<th scope=\"col\">Measured − map</th></tr></thead><tbody>";
             for (const p of near) {
-                const mapV = evaluate(data, p.PR, p.N_rps, p.T_evap_C)[q];
+                const mapV = atPoint(p)[q];
                 html += `<tr><td>${fmt(p.T_evap_C, 2)}</td><td>${fmt(p.PR, 3)}</td><td>${fmt(p.N_rps, 0)}</td>`
                     + `<td>${fmt(p[q])}</td><td>${fmt(mapV)}</td><td>${fmtSigned(p[q] - mapV)}</td></tr>`;
             }

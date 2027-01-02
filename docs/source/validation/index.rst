@@ -3,9 +3,9 @@ Validation
 ==========
 
 Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
-operating points. 489 points are scored. 244 more, from two catalogues
-rated to another standard, are shown but not scored. 24 points are not
-evaluated: on 13 the model falls short of the published capacity and on 11 it
+operating points. 498 points are scored. 244 more, from two catalogues
+rated to another standard, are shown but not scored. 15 points are not
+evaluated: on 8 the model falls short of the published capacity and on 7 it
 does not run, so they have no comparable COP.
 
 .. container:: next-steps
@@ -53,7 +53,7 @@ points err to the same side.
 .. chart:: range-chart
     :data: parity-groups
     :name: parity-groups-chart
-    :alt: COP bias and mean absolute error of each group. ASHPB +1.1 and 6.3 %, without injection +2.7 and 6.7 %, with injection −1.4 and 5.8 %. ASHP, Daikin −11.9 and 12.3 %, in cooling −15.6 and 15.6 %, in heating −8.3 and 9.0 %. ASHP, Fujitsu, not scored, +13.9 and 21.6 %.
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.7 and 6.0 %, without injection +4.3 and 6.2 %, with injection −2.4 and 5.7 %. ASHP, Daikin −3.8 and 7.4 %, in cooling −7.8 and 8.8 %, in heating +0.3 and 6.0 %. ASHP, Fujitsu, not scored, +22.3 and 25.2 %.
 
     COP error of the default model against the catalogues. The ten ASHPB units are
     split by the injection circuit of the compressor, the five Daikin units by
@@ -71,49 +71,50 @@ points err to the same side.
           - Evaluated
           - What it is
         * - ASHPB, 10 units
-          - 6.3 %
-          - +1.1 %
-          - 129 / 153
-          - Low at and below +2 °C, most below −7 °C, where frost and defrost are
-            adjusted; high at +7 °C and above, most at +16 and +25 °C
+          - 6.0 %
+          - +1.7 %
+          - 138 / 153
+          - Low at −15 °C, high from −10 to +16 °C; the units without injection
+            run high and those with injection low
         * - ASHPB, no injection, 6 units
-          - 6.7 %
-          - +2.7 %
-          - 78 / 93
+          - 6.2 %
+          - +4.3 %
+          - 84 / 93
           - Rotary compressors without injection: the machines the single-stage
             cycle represents
         * - ASHPB, injection, 4 units
-          - 5.8 %
-          - −1.4 %
-          - 51 / 60
+          - 5.7 %
+          - −2.4 %
+          - 54 / 60
           - Scroll compressors with vapour or flash injection, which the
             single-stage cycle does not represent; reported, not corrected
         * - ASHP, Daikin, 5 units
-          - 12.3 %
-          - −11.9 %
+          - 7.4 %
+          - −3.8 %
           - 360 / 360
-          - EN 14511; low in cooling and in heating
+          - EN 14511; low in cooling, even on average in heating
         * - Daikin cooling
-          - 15.6 %
-          - −15.6 %
+          - 8.8 %
+          - −7.8 %
           - 180 / 180
-          - Low at every outdoor temperature, least at 40 °C
+          - Low at every outdoor temperature, most at 40 °C
         * - Daikin heating
-          - 9.0 %
-          - −8.3 %
+          - 6.0 %
+          - +0.3 %
           - 180 / 180
-          - Low at every outdoor temperature but −15 °C, frosting or not
+          - High at −15 °C and low from −10 to 0 °C, where the frost adjustment
+            acts; within 2 % at +6 and +10 °C
         * - Daikin heating at or below −7 °C
-          - 7.0 %
-          - −5.0 %
+          - 7.4 %
+          - +5.2 %
           - 60 / 60
-          - Low at −10 °C, optimistic at −15 °C
+          - High at −15 °C, low at −10 °C
         * - ASHP, Fujitsu, 2 units
-          - 21.6 %
-          - **+13.9 %**
+          - 25.2 %
+          - **+22.3 %**
           - 244 / 244
           - Shown but not scored: AHRI 210/240, COP boundary not stated;
-            +2.3 % in cooling, +30.7 % in heating
+            +11.1 % in cooling, +38.5 % in heating
 
 The explorer below shows every point. Choose a unit to see its errors.
 
@@ -226,7 +227,7 @@ The explorer below shows every point. Choose a unit to see its errors.
         * - Manufacturers
           - Panasonic, Samsung, Daikin, Fujitsu
         * - Points
-          - 757 attempted, 733 evaluated
+          - 757 attempted, 742 evaluated
         * - Modes
           - Heating and cooling
         * - Source temperature
@@ -279,7 +280,7 @@ and the set mixes rating standards (EN 14511 and AHRI 210/240) that define COP
 differently, so each family is reported on its own.
 
 Every unit runs on the same default compressor maps,
-``ossorio-r290-2026-11-30``, inside the compressor operating envelope
+``ossorio-r290-2027-01-01``, inside the compressor operating envelope
 (:doc:`/results/operating-limits`). Read every figure above and on the parity
 pages with three properties of those maps:
 

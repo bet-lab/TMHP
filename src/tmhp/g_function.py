@@ -455,7 +455,8 @@ def _borehole_shares(solver: Any, H: np.ndarray, nt: int) -> np.ndarray:
     n = len(H)
     Q_b = np.asarray(solver.Q_b, dtype=float)
     if Q_b.ndim == 0:  # 'UHTR': uniform heat rate per metre everywhere
-        return np.tile((H / H.sum())[:, None], (1, nt))
+        shares: np.ndarray = np.tile((H / H.sum())[:, None], (1, nt))
+        return shares
     clusters = getattr(solver, "clusters", None)
     owner = np.arange(n) if clusters is None else np.asarray([int(np.ravel(c)[0]) for c in clusters])
     if owner.shape != (n,):

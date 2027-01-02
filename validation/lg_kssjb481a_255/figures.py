@@ -103,6 +103,7 @@ def main() -> None:
             None,
             scale(p),
             points=ops,
+            refrigerant="R32",
             labels=("Default maps", f"Fitted ({d['chosen_stage']})"),
             title=f"LG KSSJB481A, {title}: η_ov default (top) vs fitted {d['chosen_stage']} (bottom)",
         )

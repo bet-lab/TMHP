@@ -8,7 +8,7 @@ Every cycle-resolved model in TMHP needs to know how well its compressor
 works at the operating point it is trying: how much refrigerant the
 compressor moves, how much electricity it draws, and how much of that
 electricity leaves the shell as heat. TMHP takes these from three default maps
-of one measured compressor, version ``ossorio-r290-2026-11-30`` of
+of one measured compressor, version ``ossorio-r290-2027-01-01`` of
 :mod:`tmhp.compressor_efficiency`. This page explains what the cycle takes
 from the maps, where the maps come from, what form they have and why, and
 where they stop being trustworthy. An interactive explorer lets you look at
@@ -20,10 +20,7 @@ a rated speed is on :doc:`/concepts/shared/compressor`.
 What the cycle takes from the compressor
 ========================================
 
-The maps give three quantities of the compressor, each a function of the
-pressure ratio :math:`r_p = P_\mathrm{cmp,out} / P_\mathrm{cmp,in}`, the shaft
-speed :math:`N` [rev/s] and, for the first two, the evaporating saturation
-temperature :math:`T_\mathrm{evap}` [°C]:
+The maps give three quantities of the compressor:
 
 * :math:`\eta_v`, the **volumetric efficiency**: the fraction of the swept
   volume that is actually delivered.
@@ -31,6 +28,11 @@ temperature :math:`T_\mathrm{evap}` [°C]:
   of the flow divided by the electrical input.
 * :math:`f_{loss}`, the **heat-loss share**: the share of the electrical
   input that leaves the compressor as heat instead of reaching the gas.
+
+All three depend on the pressure ratio
+:math:`r_p = P_\mathrm{cmp,out} / P_\mathrm{cmp,in}` and the shaft speed
+:math:`N` [rev/s]. :math:`\eta_{ov}` also depends on the pressures and the
+refrigerant themselves (`Map form and why`_).
 
 The cycle closes the compressor with these three alone. With :math:`V` the
 displacement per revolution, :math:`\rho_\mathrm{in}` and
@@ -64,19 +66,19 @@ compressor. When the heat loss is large (:math:`f_{loss} > 1 - \eta_{ov}`),
 fitted on the power of compressor and inverter together, and the library has
 no separate drive model (:mod:`tmhp.compressor_efficiency`).
 
-.. figure:: ../../../validation/coefficients/ossorio-r290-2026-11-30/figures/cycle_use.svg
+.. figure:: ../../../validation/coefficients/ossorio-r290-2027-01-01/figures/cycle_use.svg
     :alt: Flow diagram from the cycle state through the three maps to the mass flow, electrical input, heat loss, discharge enthalpy and COP.
 
     How the cycle uses the three maps at the operating point the solver
-    tries. The maps are evaluated at its :math:`r_p`, :math:`N` and
-    :math:`T_\mathrm{evap}` (:math:`f_{loss}` at :math:`r_p` and :math:`N`).
+    tries. :math:`\eta_v` and :math:`f_{loss}` are evaluated at its
+    :math:`r_p` and :math:`N`, :math:`\eta_{ov}` at its isentropic work
+    :math:`w`, its discharge pressure :math:`p_c` and :math:`N`.
     The speed :math:`N` is changed until the duty meets the request;
-    :math:`T_\mathrm{evap}` and the condensing temperature come from the
-    heat-exchanger closure, which is not drawn. The figure writes the
-    pressure ratio as PR, :math:`T_\mathrm{evap}` as :math:`T_e`, the
+    the evaporating and condensing temperatures, :math:`T_e` and
+    :math:`T_c`, come from the heat-exchanger closure, which is not drawn.
+    The figure writes the pressure ratio as PR, the
     compressor inlet, discharge and isentropic-discharge states as 1, 2 and
-    2s, and the expansion-valve inlet as 3; :math:`T_c` and :math:`p_c` are
-    the condensing temperature and pressure, and :math:`E_\mathrm{aux}` the
+    2s, and the expansion-valve inlet as 3; :math:`E_\mathrm{aux}` is the
     fan and pump power.
 
 Where the default maps come from
@@ -109,87 +111,90 @@ with :math:`\dot m` the measured mass flow, :math:`W` the measured power of
 compressor and inverter, and :math:`h_\mathrm{out}` from the measured
 discharge temperature. The values of :math:`\eta_v` and :math:`\eta_{ov}`
 agree with the author's tabulated ones to 0.005 and 0.008. Each map is then
-fitted to the 134 values by least squares; the 10-fold cross-validated RMSE
-is 0.0080 for :math:`\eta_v`, 0.0221 for :math:`\eta_{ov}` and 0.0129 for
-:math:`f_{loss}`, in units of efficiency
+fitted to the 134 values by least squares. At a test condition left out of the
+fit the RMSE is 0.0171 for :math:`\eta_v`, 0.0245 for :math:`\eta_{ov}` and
+0.0123 for :math:`f_{loss}`, in units of efficiency
 (:ref:`compressor-maps-fit`).
 
 The result is the coefficient set named by ``COEFFICIENT_VERSION =
-"ossorio-r290-2026-11-30"``. Its data, fit, scores and figures are kept in
-the coefficient archive ``validation/coefficients/ossorio-r290-2026-11-30/``
+"ossorio-r290-2027-01-01"``. Its data, fit, scores and figures are kept in
+the coefficient archive ``validation/coefficients/ossorio-r290-2027-01-01/``
 (see `Code and data`_), and the constants in the library module are emitted
 from it.
 
-.. figure:: ../../../validation/coefficients/ossorio-r290-2026-11-30/figures/map_pipeline.svg
-    :alt: Flow diagram from the 134 measured test points through CoolProp and per-point efficiencies to the three fitted maps.
+.. figure:: ../../../validation/coefficients/ossorio-r290-2027-01-01/figures/map_slices.png
+    :alt: Nine panels with the overall efficiency, the volumetric efficiency and the heat-loss share over the pressure ratio at 30, 70 and 110 rev/s: the fitted maps as lines and the measured points coloured by evaporating temperature.
 
-    How the 134 measured points become the maps. Upper rows: measured mass
-    flow, power and speed, with the CoolProp states from the measured
-    temperatures, give the three quantities of each point (the fit
-    targets). Lower rows: the measured evaporating and condensing
-    temperatures and the speed give the terms :math:`r_p` and
-    :math:`\ln r_p`, :math:`N` [rev/s] and :math:`T_\mathrm{evap}` [°C] (the
-    axes). Least squares joins the two. The figure writes the pressure ratio
-    as PR and :math:`T_\mathrm{evap}` as :math:`T_e`.
+    The maps against the measured points at 30, 70 and 110 rev/s. The colour is
+    the evaporating temperature :math:`T_e`. :math:`\eta_{ov}` has one curve for
+    each of three evaporating temperatures, drawn for R290 and dotted outside
+    the data; :math:`\eta_v` and :math:`f_{loss}` have one curve for all of them.
 
 Map form and why
 ================
 
-With the speed :math:`N` in rev/s and the evaporating saturation temperature
-:math:`T_\mathrm{evap}` in °C, each map is a polynomial with coefficients of
-its own, :math:`c_0 \ldots c_6` for :math:`\eta_v`, :math:`c_0 \ldots c_7` for
-:math:`\eta_{ov}` and :math:`c_0 \ldots c_5` for :math:`f_{loss}`. With
-:math:`l = \ln r_p`:
+The maps have ten constants :math:`c` in all. With :math:`n = N / (60\ \mathrm{rev/s})`:
 
 .. math::
 
-    \eta_v = c_0 + c_1 r_p + c_2 r_p^2
-        + c_3 N + c_4 N^2 + c_5\, r_p N + c_6\, T_\mathrm{evap}
+    \eta_{ov} = \frac{w}{c_0\, w + c_1\, p_c + c_2\, p_c / n + c_3\, n^2}
 
-    \eta_{ov} = c_0 + c_1 l + c_2 l^2 + c_3 l^3
-        + c_4 N + c_5 N^2 + c_6\, l N + c_7\, T_\mathrm{evap}
+    \eta_v = c_0 + c_1\, r_p + c_2\, r_p / n
 
-    f_{loss} = c_0 + c_1 r_p + c_2 r_p^2
-        + c_3 N + c_4 N^2 + c_5\, r_p N
+    f_{loss} = c_0 + c_1\, r_p + c_2\, r_p / n
 
-:math:`\eta_{ov}` is cubic in :math:`\ln r_p` because the measured overall
-efficiency rises steeply at low pressure ratios and falls slowly at high ones;
-a quadratic in :math:`r_p` leaves an error that leans with the pressure ratio.
-:math:`\eta_v` and :math:`f_{loss}` need no logarithm: the quadratic in
-:math:`r_p` does as well or better with one term fewer
-(:doc:`/validation/compressor-maps`, "The maps"). Which basis a map uses is
-recorded with its coefficients (``MAP_TERMS``).
+Each map has constants of its own. :math:`p_c` is the discharge pressure in bar,
+and :math:`w` is the work an isentropic compression of 1 m³ of suction gas takes:
 
-:math:`N` and :math:`T_\mathrm{evap}` enter as they are, with no reference
-speed and no scale: the speed is absolute, and nothing is read relative to the
-rated speed of a machine. Writing the maps for :math:`N/70` or
-:math:`T_\mathrm{evap}/10` would change only the coefficients, not the fitted
-function. The axes were chosen among four candidates scored against the
-134 points (`#218 <https://github.com/bet-lab/TMHP/issues/218>`_;
-:doc:`/validation/compressor-maps`, "The comparison that chose the axes").
+.. math::
 
-The evaporating temperature is in :math:`\eta_v` and :math:`\eta_{ov}` because
-the measurements depend on it. At one pressure ratio and speed, the measured
-:math:`\eta_{ov}` and :math:`\eta_v` differ with :math:`T_\mathrm{evap}`, and a
-map without the term leaves a residual that follows :math:`T_\mathrm{evap}`.
-Adding the term lowers the 10-fold cross-validated RMSE from 0.034 to 0.022
-for :math:`\eta_{ov}` and from 0.015 to 0.008 for :math:`\eta_v`. The effect is
-not small: at :math:`r_p` = 3 and 70 rev/s the map's :math:`\eta_{ov}`
-rises from 0.62 to 0.69 between :math:`T_\mathrm{evap}` = −10 and 15 °C. The
-correlation of Ossorio et al. (2024), evaluated at the same condition from its
-published coefficients, rises from 0.60 to 0.70. :math:`f_{loss}` has no such
-dependence: a :math:`T_\mathrm{evap}` term changes its error by 0.0001, so it
-is left out.
+    w = \rho_\mathrm{in}\,(h_{\mathrm{out},s} - h_\mathrm{in})
+
+It is an energy per volume and has the unit of a pressure (1 bar = 100 kJ/m³).
+
+**The overall efficiency is written as an input.** :math:`w / \eta_{ov}` is the
+electrical input per 1 m³ of suction gas, and the lower line of the fraction is
+that input as a sum of four terms. One term is proportional to :math:`w`: with
+it alone :math:`\eta_{ov}` would be the same everywhere. The others are not: where
+the gas takes little work, at a low pressure ratio, they weigh more and
+:math:`\eta_{ov}` falls; the term in :math:`1/n` grows towards low speed and the
+one in :math:`n^2` towards high speed. Four constants are enough for that.
+The polynomial the library used before needed eight, and its error at a left-out
+condition and on other compressors was larger
+(:doc:`/validation/compressor-maps`, "The comparison that chose the form").
+
+**The pressures of the machine enter, not only their ratio.** Two operating
+points with the same :math:`r_p` and :math:`N` have different :math:`w` and
+:math:`p_c` when the evaporating temperature or the refrigerant differs. At
+:math:`r_p` = 3 and 70 rev/s the map's :math:`\eta_{ov}` for R290 rises from
+0.64 to 0.68 between :math:`T_\mathrm{evap}` = −10 and 15 °C. The correlation of
+Ossorio et al. (2024), evaluated at the same condition from its published
+coefficients, rises from 0.60 to 0.70. At :math:`T_\mathrm{evap}` = 0 °C the map
+gives R290 0.66 and R32 0.73. The map has no term in the temperature itself:
+adding one does not lower the error at a left-out condition.
+
+:math:`\eta_v` **and** :math:`f_{loss}` **stay simple.** They depend on
+:math:`r_p` and :math:`N` alone. The measured :math:`\eta_v` also rises with the
+evaporating temperature, which the figure above shows, and leaving that out
+doubles its error on this compressor, from 0.008 to 0.017. The COP at a given duty hardly
+changes with it, because the speed makes up for the flow, and on other
+compressors the error stays as it was.
+
+The speed is absolute: nothing is read relative to the rated speed of a machine.
+The 60 rev/s only makes :math:`n` close to one. Another value would change the
+constants and not the fitted function.
 
 Interactive map explorer
 ========================
 
-Move the evaporating-temperature slider and watch :math:`\eta_v` and
-:math:`\eta_{ov}` shift while :math:`f_{loss}` stays put, then compare the
+Move the evaporating-temperature slider and watch :math:`\eta_{ov}` shift while
+:math:`\eta_v` and :math:`f_{loss}` stay put, and change the refrigerant between
+R290 and R32. With R290 you can compare the
 maps with the measured points whose evaporating temperature lies within
 ±2.5 K of the slider, drawn at their measured coordinates (pointing at one, or
 tapping it, gives its residual against the map at its own temperature); the
-region outside the measured data is marked. The numbers shown are the raw map
+region outside the measured data is marked. :math:`\eta_{ov}` is drawn for a
+suction superheat of 5 K, the default of the models. The numbers shown are the raw map
 values, before the range rule of the cycle (`Limits`_) is applied.
 
 .. raw:: html
@@ -206,26 +211,30 @@ there, and the result only carries the flag ``efficiency_extrapolated``
 (:doc:`/results/result-keys`). The flag is common at ordinary operating
 points, because the default speed floor is 15 rev/s and the ceiling 120 rev/s
 or more: part load below 30 rev/s and full load above 110 rev/s are outside
-the data.
+the data. Towards low speed the maps fall fast and no measurement supports them
+there: at :math:`r_p` = 3 and :math:`T_\mathrm{evap}` = 0 °C the map's
+:math:`\eta_{ov}` for R290 is 0.60 at 30 and 0.46 at 15 rev/s. Against certified
+part-load data the modelled COP is too low there
+(:ref:`speeds outside the data <compressor-maps-low-speed>`).
 
 **Range rule of the cycle.** Each evaluated quantity must lie in its range:
 :math:`\eta_v > 0`, :math:`0 < \eta_{ov} \le 1` and
 :math:`0 \le f_{loss} < 1`, all finite. A value outside makes the operating
 point infeasible (``InvalidCompressorEfficiency``); nothing is clipped.
-:math:`\eta_v` has no upper bound: it is a measured ratio, and the default
-map passes one at a low pressure ratio and a warm evaporator (1.008 at
-:math:`r_p` = 1.5, :math:`T_\mathrm{evap}` = 20 °C and 70 rev/s), where it is
-used as it is.
+:math:`\eta_v` has no upper bound: it is a measured ratio, and eight of the 134
+measured points lie above one. The default map stays below one at every pressure
+ratio and speed; a scale can take it higher.
 
 **One compressor for every machine.** The maps describe one R290 scroll, and
 every default machine gets them, whatever its refrigerant, compressor type and
-capacity. The refrigerant enters through the fluid properties, not through the
-efficiencies. Applied without calibration, the defaults give a COP bias of
-+1.1 % for the ten scored air-to-water units (ASHPB) and −11.9 % for the five
+capacity. No constant depends on the refrigerant. It enters through the fluid
+properties: those of the cycle, and the :math:`w` and :math:`p_c` that
+:math:`\eta_{ov}` reads. Applied without calibration, the defaults give a COP bias of
++1.7 % for the ten scored air-to-water units (ASHPB) and −3.8 % for the five
 scored air-to-air units (ASHP), all rated to EN 14511, whose test conditions
 are in EN 14511-2 (CEN, 2022a); see :doc:`/validation/index`. The ASHPB mean
-is close because two errors offset: the COP runs low where the outdoor coil
-frosts and high in warm, humid air. Two air-to-air units rated to
+is close because errors offset: the machines without vapour injection run high
+and those with it low. Two air-to-air units rated to
 AHRI 210/240 are shown there but not scored. How much of the bias comes from
 the compressor was not separated. The part-load shape is checked separately
 against EN 14825 declarations (CEN, 2022b; :doc:`/validation/part-load`).
@@ -237,13 +246,12 @@ Following a target machine
 A model takes no efficiencies of its own: the maps are the same for every
 machine, and a target machine is followed by scaling them. The constructor
 argument ``compressor_scale`` takes a
-:class:`~tmhp.compressor_efficiency.CompressorMapScale`, with level factors
-for the three quantities and factors that move and stretch the
-:math:`\eta_{ov}` map about its peak. :func:`tmhp.calibrate_compressor` finds
-that scale from a product's published operating points
-(:ref:`ashpb-compressor-calibration`); :doc:`/validation/calibrated` shows how
-the error changes when the maps are calibrated to each ASHPB catalogue. The
-explorer above shows the maps unscaled.
+:class:`~tmhp.compressor_efficiency.CompressorMapScale`, with one factor for
+each of the three quantities. :func:`tmhp.calibrate_compressor` finds
+the level factor of :math:`\eta_{ov}`, ``k_ov``, from a product's published
+operating points (:ref:`ashpb-compressor-calibration`);
+:doc:`/validation/calibrated` shows how the error changes when it is fitted to
+each ASHPB catalogue. The explorer above shows the maps unscaled.
 
 References
 ==========
@@ -284,8 +292,8 @@ Code and data
   rule and the scale factors
   (`source <https://github.com/bet-lab/TMHP/blob/main/src/tmhp/compressor_efficiency.py>`_).
 * `Coefficient archive README
-  <https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2026-11-30/README.md>`_
+  <https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2027-01-01/README.md>`_
   — the data, the fit, its scores, the figures and how to reproduce them.
 * `points.csv
-  <https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2026-11-30/points.csv>`_
+  <https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2027-01-01/points.csv>`_
   — the 134 measured points with their three quantities, as fitted.

@@ -130,7 +130,7 @@ def test_rated_capacity_outside_the_speed_range_is_named_as_such():
     assert "could not bracket" not in message
 
 
-def _overall_rising_with_the_square_of_speed(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+def _overall_rising_with_the_square_of_speed(pressure_ratio: float, rps: float) -> float:
     """A fit whose overall efficiency rises with the square of the speed up to 45 rev/s (0.63 there).
 
     With f_loss 0.1 the discharge enthalpy is h_1 + (h_2s - h_1) / min(0.7, 0.7 (N / 45)^2): the compressor the

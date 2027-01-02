@@ -86,15 +86,15 @@ def test_search_is_not_beaten_by_a_dense_scan():
 def test_request_below_minimum_speed_is_off_and_names_the_floor_capacity():
     """Same convention as ASHP and GSHP: the floor machine runs at rps_min within the nameplate, and a smaller request is off."""
     # The running machine is the undecorated solve (``defrost=False``: no frost mean either,
-    # which this point at -7 degC has).
+    # which this point at -7 degC has). Against a 50 degC tank the discharge temperature refuses this floor.
     model = AirSourceHeatPumpBoiler(ref="R32", defrost=False)
-    result = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
+    result = AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(model, T_tank_w=45.0, T0=-7.0, Q_ref_tank=750.0)
     _assert_running(model, result)
     assert result["capacity_clamped"] == "min"
     assert result["cmp_rpm [rpm]"] == pytest.approx(60.0 * model.rps_min)
     assert 750.0 < result["Q_ref_tank [W]"] <= model.hp_capacity
     # ``analyze_steady`` answers the request with the unit off, and that machine's duty (tmhp.min_capacity).
-    off = _steady(model, T_tank_w=50.0, T0=-7.0, Q_ref_tank=750.0)
+    off = _steady(model, T_tank_w=45.0, T0=-7.0, Q_ref_tank=750.0)
     assert off["failure_reason"] == "compressor_min_speed" and off["capacity_clamped"] == "min"
     assert off["Q_ref_tank [W]"] == 0.0 and off["Q_request [W]"] == 750.0
     assert off["Q_min [W]"] == pytest.approx(result["Q_ref_tank [W]"], rel=1e-9)
@@ -111,14 +111,14 @@ def test_narrow_fan_range_still_finds_the_band(min_fraction):
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
 def test_coil_short_at_every_approach_is_named():
-    # UA_ou 1/7 of the default: even at full airflow and the largest approach
+    # UA_ou 2/13 of the default: even at full airflow and the largest approach
     # the search admits (20 K), the outdoor coil absorbs less than the duty.
-    model = AirSourceHeatPumpBoiler(ref="R32", UA_ou_rated=300.0)
+    model = AirSourceHeatPumpBoiler(ref="R32", UA_ou_rated=325.0)
     opt = model._optimize_operation(50.0, 10000.0, 7.0, flow_state=_FLOW_STATE)
     assert opt.failure_detail == OUTDOOR_COIL_SHORT
     # The machine does not stop: it runs at the largest duty the coil carries
-    # at full airflow and that approach (9000 W), and the coil is what the next
-    # larger duty runs into. (On the earlier efficiency map, at UA_ou 1/14 of
+    # at full airflow and that approach (9375 W; the duty search resolves 1 % of
+    # the request), and the coil is what the next larger duty runs into. (On the earlier efficiency map, at UA_ou 1/14 of
     # the default, the discharge temperature held by wet suction bound first;
     # on the compressor maps of 2026-11-21, #222, the discharge stays below
     # T_dis_max at the coil's limit.)

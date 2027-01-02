@@ -4,89 +4,83 @@
  * No DOM: imported by the docs widget (`compressor-map.js`) and by the
  * agreement test, which runs it under `node`.
  * The rules follow `docs/notes/compressor-map-widget-contract.md`; the
- * Python library (`tmhp.compressor_efficiency`) is the reference:
+ * Python library (`tmhp.compressor_efficiency`) is the reference. With S the
+ * sum of a map's coefficients times its terms (`data.terms`):
  *
- *   each map = its coefficients . its terms, the term names read from
- *   `data.terms` (today: eta_v [1, PR, PR^2, N, N^2, PR*N, T_evap],
- *   f_loss [1, PR, PR^2, N, N^2, PR*N] and, with l = ln r_p,
- *   eta_ov [1, l, l^2, l^3, N, N^2, l*N, T_evap])
+ *   eta_v  = S,     terms [1, PR, PR/n]
+ *   f_loss = S,     terms [1, PR, PR/n]
+ *   eta_ov = w / S, terms [w, p_c, p_c/n, n^2]
+ *
+ * n is the speed over `data.N_ref_rps`, p_c the discharge pressure [bar] and
+ * w the isentropic compression work of 1 m3 of suction gas [bar]. The last
+ * two depend on the refrigerant and on the evaporating temperature
+ * (`stateAt`); a measured point brings its own.
  *
  * Values are returned raw: the cycle's range rule (a value outside its range
  * makes the operating point infeasible) is not applied here.
  */
 
-/**
- * Correctly rounded sum of floats (Shewchuk's partials, as Python's
- * `math.fsum`, which the library uses for the dot products).
- */
-export function fsum(values) {
-    const partials = [];
-    for (let x of values) {
-        let i = 0;
-        for (let y of partials) {
-            if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
-            const hi = x + y;
-            const lo = y - (hi - x);
-            if (lo !== 0) partials[i++] = lo;
-            x = hi;
-        }
-        partials.length = i;
-        partials.push(x);
-    }
-    let n = partials.length;
-    if (n === 0) return 0;
-    let hi = partials[--n];
-    let lo = 0;
-    while (n > 0) {
-        const x = hi;
-        const y = partials[--n];
-        hi = x + y;
-        const yr = hi - x;
-        lo = y - yr;
-        if (lo !== 0) break;
-    }
-    // Round half to even across the remaining partials (as CPython does).
-    if (n > 0 && ((lo < 0 && partials[n - 1] < 0) || (lo > 0 && partials[n - 1] > 0))) {
-        const y = lo * 2;
-        const x = hi + y;
-        const yr = x - hi;
-        if (y === yr) hi = x;
-    }
-    return hi;
-}
-
-function dot(coefficients, terms) {
-    if (coefficients.length !== terms.length) {
-        throw new Error(`coefficient/term length mismatch: ${coefficients.length} vs ${terms.length}`);
-    }
-    return fsum(coefficients.map((c, i) => c * terms[i]));
-}
-
 function finite(x) {
     return typeof x === "number" && Number.isFinite(x);
 }
 
-/**
- * Value of one term name of `data.terms` at (r_p, N, T_evap): "1", "l" (ln r_p),
- * "PR" (r_p), "N", "T_evap", a power "x^k" of one of them, or a product "a*b".
- * Reading the names (not a fixed list) lets a new map form in the JSON work
- * without a code change; an unknown name throws, so a mismatch is loud.
- */
-function termValue(name, vars) {
-    if (name === "1") return 1.0;
-    if (name.includes("*")) return name.split("*").reduce((acc, part) => acc * termValue(part.trim(), vars), 1.0);
-    const m = /^([A-Za-z_]+)(?:\^(\d+))?$/.exec(name);
-    if (!m || !(m[1] in vars)) throw new Error(`unknown map term ${JSON.stringify(name)}`);
-    const v = vars[m[1]];
-    return m[2] === undefined ? v : v ** Number(m[2]);
+/** The value of each term name of `data.terms`. */
+const TERM = {
+    "1": () => 1.0,
+    "PR": (v) => v.PR,
+    "PR/n": (v) => v.PR / v.n,
+    "w": (v) => v.w,
+    "p_c": (v) => v.p_c,
+    "p_c/n": (v) => v.p_c / v.n,
+    "n^2": (v) => v.n * v.n,
+};
+
+/** The sum of a map's coefficients times its terms. A term name this file does not know throws. */
+function termSum(data, quantity, vars) {
+    const names = data.terms[quantity], c = data.coefficients[quantity];
+    if (c.length !== names.length) {
+        throw new Error(`coefficient/term length mismatch: ${c.length} vs ${names.length}`);
+    }
+    return names.reduce((sum, name, i) => {
+        if (!(name in TERM)) throw new Error(`unknown map term ${JSON.stringify(name)}`);
+        return sum + c[i] * TERM[name](vars);
+    }, 0);
 }
 
-/** The term vector of one map, or null when the map has no value there. */
-function termVector(names, PR, N, T) {
-    if (!(finite(PR) && PR > 0 && finite(N))) return null;
-    if (names.some((n) => n.includes("T_evap")) && !finite(T)) return null;
-    const vars = { l: Math.log(PR), PR, N, T_evap: T };
-    return names.map((n) => termValue(n, vars));
+/**
+ * Value at `t` in [0, 1] of the polynomial through `values` at the Chebyshev
+ * points (1 - cos(pi k / (n - 1))) / 2, by the barycentric formula.
+ */
+function chebyshev(values, t) {
+    const last = values.length - 1;
+    let above = 0, below = 0;
+    for (let k = 0; k <= last; k++) {
+        const away = t - (1 - Math.cos((Math.PI * k) / last)) / 2;
+        if (away === 0) return values[k];
+        const weight = ((k % 2 ? -1 : 1) * (k === 0 || k === last ? 0.5 : 1)) / away;
+        above += weight * values[k];
+        below += weight;
+    }
+    return above / below;
+}
+
+/**
+ * Discharge pressure and compression work [bar] of a refrigerant at r_p and a
+ * whole-degree T_evap [degC] of `data.states`. Null where there is no value:
+ * r_p not above 1, or a discharge pressure above the critical pressure.
+ * @returns {{p_c: number, w: number} | null}
+ */
+export function stateAt(data, refrigerant, PR, T_evap_C) {
+    const gas = data.states.refrigerants[refrigerant];
+    const i = data.states.T_evap_C.indexOf(T_evap_C);
+    if (i < 0) throw new Error(`no states at T_evap ${T_evap_C}`);
+    if (!(finite(PR) && PR > 1 && PR <= gas.PR_max[i])) return null;
+    return { p_c: PR * gas.p_evap_bar[i], w: chebyshev(gas.w_bar[i], Math.log(PR) / Math.log(gas.PR_max[i])) };
+}
+
+/** Where eta_ov is highest over r_p and N for a refrigerant at a whole-degree T_evap [degC]: {PR, N_rps}. */
+export function peakAt(data, refrigerant, T_evap_C) {
+    return data.states.refrigerants[refrigerant].peak_eta_ov[data.states.T_evap_C.indexOf(T_evap_C)];
 }
 
 /**
@@ -117,17 +111,23 @@ export function inDomain(data, PR, N_rps, T_evap_C) {
 }
 
 /**
- * Evaluate the three maps at (r_p, N [rev/s], T_evap [degC]).
+ * Evaluate the three maps at (r_p, N [rev/s], T_evap [degC]) and a state
+ * {p_c, w} (`stateAt`, or the one of a measured point); without a state
+ * eta_ov has no value. T_evap enters the data domain only.
  * @returns {{eta_v: number|null, eta_ov: number|null, f_loss: number|null, in_domain: boolean}}
  */
-export function evaluate(data, PR, N_rps, T_evap_C) {
-    const c = data.coefficients;
+export function evaluate(data, PR, N_rps, T_evap_C, state) {
     const in_domain = inDomain(data, PR, N_rps, T_evap_C);
-    const value = (q) => {
-        const t = termVector(data.terms[q], PR, N_rps, T_evap_C);
-        return t === null ? null : dot(c[q], t);
+    if (!(finite(PR) && PR > 0 && finite(N_rps) && N_rps > 0)) {
+        return { eta_v: null, eta_ov: null, f_loss: null, in_domain };
+    }
+    const vars = { PR, n: N_rps / data.N_ref_rps, ...state };
+    return {
+        eta_v: termSum(data, "eta_v", vars),
+        eta_ov: state ? state.w / termSum(data, "eta_ov", vars) : null,
+        f_loss: termSum(data, "f_loss", vars),
+        in_domain,
     };
-    return { eta_v: value("eta_v"), eta_ov: value("eta_ov"), f_loss: value("f_loss"), in_domain };
 }
 
 /**

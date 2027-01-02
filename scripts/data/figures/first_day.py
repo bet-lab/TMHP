@@ -1,4 +1,4 @@
-"""The run of *Run a day*: a tank left alone for 24 hours at 5 °C outdoors."""
+"""The run of *Run a day*: a tank left alone for 24 hours at 7 °C outdoors."""
 
 from __future__ import annotations
 

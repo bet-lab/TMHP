@@ -4,8 +4,8 @@ Two curves, because two different questions get confused with each other.
 
 **Panel (a) -- fixed temperatures.** Hold the source and sink where they are and
 vary the load over the machine's whole range: from the compressor's speed floor
-up to its top speed, or to the speed where another limit holds it first (at
--7/45 °C the discharge temperature). The horizontal axis is the delivered heat
+up to its top speed, or to the speed where another limit holds it first (in
+colder air or with hotter water than here the discharge temperature). The horizontal axis is the delivered heat
 as a share of the most the *same machine delivers at the same temperatures*
 (``Q_max [W]``, the ``capacity_clamped == "max"`` ceiling), not of the 9 kW
 nameplate. The nameplate is a label for one rating point; at these conditions it
@@ -14,9 +14,10 @@ curve cut off at the nameplate shows only the left half of the shape. Each curve
 carries a marker where the nameplate duty falls.
 
 COP rises as load is taken off the maximum: the heat exchangers grow
-relative to the duty while the lift shrinks. The compressor maps take back part
-of that at low speed, not all of it, so with the shipped maps each curve rises
-at every step down to the speed floor (``part-load.rst`` gives the numbers).
+relative to the duty while the lift shrinks. The compressor maps take back more
+than that at low speed, so with the shipped maps each curve peaks at about half
+of the maximum and falls from there to the speed floor, where it ends about a
+quarter below its peak (``part-load.rst`` gives the numbers).
 Where the maps are evaluated outside their data (``efficiency_extrapolated``:
 outside 30-110 rev/s or the measured pressure-ratio and evaporating-temperature
 hull) the curve is dashed; with these conditions that is both ends of each curve.
@@ -45,7 +46,8 @@ duty (``Q_min [W]`` of the off row).
 temperature as it lowers the load, so its four test points are a different curve
 from panel (a): both the duty and the lift fall together. Heat Pump Keymark
 publishes the measured result for thousands of machines, and the modelled
-trajectory has to sit inside that band and rise the same way. The band here is
+trajectory has to sit inside that band and rise the same way. With the shipped
+maps it does so at point A only (``part-load.rst``). The band here is
 the p10-p90 of 9,062 certified air-to-water records, read straight from the
 certificates by ``validation.extraction.keymark_declared``.
 
@@ -121,7 +123,7 @@ SWEEP_CONDITIONS = (
 ENTERING_WATER_CONDITION = (7.0, 30.0)
 #: Requested heat as a share of the maximum capacity at the same temperatures,
 #: from just under the top speed (0.98) down to below the speed floor (0.08; the
-#: floor is 15-17 % of the maximum at these conditions) in steps of 2 %. The top
+#: floor is 12-14 % of the maximum at these conditions) in steps of 2 %. The top
 #: of each curve is not a request *at* the maximum: a request equal to it sits on
 #: the capacity limit, and whether the solver reports it clamped or not differs
 #: between platforms in the last bits. It is a request above it instead

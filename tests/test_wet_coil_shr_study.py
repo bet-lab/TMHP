@@ -203,14 +203,15 @@ def test_net_matched_pass_delivers_the_published_capacity_net_of_the_fan_heat():
     """FTXM42A point 23: the request the harness passes leaves the room 22 W short of the published 4.2 kW."""
     (row,) = study.run_unit("daikin_rxm42a", point_ids=(23,)).itertuples()
     assert row.q_kW == 4.2 and row.shr_catalog == 0.74
-    assert row.net_total_W_wet == pytest.approx(4177.71, abs=0.01) and row.cop_wet == pytest.approx(
-        4.14611, abs=1e-5
-    )  # 4.16152 before #357, 4.23659 before the rating-point LMTD defaults (#311), 4.23667 on the ln PR maps (#247)
+    assert row.net_total_W_wet == pytest.approx(4177.71, abs=0.01)
+    # 4.14611 on the 21-constant maps before #442, 4.16152 before #357, 4.23659 before the rating-point LMTD
+    # defaults (#311), 4.23667 on the ln PR maps (#247)
+    assert row.cop_wet == pytest.approx(4.42589, abs=1e-5)
     assert row.q_request_W_wet_net == pytest.approx(4222.29, abs=0.01)
     assert row.net_total_W_wet_net == pytest.approx(4200.0, rel=study.NET_MATCH_TOL)
-    # 4.15366 before #357, 4.22904 before the rating-point LMTD defaults (#311), 4.22914 on the ln PR
-    # maps (#247)
-    assert row.cop_wet_net == pytest.approx(4.13828, abs=1e-5)
+    # 4.13828 on the 21-constant maps before #442, 4.15366 before #357, 4.22904 before the rating-point LMTD
+    # defaults (#311), 4.22914 on the ln PR maps (#247)
+    assert row.cop_wet_net == pytest.approx(4.42101, abs=1e-5)
     # The COP of a matched row is the published capacity over the model's input.
     assert row.cop_wet_net == pytest.approx(row.net_total_W_wet_net / (row.power_kW_wet_net * 1000.0), rel=1e-9)
     assert row.usable_wet_net and row.failure_wet_net == "none"
@@ -305,18 +306,20 @@ def test_what_the_study_found(committed):
     assert numbers["shr_correlation"] > 0.9 and 0.0 < numbers["shr_error_mean"] < 0.05
     assert numbers["shr_abs_error_mean"] < 0.06
     # ... and the wet coil has the higher COP over these rows: a warmer evaporator, less input on all
-    # of them but one (all but one on the ln PR maps of ossorio-r290-te-2026-11-21, #247; all of them on the
-    # maps before the rating-point LMTD defaults of #311).
+    # of them (all but one on the 21-constant maps before #442 and on the ln PR maps of
+    # ossorio-r290-te-2026-11-21, #247; all of them on the maps before the rating-point LMTD defaults of #311).
     assert numbers["T_evap_rise_wet_minus_dry_K_mean"] > 2.0 and numbers["power_change_wet_vs_dry_pct_mean"] < -8.0
-    assert numbers["rows_wet_draws_more_than_dry"] == 1
-    # The dry coil runs every row low (on the efficiency map of #223; before it the dry bias was within
-    # 3 % of zero and the wet one above +10 %). The wet coil is low on average still, and closer (-15.3 and
-    # -5.4 %; -12.8 and -3.1 % before the rating-point LMTD defaults, #311).
-    assert (committed.cop_dry < committed.cop_target).all()
-    assert numbers["cop_bias_pct_dry"] < -10.0 < -6.0 < numbers["cop_bias_pct_wet"] < 0.0
-    assert numbers["cop_MAPE_pct_wet"] < numbers["cop_MAPE_pct_dry"] == pytest.approx(-numbers["cop_bias_pct_dry"])
+    assert numbers["rows_wet_draws_more_than_dry"] == 0
+    # The dry coil runs every row of the four smaller units low and 33 of the 36 of the largest high (every row low
+    # on the 21-constant maps before #442). The wet coil takes the mean past the catalogue, closer to it, and the
+    # rows further away (-7.8 and +1.6 %; -15.6 and -5.8 % before #442, -15.3 and -5.4 % before #357, -12.8 and
+    # -3.1 % before the rating-point LMTD defaults, #311).
+    high = (committed.cop_dry > committed.cop_target).groupby(committed.slug, sort=False).sum()
+    assert high.to_dict() == {**dict.fromkeys(study.UNITS, 0), "daikin_rxm50a": 33}
+    assert -8.0 < numbers["cop_bias_pct_dry"] < -7.5 < 1.5 < numbers["cop_bias_pct_wet"] < 2.0
+    assert -numbers["cop_bias_pct_dry"] < numbers["cop_MAPE_pct_dry"] < 9.0 < 10.0 < numbers["cop_MAPE_pct_wet"] < 11.0
     assert numbers["bias_shr_correlation_wet"] < numbers["bias_shr_correlation_dry"] < 0.0
-    # Not evenly: the gain grows with the latent load, past the catalogue where it is largest and
+    # Not evenly: the rise grows with the latent load, far past the catalogue where it is largest and
     # hardly off the dry coil's bias where it is smallest.
     bands = study.by_band(committed).set_index("shr_band")
     gain = bands.cop_bias_pct_wet - bands.cop_bias_pct_dry
@@ -324,10 +327,11 @@ def test_what_the_study_found(committed):
     assert (bands.cop_bias_pct_dry < 0.0).all()
     assert bands.cop_bias_pct_wet["below 0.75"] > 0.0 > bands.cop_bias_pct_wet["0.75 to 0.95"]
     assert bands.cop_bias_pct_wet["0.75 to 0.95"] > bands.cop_bias_pct_wet["0.95 and above"] < -10.0
-    # By unit: closer to the catalogue for the four smaller ones, further for the largest.
+    # By unit: closer to the catalogue for the three smaller ones, further for the two largest (until #442 for the
+    # largest only).
     units = study.by_unit(committed).set_index("slug")
     closer = units.cop_MAPE_pct_wet < units.cop_MAPE_pct_dry
-    assert list(closer) == [True, True, True, True, False] and list(units.index) == list(study.UNITS)
+    assert list(closer) == [True, True, True, False, False] and list(units.index) == list(study.UNITS)
     # The indoor conductance trades the ratio against the COP: neither moves without the other.
     assert numbers["cop_bias_pct_wet_ua50"] < numbers["cop_bias_pct_wet"] < numbers["cop_bias_pct_wet_ua200"]
     assert bands.shr_error_wet_ua50["all"] < -0.05 and bands.shr_error_wet_ua200["all"] > 0.05
@@ -336,14 +340,16 @@ def test_what_the_study_found(committed):
 def test_what_matching_the_net_capacity_changes(committed):
     numbers = study.headline(committed)
     # The harness's request leaves the room about 20 W (0.6 %) short of the published capacity,
-    # one row by more than 1 %.
-    assert numbers["net_delivery_short_of_published_W_mean_wet"] == pytest.approx(20.47, abs=0.01)  # 20.38 before #311
-    assert numbers["rows_net_delivery_short_by_more_than_1pct_wet"] == 1
-    # Matched, the request is that much larger and the COP a fifth of a percent lower: the finding stands.
-    assert numbers["request_above_published_W_mean_wet_net"] == pytest.approx(20.4, abs=0.2)
-    assert -0.5 < numbers["cop_change_net_matched_vs_request_pct_mean_wet"] < -0.1
+    # no row by more than 1 % (one row until #442).
+    assert numbers["net_delivery_short_of_published_W_mean_wet"] == pytest.approx(
+        20.02, abs=0.01
+    )  # 20.47 before #442, 20.38 before #311
+    assert numbers["rows_net_delivery_short_by_more_than_1pct_wet"] == 0
+    # Matched, the request is that much larger and the COP a tenth of a percent lower: the finding stands.
+    assert numbers["request_above_published_W_mean_wet_net"] == pytest.approx(20.0, abs=0.2)
+    assert -0.2 < numbers["cop_change_net_matched_vs_request_pct_mean_wet"] < -0.1
     assert numbers["scored_dry_net"] == numbers["scored_wet_net"] == 180
-    assert 0.3 < numbers["cop_bias_pct_dry"] - numbers["cop_bias_pct_dry_net"] < 0.8
+    assert 0.2 < numbers["cop_bias_pct_dry"] - numbers["cop_bias_pct_dry_net"] < 0.7
     assert 0.1 < numbers["cop_bias_pct_wet"] - numbers["cop_bias_pct_wet_net"] < 0.8
     matched = committed[committed.usable_wet_net]
     target = matched.q_kW * 1000.0
@@ -358,24 +364,25 @@ def test_what_the_held_units_show(committed, held):
     units = study.by_unit(held).set_index("slug")
     assert numbers["rows_scored_dry"] == numbers["rows_scored_wet"] == 144
     # The dry bias of the shipped (held) results, and a wet coil that raises it: away from the
-    # catalogue here, where the dry bias is near zero or above it (-1.9 and +6.6 %; -1.7 and +6.8 % before
-    # #357; +0.4 and +8.5 % before the rating-point LMTD defaults, #311).
+    # catalogue here, where the dry bias is above zero (+6.5 and +15.7 %; -1.9 and +6.6 % before #442; -1.7 and
+    # +6.8 % before #357; +0.4 and +8.5 % before the rating-point LMTD defaults, #311).
     assert units.cop_bias_pct_dry["fujitsu_asuh09lpas"] == pytest.approx(
-        -1.94, abs=0.01
-    )  # -1.73 before #357, 0.39 before #311, 0.38 on the ln PR maps (#247)
+        6.50, abs=0.01
+    )  # -1.94 before #442, -1.73 before #357, 0.39 before #311, 0.38 on the ln PR maps (#247)
     assert units.cop_bias_pct_wet["fujitsu_asuh09lpas"] == pytest.approx(
-        1.81, abs=0.05
-    )  # 2.04 before #357, 3.98 before #311
+        9.99, abs=0.05
+    )  # 1.81 before #442, 2.04 before #357, 3.98 before #311
     assert units.cop_bias_pct_dry["fujitsu_asuh12lpas"] == pytest.approx(
-        6.56, abs=0.01
-    )  # 6.79 before #357, 8.47 before #311
+        15.71, abs=0.01
+    )  # 6.56 before #442, 6.79 before #357, 8.47 before #311
     assert units.cop_bias_pct_wet["fujitsu_asuh12lpas"] == pytest.approx(
-        12.56, abs=0.05
-    )  # 12.82 before #357, 14.41 before #311
-    # The wet coil raises both units; on the ASUH09LPAS it crosses zero to about the same distance (until #357 it
-    # ended further from zero than it began), so "away from the catalogue" is the error over both units.
+        21.44, abs=0.05
+    )  # 12.56 before #442, 12.82 before #357, 14.41 before #311
+    # The wet coil raises both units from above zero, so "away from the catalogue" holds for each of them (between
+    # #357 and #442 it took the ASUH09LPAS across zero to about the same distance), and for the rows of both.
     for slug in ("fujitsu_asuh09lpas", "fujitsu_asuh12lpas"):
-        assert units.cop_bias_pct_wet[slug] > units.cop_bias_pct_dry[slug]
+        assert units.cop_bias_pct_wet[slug] > units.cop_bias_pct_dry[slug] > 0.0
+        assert units.cop_MAPE_pct_wet[slug] > units.cop_MAPE_pct_dry[slug]
     assert numbers["cop_MAPE_pct_wet"] > numbers["cop_MAPE_pct_dry"]
     # No row publishes a ratio of 0.95 or more: that band is empty, and its statistics undefined.
     bands = study.by_band(held).set_index("shr_band")
@@ -640,8 +647,15 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert below_minimum and inside_step
     gain = bands.cop_bias_pct_wet - bands.cop_bias_pct_dry
     low_band = bands.loc["0.95 and above"]
-    # "19 to 20 % low with either coil" (15 to 17 % before the rating-point LMTD defaults, #311)
-    assert -20.5 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -18.0
+    # (19 to 20 % before #442, 15 to 17 % before the rating-point LMTD defaults, #311)
+    assert -15.0 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -13.0
+    # "less on all 180 rows" and "more than 1 % less on no row"
+    assert fewer == len(both) and numbers["rows_net_delivery_short_by_more_than_1pct_wet"] == 0
+    # "the mean moves towards the catalogue, the rows on average away from it", and "more than their mean bias"
+    assert abs(numbers["cop_bias_pct_wet"]) < abs(numbers["cop_bias_pct_dry"]) < gain["all"]
+    assert numbers["cop_MAPE_pct_wet"] > numbers["cop_MAPE_pct_dry"]
+    # "a dry-coil bias above zero for both units"
+    assert (study.by_unit(held).cop_bias_pct_dry > 0.0).all()
     for sentence in (
         f"gives {numbers['shr_model_net_mean']:.2f} against the published {numbers['shr_catalog_mean']:.2f} on average, "
         f"with a mean absolute difference of {numbers['shr_abs_error_mean']:.3f} and a correlation of "
@@ -659,14 +673,15 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"{below_one} of its {numbers['rows_published_ratio_at_least_095']} rows publish a ratio below 1, and the "
         f"model's coil condenses water on {numbers['rows_published_ratio_at_least_095_with_latent_heat']} of them",
         f"runs its evaporator {numbers['T_evap_rise_wet_minus_dry_K_mean']:.1f} K warmer than the dry one for the "
-        f"same total heat and draws {-numbers['power_change_wet_vs_dry_pct_mean']:.1f} % less — less on {fewer} of "
-        f"the {numbers['rows_scored_wet']} rows",
+        f"same total heat and draws {-numbers['power_change_wet_vs_dry_pct_mean']:.1f} % less — less on all {fewer} "
+        f"rows",
         f"The bias goes from {_signed(numbers['cop_bias_pct_dry'])} % to {_signed(numbers['cop_bias_pct_wet'])} % and "
         f"the mean absolute error from {numbers['cop_MAPE_pct_dry']:.1f} % to {numbers['cop_MAPE_pct_wet']:.1f} %",
         f"{gain['below 0.75']:.1f} points where the published ratio is below 0.75, {gain['0.95 and above']:.1f} points "
         f"at 0.95 and above",
         f"{_signed(bands.cop_bias_pct_wet['below 0.75'])} % where the published ratio is below 0.75, "
         f"{_signed(bands.cop_bias_pct_wet['0.95 and above'])} % at 0.95 and above",
+        f"run {-low_band.cop_bias_pct_wet:.0f} to {-low_band.cop_bias_pct_dry:.0f} % low with either coil",
         f"goes from *r* = {_signed(numbers['bias_shr_correlation_dry'], 2)} to "
         f"{_signed(numbers['bias_shr_correlation_wet'], 2)}",
         f"By unit the dry coil runs from {_signed(small.cop_bias_pct_dry)} % (2.0 kW) to "
@@ -680,7 +695,7 @@ def test_docs_prose_quotes_the_study(committed, held):
         # The capacity the comparison runs at.
         f"receives {numbers['net_delivery_short_of_published_W_mean_wet']:.1f} W "
         f"({numbers['net_delivery_short_of_published_pct_mean_wet']:.2f} %) less than published on average, and more "
-        f"than 1 % less on {numbers['rows_net_delivery_short_by_more_than_1pct_wet']} row",
+        f"than 1 % less on no row",
         f"({numbers['request_above_published_W_mean_wet_net']:.1f} W more on average) the COP is "
         f"{-numbers['cop_change_net_matched_vs_request_pct_mean_wet']:.2f} % lower: the bias is "
         f"{_signed(numbers['cop_bias_pct_dry_net'])} % dry and {_signed(numbers['cop_bias_pct_wet_net'])} % wet, on "

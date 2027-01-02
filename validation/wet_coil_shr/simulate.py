@@ -59,8 +59,8 @@ it meets it only as an on/off mean.
              (:data:`NET_MATCH_TOL`), and the 1 % shortfall test is applied to
              the net delivery. The COP is then the published capacity over
              the model's input. FTXM42A point 23: a request of 4 200 W
-             delivers 4 177.7 W net at a COP of 4.237; matched, the request is
-             4 222.3 W and the COP 4.229.
+             delivers 4 177.7 W net at a COP of 4.426; matched, the request is
+             4 222.3 W and the COP 4.421.
 
 Boundaries of the comparison
 ----------------------------

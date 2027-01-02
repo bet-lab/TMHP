@@ -1,5 +1,10 @@
 # Default compressor efficiency maps: Ossorio R290 scroll, PR quadratics for eta_v and f_loss (2026-11-30)
 
+> **Replaced on 2027-01-01 by `ossorio-r290-2027-01-01/`** (#442): three equations with ten constants in all instead
+> of these polynomials with 21. This folder is kept as a record. `validation/compressor_maps/ossorio_te/` now writes
+> the newer folder; the commands below, and the comparison scripts `form_compare.py`, `form_review.py` and
+> `te_error_figures.py`, run at commit `5d73f074`, the last one before the change.
+
 The library's default compressor efficiency models (`src/tmhp/compressor_efficiency.py`,
 `COEFFICIENT_VERSION = "ossorio-r290-2026-11-30"`). They replace `ossorio-r290-te-2026-11-21/`, whose
 three maps were all cubic in ln PR. Same data, same axes; only the pressure-ratio basis of `eta_v` and

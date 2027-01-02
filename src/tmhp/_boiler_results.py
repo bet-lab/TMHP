@@ -49,6 +49,38 @@ TIME_KEYS: tuple[str, ...] = ("time [s]", "time [h]")
 _HEAT_KEY = "Q_ref_tank [W]"
 
 
+def seconds_since_previous_row(df: pd.DataFrame) -> pd.Series:
+    """Time from the step of the row above to the step of each row [s], NaN where no step precedes the row.
+
+    Read from ``time [s]``, or ``time [h]`` where that is missing, as a column
+    or as the index, or from a pandas time index, so it belongs to the frame and
+    not to the run the model made last. No step precedes the first row, a row
+    whose time is not later than the row above (the first row of a run appended
+    to another), and any row of a frame without a time (steady points).
+
+    A row's time is the start of its step and its tank temperature the end, so
+    this is the length of the step only where the steps are equally long, as in
+    every ``analyze_dynamic`` run.
+    """
+    import pandas as pd
+
+    units = {"time [s]": 1.0, "time [h]": cu.h2s}
+    index = df.index.to_timestamp() if isinstance(df.index, pd.PeriodIndex) else df.index
+    key = next((k for k in units if k in df.columns or index.name == k), None)
+    if key in df.columns:
+        times = df[key]
+    elif key is not None or isinstance(index, pd.DatetimeIndex | pd.TimedeltaIndex):
+        times = pd.Series(index, index=df.index)
+    else:
+        return pd.Series(math.nan, index=df.index)
+    elapsed = times.diff()
+    if pd.api.types.is_timedelta64_dtype(elapsed):  # dates or time spans, whatever they are called
+        elapsed = elapsed.dt.total_seconds()
+    else:
+        elapsed = elapsed * (units[key] if key else 1.0)
+    return elapsed.where(elapsed > 0)
+
+
 def _running(result: Mapping[str, Any]) -> bool:
     return bool(result.get("hp_is_on", False)) and result.get("failure_reason", "none") == "none"
 

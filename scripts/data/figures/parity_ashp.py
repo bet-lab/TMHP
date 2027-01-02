@@ -92,8 +92,8 @@ def build() -> dict[str, Any]:
                 "unit": "%",
                 "digits": 1,
                 "height": 280,
-                "domain": [-30, 30],
-                "ticks": [-30, -20, -10, 0, 10, 20, 30],
+                "domain": [-30, 40],
+                "ticks": [-30, -20, -10, 0, 10, 20, 30, 40],
                 "limits": [{"value": 0, "label": "Catalogue"}],
             }
         ],

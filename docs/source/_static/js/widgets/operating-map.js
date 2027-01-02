@@ -211,7 +211,7 @@
     const domain = () => [current().columns[0].at, current().columns.at(-1).at];
     const current = () => machine.cases[chosen.get(machine.name)];
     const link = (entry, text) => entry.section ? html("a", { href: new URL(entry.section, site).href }, text) : text;
-    const digits = () => machine.top < 10 ? 2 : 1;
+    const digits = () => machine.step < 0.5 ? 2 : 1;
     const degrees = value => number(value) + "\u00a0°C";
     const kilowatts = value => number(value, digits()) + "\u00a0kW";
 

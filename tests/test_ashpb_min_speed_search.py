@@ -63,15 +63,15 @@ def _running(model: AirSourceHeatPumpBoiler, **point: float) -> dict:
 
 @pytest.fixture(scope="module")
 def floor_scan(model) -> list[dict]:
-    """Operating points on the speed floor over the outdoor approach, every 0.25 K from the 5.5 K the superheat needs.
+    """Operating points on the speed floor over the outdoor approach, every 0.2 K from the 5.5 K the superheat needs.
 
     With the outdoor air's humidity, as ``analyze_steady`` solves them (the wet outdoor coil, #279).
     """
     rows = []
     w_ou_a_in = model._outdoor_humidity_ratio(_POINT["T0"], None)
-    for k in range(22, 81):
+    for k in range(73):
         perf = model._calc_state(
-            0.25 * k,
+            5.5 + 0.2 * k,
             _POINT["T_tank_w"],
             _POINT["Q_ref_tank"],
             _POINT["T0"],
@@ -82,7 +82,7 @@ def floor_scan(model) -> list[dict]:
             continue
         assert perf["capacity_clamped"] == "min"
         rows.append(perf)
-    assert len(rows) >= 8  # the band is about 2 K wide here with the wet outdoor coil
+    assert len(rows) >= 8  # the band is about 1.7 K wide here with the wet outdoor coil
     return rows
 
 

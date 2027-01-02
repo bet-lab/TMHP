@@ -74,6 +74,7 @@ from .compressor_efficiency import (
     COEFFICIENT_VERSION,
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     resolve_scale,
 )
 from .compressor_envelope import RATED_SPEED_SEARCH_MAX, check_rated_condensing, default_rps_max
@@ -447,17 +448,20 @@ def _solve(
                 is_active=True,
             )
         states = cycle_properties[Q_other]
-        PR = states["P_ref_cmp_out [Pa]"] / states["P_ref_cmp_in [Pa]"]
+        P_cond = states["P_ref_cmp_out [Pa]"]
+        PR = P_cond / states["P_ref_cmp_in [Pa]"]
         h1 = states["h_ref_cmp_in [J/kg]"]
-        dh_isen = states["h_ref_cmp_out [J/kg]"] - h1
+        h2s = states["h_ref_cmp_out [J/kg]"]
+        dh_isen = h2s - h1
         h3 = states["h_ref_exp_in [J/kg]"]
         h4 = states["h_ref_exp_out [J/kg]"]
         rho = states["rho_ref_cmp_in [kg/m3]"]
         # The states were solved with eta_ov = 1 and f_loss = 0, so
         # h_ref_cmp_out is the isentropic discharge enthalpy.
+        work = compression_work(rho, h1, h2s)
 
         def duties(rps: float) -> tuple[float, float, float, Any]:
-            eta = scale.evaluate(PR, rps, T_evap_K)
+            eta = scale.evaluate(PR, rps, P_cond, work)
             m_dot = V_cmp_ref * rho * eta.eta_v * rps
             # energy balance: h2 = h1 + (E_cmp - Q_cmp_loss) / m_dot
             h2 = h1 + (1.0 - eta.f_loss) * dh_isen / eta.eta_ov
@@ -468,7 +472,7 @@ def _solve(
             # With raw speed-dependent maps, condenser duty can decrease before
             # rising again, so its value at rps_min is not a lower capacity
             # bound.
-            eta = scale.evaluate(PR, rps, T_evap_K)
+            eta = scale.evaluate(PR, rps, P_cond, work)
             m_dot = V_cmp_ref * rho * eta.eta_v * rps
             return float(m_dot * (h1 - h4) - Q_evap)
 

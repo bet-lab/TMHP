@@ -119,8 +119,9 @@ def test_default_machines_run_their_brine_rating_points(machines):
     # 3.870 and 2.651 with the earlier compressor map, a 5 K tank coil without circulating water and
     # 42 cm3/rev per 9 kW; with the rotary-compressor model, the plate condenser and the catalogue
     # displacement 3.473 and 2.405; with the default maps of #217 3.382 and 2.359, 3.376 and 2.355
-    # with the rating-point LMTD defaults (#311), and 3.380 and 2.361 with the 5 K superheat (#357).
-    for T_tank, cop_sys in ((35.0, 3.380), (55.0, 2.361)):
+    # with the rating-point LMTD defaults (#311), 3.380 and 2.361 with the 5 K superheat (#357), and
+    # 3.441 and 2.363 with the ten-constant maps (#442).
+    for T_tank, cop_sys in ((35.0, 3.441), (55.0, 2.363)):
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
             warnings.simplefilter("error", OperatingLimitWarning)
@@ -138,8 +139,9 @@ def test_default_machines_run_their_brine_rating_points(machines):
     # 4.139 before the rotary-compressor default efficiencies and the approach-temperature conductances;
     # 3.697 and 4.265 with them, 3.632 and 4.002 with the default maps of #217; 3.558 and 3.959 with the
     # rating-point LMTD defaults (#311), whose ground and indoor coils are 6 and 12 % smaller. The 2 kW
-    # point runs at the 5.5 K ground-side approach its superheat needs, 3.792 with it (#373).
-    for load, cop_sys in ((-4000.0, 3.558), (-2000.0, 3.792)):
+    # point runs at the 5.5 K ground-side approach its superheat needs, 3.792 with it (#373). 3.873 and
+    # 3.968 with the ten-constant maps (#442).
+    for load, cop_sys in ((-4000.0, 3.873), (-2000.0, 3.968)):
         r = _quiet(gshp.analyze_steady, Q_r_iu=load, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
         assert r["failure_reason"] == "none" and r["capacity_clamped"] is None
         assert r["cop_sys [-]"] == pytest.approx(cop_sys, rel=2e-3)

@@ -197,7 +197,7 @@ def _tank_run(dt: float, hours: float, draw_m3s: float, **kw) -> tuple[GroundSou
 
 
 def test_whole_tank_coil_pays_for_the_condenser_its_run_had(tank_page: str) -> None:
-    """'a coil over the whole tank, 55 to 65 °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at
+    """'a coil over the whole tank, 55 to 65 °C without a draw, takes 0.414 kWh at 60 s steps and 0.413 kWh at
     600 s, as the lumped tank does': the default set points, one hour from the lower one. The charge ends at the
     upper one in the first step at 600 s and in the ninth at 60 s; the hour holds the whole charge at both."""
     low, high, e_short, dt_short, e_long, dt_long = _sentence(
@@ -219,7 +219,7 @@ def test_whole_tank_coil_pays_for_the_condenser_its_run_had(tank_page: str) -> N
 
 def test_top_coil_held_at_the_envelope_stop_does_not_depend_on_the_step(tank_page: str) -> None:
     """'With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh), and so
-    does the electricity (0.0888 and 0.0887 kWh)': from 55 degC, without a draw."""
+    does the electricity (0.0914 and 0.0913 kWh)': from 55 degC, without a draw."""
     hours, dt_short, dt_long, heat, e_short, e_long = _sentence(
         tank_page,
         "With a top coil, R290, over {} h the heat delivered agrees from {} s to {} s steps ({} kWh), "
@@ -235,8 +235,8 @@ def test_top_coil_held_at_the_envelope_stop_does_not_depend_on_the_step(tank_pag
 def test_draining_top_coil_agrees_between_the_steps(tank_page: str) -> None:
     """'Results of a multi-node tank agree between 60 s and 600 s steps within about 2 % of heat and 5 % of
     electricity ... (``tank_model="stratified"`` with a top coil, R290, mixed water drawn at 6 L/min for an hour: the
-    tank gives 206 and 210 L of it and is refilled with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and
-    2.13 kWh of electricity)': one hour from 55 degC. The draw is of mixed water (``dV_mix_w_out [m3/s]``); the tank
+    tank gives 206 and 210 L of it and is refilled with as much as it gives; 5.85 and 5.98 kWh of heat, 2.10 and
+    2.18 kWh of electricity)': one hour from 55 degC. The draw is of mixed water (``dV_mix_w_out [m3/s]``); the tank
     gives part of it (``dV_tank_w_out [m3/s]``) and takes in the same flow in every step (``dV_tank_w_in [m3/s]``)."""
     figures = _sentence(
         tank_page,
@@ -376,7 +376,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     }
     header = [cell.strip("`") for cell in rows["Request"]]
     assert header == list(keys)
-    requests = {"200 W": 200.0, "900 W": 900.0, "960 W (just above ``Q_min``)": 960.0, "2 000 W": 2000.0}
+    requests = {"200 W": 200.0, "900 W": 900.0, "990 W (just above ``Q_min``)": 990.0, "2 000 W": 2000.0}
     assert list(rows)[1:] == list(requests)
     for label, request in requests.items():
         row = gshp.analyze_steady(Q_r_iu=-request, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
@@ -389,7 +389,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
                 _quotes(re.sub(r"[ W]|\(off\)", "", cell), number, f"gshp.rst, off row, {label}, {name}")
             else:
                 _quotes(re.sub(r"[ W]", "", cell), number, f"gshp.rst, speed-floor table, {label}, {name}")
-        if request < 960.0:
+        if request < 990.0:
             assert row["failure_reason"] == "compressor_min_speed" and row["Q_unmet [W]"] == request
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")
     off = gshp.analyze_steady(Q_r_iu=-200.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
@@ -397,7 +397,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     # The sentence above the table repeats two of its cells.
     lowest, higher, at = _sentence(gshp_page, "and the COP falls ({} against {} at {} kW).")
     assert at == "2"
-    assert (lowest, higher) == (rows["960 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
+    assert (lowest, higher) == (rows["990 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
 
 
 def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
@@ -520,13 +520,13 @@ def test_default_mode_reduces_the_duty_on_an_undersized_ground_exchanger() -> No
         assert 0.0 < abs(row[delivered]) < request
         assert abs(row[delivered]) == pytest.approx(row["Q_max [W]"])
     # The search need not reach the largest duty that runs: GSHPB with a 15 rev/s floor through 100 W/K
-    # is asked for 3 kW and runs at the duty its search finds, below a smaller request that runs as asked.
+    # is asked for 8 kW and runs at the duty its search finds, below a smaller request that runs as asked.
     small = GroundSourceHeatPumpBoiler(UA_ground=100.0, rps_min=15.0)
-    found = small.analyze_steady(35.0, 10.0, 3000.0)
-    asked = small.analyze_steady(35.0, 10.0, 2600.0)
+    found = small.analyze_steady(35.0, 10.0, 8000.0)
+    asked = small.analyze_steady(35.0, 10.0, 2625.0)
     assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
     assert asked["failure_reason"] == "none" and asked["capacity_clamped"] is None
-    assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2600.0)
+    assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2625.0)
     # Off where the search finds no smaller duty that runs.
     (gshp_reason,) = re.findall(r"GSHP reports ``(\w+)`` and GSHPB ``\w+``", page)
     (gshpb_reason,) = re.findall(r"GSHP reports ``\w+`` and GSHPB ``(\w+)``", page)

@@ -45,6 +45,7 @@ from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .compressor_efficiency import (
     CompressorMapScale,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -1781,9 +1782,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ratio_P_cmp = P_cond / P_evap if P_evap > 0 else self.PR_cycle_min
 
         scale = self.compressor_scale
+        work = compression_work(rho_in, h_cmp_in, h_ref_cmp_out_isen)
 
         def _residual_rps(rps):
-            eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+            eta_r = scale.evaluate(ratio_P_cmp, rps, P_cond, work)
             h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_ref_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
 
             dh_cond_local = h_cmp_out_local - h_exp_in
@@ -1797,7 +1799,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(_residual_rps, self.rps_min, self.rps_max)
 
-        eta = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
+        eta = scale.evaluate(ratio_P_cmp, cmp_rps, P_cond, work)
 
         cs = with_discharge_state(cs, h_ref_cmp_out_isen, eta.eta_ov, eta.f_loss, self.ref)
 
@@ -2381,8 +2383,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if float(again.fun) < float(result.fun):
                 result = again
         # At the lowest speed the request is met along a line the simplex
-        # contracts against: 25 % above the least input for a default 7 kW
-        # R32 unit, 1226 W at -4/23 degC. The line is solved.
+        # contracts against: 13 % above the least input for a default 7 kW
+        # R32 unit, 1265 W at -4/24 degC. The line is solved.
         ended = _state(result.x)
         held = controlled_at_lowest_speed(result.x)
         if (
@@ -2752,8 +2754,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: point -- the point of the largest capacity, above which no duty runs
     #: -- this is what one search found: a larger duty can run at other
     #: approaches (a 10 kW unit whose outdoor fan runs at no less than 90 %
-    #: of its largest flow, outdoor -10 degC, room 21 degC saturated: 17.4 to
-    #: 20.5 kW end so at the widest indoor approach, and 22.5 kW runs at a
+    #: of its largest flow, outdoor -10 degC, room 21 degC saturated: 17.9 to
+    #: 19.6 kW end so at the widest indoor approach, and 22.5 kW runs at a
     #: narrower one). It names no limit of the machine
     #: (:attr:`_LIMIT_REASONS`), so the ceiling search looks above it before
     #: it settles; the binding of a ceiling it does settle under is the
@@ -2811,8 +2813,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         to: on the pressure-ratio floor the condensing temperature is held
         above the outdoor air by more than the approach asked for (room 35
         °C, outdoor 20 °C: 21.4 K whatever approach below it is asked), so a
-        coil that is short there -- by 5.7 % for a 10 kW unit at 22.7 kW --
-        needs that difference times duty over capacity, 22.7 K. Scaling the
+        coil that is short there -- by 4.5 % for a 10 kW unit at 22.7 kW --
+        needs that difference times duty over capacity, 22.4 K. Scaling the
         approach asked for instead moves it by that shortfall a step from
         wherever the search started, which need not arrive (it did not at
         the 0.8 % a step of the efficiency models before #223). Without
@@ -3293,7 +3295,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         runs where the other found none -- both fans held at one flow on
         the pressure-ratio floor leave a window of duties a fraction of a
         percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:
-        13.71 to 13.74 kW). That point (:meth:`_low_load_point`) is a
+        13.90 to 13.92 kW). That point (:meth:`_low_load_point`) is a
         duty that runs, so the ceiling is not below it: the duties between
         it and ``q_top`` are bisected with the ordinary search
         (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects
@@ -3342,8 +3344,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         With a fan held at one flow the ordinary search of a request
         (:class:`_NarrowFanSearch`) finds those states, and a request
         between the two is delivered in full (10 kW unit with its indoor fan
-        held, outdoor -10 degC, room 35 degC saturated: 34.99 kW at the
-        least-lift point, 35.38 kW delivered on request). The ceiling is
+        held, outdoor -10 degC, room 35 degC saturated: 35.05 kW at the
+        least-lift point, 35.49 kW delivered on request). The ceiling is
         therefore what that search delivers flat out, where it is more and
         the state is one :meth:`_calc_state` reproduces as a request
         (:meth:`_delivering_state`).
@@ -3418,8 +3420,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (:meth:`_optimize_operation`, which solves both coils' flow limits
         together for such fans: :class:`_NarrowFanSearch`). Default 4 kW
         unit with its outdoor fan held at its largest flow, outdoor 15 degC,
-        room 35 degC saturated: the least-lift point exists between 12.2 and
-        13.7 kW only, while every duty from 3.93 kW up runs.
+        room 35 degC saturated: the least-lift point exists between 11.8 and
+        13.2 kW only, while every duty from 3.89 kW up runs.
 
         Returns what a trial of the ceiling search returns
         (:meth:`_largest_deliverable_duty`): the approaches and the state
@@ -3502,9 +3504,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         bands with a gap between them in which the compressor is flat out at
         the widest indoor approach (a 7 kW unit whose outdoor fan runs at no
         less than 85 % of its largest flow, outdoor -10 degC, room 21 degC
-        saturated: 9.1 to 12.2 kW and 14.3 to 16.2 kW), and the ladder finds
+        saturated: 9.0 to 12.6 kW and 13.5 to 17.1 kW), and the ladder finds
         the lower one. The search that ends short of the top is flat out in
-        the upper one -- 16.16 kW there -- so that duty, a hair under it, is
+        the upper one -- 17.10 kW there -- so that duty, a hair under it, is
         tried as well where it lies above what the search found, and the
         bisection is repeated from it. It is one more duty to try: the
         ceiling is never below the one found without it.
@@ -3586,7 +3588,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if perf_lo is None:
             # No rung runs. The duties that run, if any, are a band no rung
             # fell in (both fans at one airflow, outdoor 15 degC, room 35
-            # degC saturated: 12.2 to 13.7 kW of a 4 kW unit), so each gap
+            # degC saturated: 11.8 to 13.2 kW of a 4 kW unit), so each gap
             # between two rungs under the smallest duty a limit refuses is
             # looked into, from the top. Two rungs refused from below (the
             # fans' smallest airflows) end the sweep: nothing under them
@@ -3700,12 +3702,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         The search samples the duty, and the limits are not monotone in it, so
         a larger duty that runs can be missed.
 
-        The ceiling is not the largest heat any approach pair delivers at
-        ``rps_max``. An adiabatic compressor turns its losses into delivered
-        heat, so starving the outdoor coil of air (a lower evaporating
-        pressure, a higher pressure ratio, a lower overall efficiency) can
-        raise the heating duty a little while the COP collapses; no unit runs
-        its fans that way.
+        With less air over a coil the unit delivers no more heat at
+        ``rps_max``: the larger pressure ratio adds heat of compression, but
+        the compressor moves less refrigerant, so the heating duty falls and
+        the COP with it.
 
         .. warning::
 
@@ -3784,12 +3784,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             up to the ceiling, as it usually does. With a wet coil it can
             drop just below the ceiling, where the evaporating temperature
             reaches 0.01 degC: the condensate freezes from there on and the
-            latent share steps up (10 kW unit, 15 degC outdoor, 27 degC room
-            at 40 %: 12,431 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
+            latent share steps up (10 kW unit, 18 degC outdoor, 27 degC room
+            at 40 %: 12,376 W at the 19.1 kW ceiling, 12,796 W at 18.9 kW). A
             unit with a fan held at one flow, too, can take more sensible
             heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
-            outdoor, saturated 35 degC room: 2,518 W at the 12.9 kW ceiling,
-            2,535 W at 12.8 kW). So it is not to be read as the largest
+            outdoor, saturated 35 degC room: 2,581 W at the 13.2 kW ceiling,
+            2,592 W at 13.1 kW). So it is not to be read as the largest
             sensible load a unit can meet.
 
         Notes
@@ -3812,7 +3812,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its coil one approach temperature per duty. On the pressure-ratio
         floor, with both fans held, the duties that run in continuous
         operation can then be a window a fraction of a percent wide (4 kW
-        unit, 8 degC outdoor, room 35 degC saturated: 13.71 to 13.74 kW),
+        unit, 8 degC outdoor, room 35 degC saturated: 13.90 to 13.92 kW),
         or none. The searches sample the duty -- a ladder and a
         bisection, to ``rel_tol`` here -- and can miss a window narrower
         than the spacing of their samples. The result is then
@@ -4001,11 +4001,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         clear of its own limits and the other fan has a range to choose from:
         the indoor coil at its largest airflow and widest approach fixes the
         duty, while the outdoor fan can still trade its own power against the
-        compressor's (default 4 kW unit at 7 degC: 1.3 % of the input). The
-        ceiling duty is therefore solved the ordinary way, so that the row is
-        the one a request arriving at the ceiling from below ends at. At the
-        speed ceiling or on an envelope limit the least-lift point is the only
-        one that delivers the duty, and this is not called.
+        compressor's (default 10 kW unit, outdoor and room at 20 degC: 0.2 %
+        of the input). The ceiling duty is therefore solved the ordinary way,
+        so that the row is the one a request arriving at the ceiling from
+        below ends at. At the speed ceiling or on an envelope limit the
+        least-lift point is the only one that delivers the duty, and this is
+        not called.
         """
         delivered = abs(float(result.get("Q_ref_iu [W]", 0.0)))
         power = float(result.get("E_tot [W]", math.nan))
@@ -4184,7 +4185,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (:attr:`_MIN_AIRFLOW`), as that of a request too small for the coil
         does (a unit with both fans held at one flow, on the pressure-ratio
         floor: 4 kW unit, outdoor 0 degC, room 35 degC at 50 %, 12 kW against
-        a flat-out 11.90 kW). The flat-out state of the condition -- one
+        a flat-out 11.85 kW). The flat-out state of the condition -- one
         solve (:meth:`_largest_airflow_point`), not the search of the ceiling
         -- tells them apart: at or under the request, the unit runs there as
         for any request above its ceiling
@@ -4244,9 +4245,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         run are, if any do. With a fan held at one flow on the
         pressure-ratio floor they can be a window narrower than
         :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8
-        degC, room 35 degC saturated: 13.71 to 13.74 kW, 0.22 %), which the
-        bracket then closes around without a trial inside it (a 13.0 kW
-        request ended between 13,703.1 and 13,742.2 W). A wet cooling point
+        degC, room 35 degC saturated: 13.90 to 13.92 kW, 0.15 %), which the
+        bracket then closes around without a trial inside it (a 13.3 kW
+        request ends between 13,887.5 and 13,924.2 W). A wet cooling point
         whose bracket closes with nothing running is therefore bisected on
         to :attr:`_FLOOR_FINE_REL_TOL`, two or three trials more. Where a
         duty ran at the first width nothing changes, and the dry search, and
@@ -4338,7 +4339,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         point: fans with a high smallest airflow leave no continuous wet duty
         under twice the nameplate in mild weather (default 4 kW unit with
         both smallest flows at 65 % of the largest, outdoor 15 degC, room 35
-        degC saturated: 8.12 kW), and the climb ends on a duty that runs or
+        degC saturated: 8.16 kW), and the climb ends on a duty that runs or
         on one refused from above. The dry coil's climb, and heating's, ends
         where it did.
         """
@@ -4604,8 +4605,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rows included). A unit with a fan held at one flow repeats it to the
         scatter of its own rows: its search can end on either of two
         operating points for duties one rounding apart (4 kW unit with the
-        indoor fan held, 30/30 degC, 2,250.127 W: 339.1 W of input with
-        24.8 W at the outdoor fan, or 340.2 W with 31.9 W).
+        indoor fan held, 30/30 degC, 2,250 W: 391.8 W of input with
+        25.2 W at the outdoor fan, or 393.5 W with 33.9 W).
 
         The search ends without a match on
 
@@ -4635,8 +4636,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
           ``Q_unmet [W]``. A unit with its outdoor fan held at one flow can
           pass from one indoor airflow to another between two neighbouring
           coil duties, and its net sensible heat with it (4 kW unit, 30 degC
-          outdoor, room 35 degC at 50 %: 2,251 W at a coil duty of 3,957 W,
-          3,152 W at 3,958 W); a request between the two is answered with
+          outdoor, room 35 degC at 50 %: 2,249 W at a coil duty of 3,953 W,
+          3,139 W at 3,954 W); a request between the two is answered with
           the lower row.
         """
         validate_steady(locals())
@@ -4875,8 +4876,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         neighbouring duties are not neighbours themselves -- a unit with its
         outdoor fan held at one flow whose operating point passes from one
         indoor airflow to another between two duties (4 kW unit, 30 degC
-        outdoor, room 35 degC at 50 %: 2,251 W of net sensible heat at a
-        coil duty of 3,957 W, 3,152 W at 3,958 W) has no duty for a request
+        outdoor, room 35 degC at 50 %: 2,249 W of net sensible heat at a
+        coil duty of 3,953 W, 3,139 W at 3,954 W) has no duty for a request
         between the two.
 
         The trials of a wet cooling condition share what its searches find

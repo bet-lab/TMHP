@@ -131,10 +131,10 @@ def test_the_correlation_is_one_state_for_every_candidate():
     "point",
     [
         {"T_tank_w": 45.0, "T0": 2.0, "Q_ref_tank": 6000.0},  # the 6 kW point of #280
-        {"T_tank_w": 35.0, "T0": 2.0, "Q_ref_tank": 2900.0},  # on the speed floor, the outdoor fan turned down
-        {"T_tank_w": 35.0, "T0": 0.0, "Q_ref_tank": 15000.0},  # held at the speed ceiling
-        {"T_tank_w": 55.0, "T0": -15.0, "Q_ref_tank": 15000.0},  # reduced onto the envelope
-        {"T_tank_w": 45.0, "T0": 4.9, "Q_ref_tank": 8000.0, "RH_out": 0.6},  # coil above 0 degC
+        {"T_tank_w": 35.0, "T0": 2.0, "Q_ref_tank": 3000.0},  # on the speed floor, the outdoor fan turned down
+        {"T_tank_w": 35.0, "T0": 0.0, "Q_ref_tank": 24000.0},  # held at the speed ceiling
+        {"T_tank_w": 55.0, "T0": -20.0, "Q_ref_tank": 15000.0},  # reduced onto the envelope
+        {"T_tank_w": 45.0, "T0": 4.9, "Q_ref_tank": 8000.0, "RH_out": 0.6},  # coil above the frost point of the air
         {"T_tank_w": 45.0, "T0": 7.0, "Q_ref_tank": 8000.0},  # too warm to frost
     ],
 )
@@ -185,7 +185,7 @@ def test_boiler_dynamic_rows_are_corrected_at_their_evaporating_temperature(cont
 
 @pytest.mark.parametrize(
     "Q_r_iu,T0",
-    [(-3000.0, 2.0), (-900.0, 2.0), (-9000.0, -7.0), (-3000.0, -15.0), (-3000.0, 7.0)],
+    [(-3000.0, 2.0), (-850.0, 2.0), (-9000.0, -7.0), (-3000.0, -15.0), (-3000.0, 7.0)],
     ids=["continuous", "speed_floor", "ceiling", "cold", "warm"],
 )
 def test_air_to_air_heating_rows_are_corrected_at_their_evaporating_temperature(hp, Q_r_iu, T0):

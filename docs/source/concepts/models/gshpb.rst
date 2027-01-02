@@ -65,8 +65,8 @@ given.
       - The compressor speed that delivers the nameplate at :doc:`B0/W55 </concepts/shared/compressor>`,
         with water at 50 °C entering the condenser and at 55 °C leaving it.
 
-At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
-condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.7 °C.
+At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.14: the
+condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.8 °C.
 
 The default refrigerant is R290, because the machine then charges its tank to the default upper set
 point of 65 °C at full capacity. It ends that charge condensing at 72.0 °C, 3.0 K inside the 75 °C
@@ -97,7 +97,7 @@ the constructor lowers the set points to that temperature and warns.
    With the lumped tank a dynamic run charges on past the cut-out at the duty the limit leaves, as an
    inverter unit does (:ref:`Charging at the condensing limit <reduced-duty-charging>`). The constructor
    lowers an upper set point above the end of that charge to it, with an ``OperatingLimitWarning``: the
-   default machine is capped at 62.8 °C for R410A, 62.7 °C for R32 and 58.8 °C for R407C, and the lower
+   default machine is capped at 62.6 °C for R410A, 62.6 °C for R32 and 58.7 °C for R407C, and the lower
    set point stays at 55 °C. With ``ref="R410A"`` give ``T_tank_w_upper_bound=62`` or lower.
    ``T_tank_w_setpoints_requested`` keeps the values you asked for.
 
@@ -139,7 +139,7 @@ A request below the smallest is not run. The compressor delivers more than it ev
 and ``analyze_steady`` reports no part-time average: the row is off, with no heat, no power and a NaN COP.
 It has ``failure_reason == "compressor_min_speed"`` and ``capacity_clamped == "min"``, and
 ``Q_min [W]`` says how much the machine would have delivered. With liquid at 0 °C and a 35 °C tank the
-default machine delivers 1.90 kW at its lowest speed, so a request of 1 kW is not run.
+default machine delivers 2.00 kW at its lowest speed, so a request of 1 kW is not run.
 
 A dynamic run does not meet this case: the thermostat asks for ``hp_capacity`` whenever it calls, and the
 machine then runs for part of the step.

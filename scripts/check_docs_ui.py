@@ -600,6 +600,12 @@ RENAMED_HEADINGS = (
     ("validation/part-load.html", "panel-a-fixed-temperatures", "What the curves show"),
     ("validation/part-load.html", "panel-b-the-certification-trajectory", "Against certified units"),
     ("validation/compressor-maps.html", "compressor-efficiency-maps", "Compressor map fit and scores"),
+    (
+        "validation/compressor-maps.html",
+        "why-the-evaporating-temperature",
+        "The evaporating temperature and the refrigerant",
+    ),
+    ("validation/compressor-maps.html", "the-comparison-that-chose-the-axes", "The comparison that chose the form"),
     ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
     ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
@@ -2131,8 +2137,14 @@ def compressor_map(page: Page, mobile: bool) -> None:
         box = domain.bounding_box()
         assert box
         reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+        # The next refrigerant: another overall efficiency in the same data range, without the points of the first.
+        rows = table.locator("tbody tr")
+        before = rows.all_text_contents()
         widget.get_by_role("radio").first.press("ArrowRight")
-        expect(tip).to_be_hidden()  # it read another quantity
+        expect(tip).to_be_hidden()  # it read the map of the first
+        after = rows.all_text_contents()
+        assert len(after) == 16 and all(a != b and "—" not in a for a, b in zip(after, before, strict=True)), after
+        expect(widget.locator(".cmw-pt")).to_have_count(0)
         expect(widget.locator(".cmw-read, .cmw-under")).to_have_count(0)
         for quantity in ("eta_ov", "eta_v", "f_loss"):
             choice = page.locator(f'.cmw-seg-item input[value="{quantity}"]')
@@ -2457,6 +2469,8 @@ def catalogue_filters(page: Page, root: Path) -> None:
     rows = json.loads((root / "_static/data/validation-points.json").read_text(encoding="utf-8"))
     # The plot draws the points the model evaluated; the others are listed in the table only.
     mxc09_drawn = sum(row["usable"] for row in rows if row["slug"] == "panasonic_wh_mxc09j3e8")
+    wxg16 = [row["usable"] for row in rows if row["slug"] == "panasonic_wh_wxg16me8"]
+    wxg16_drawn, wxg16_short = sum(wxg16), len(wxg16) - sum(wxg16)
 
     url = BASE + "validation/?via=docs"
     page.goto(url + "#per-unit-results")
@@ -2503,8 +2517,8 @@ def catalogue_filters(page: Page, root: Path) -> None:
     page.locator("#vt-capacity").select_option("16")
     expect(matches).to_have_text("1 unit")
     expect(unit).to_have_value("panasonic_wh_wxg16me8")
-    expect(points).to_have_count(12)
-    expect(page.locator("#vt-count")).to_contain_text("3 not evaluated (capacity short)")
+    expect(points).to_have_count(wxg16_drawn)
+    expect(page.locator("#vt-count")).to_contain_text(f"{wxg16_short} not evaluated (capacity short)")
     expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
     expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
     square_parity(page)
@@ -2525,7 +2539,7 @@ def catalogue_filters(page: Page, root: Path) -> None:
     page.reload()
     expect(water).to_be_checked()
     expect(matches).to_have_text("1 unit")
-    expect(points).to_have_count(12)
+    expect(points).to_have_count(wxg16_drawn)
     expect(page.locator("#vt-capacity")).to_have_value("16")
 
     # Same-scope anchor traversal preserves the active operating-point filter.

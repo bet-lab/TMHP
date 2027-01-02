@@ -9,7 +9,7 @@ efficiency collapses above a pressure ratio). They build the model inside
 constructor resolves its scale. This is a test seam, not a library path.
 
 The quantities are the library's: ``eta_v``, ``eta_ov`` and ``f_loss``, each a
-number, a function ``f(PR, rps, T_evap_C)`` or ``None`` for the default map. A test that
+number, a function ``f(PR, rps)`` or ``None`` for the default map. A test that
 was recorded with the textbook pair of before #274 states the same compressor
 directly in these terms (with the old inputs in a comment).
 """
@@ -25,8 +25,8 @@ import pytest
 import tmhp.reference_state as reference_state
 from tmhp.compressor_efficiency import IDENTITY_SCALE, CompressorEfficiencies, check_efficiencies
 
-#: A number, a function ``f(PR, rps, T_evap_C)`` or ``None`` (the default map).
-Quantity = float | Callable[[float, float, float], float] | None
+#: A number, a function ``f(PR, rps)`` or ``None`` (the default map).
+Quantity = float | Callable[[float, float], float] | None
 
 
 class CompressorDouble:
@@ -35,19 +35,20 @@ class CompressorDouble:
     def __init__(self, eta_v: Quantity = None, eta_ov: Quantity = None, f_loss: Quantity = None) -> None:
         self.quantities = {"eta_v": eta_v, "eta_ov": eta_ov, "f_loss": f_loss}
 
-    def _value(self, name: str, pr: float, rps: float, T_evap_C: float) -> float:
-        given = self.quantities[name]
-        if given is None:
-            if name == "f_loss":
-                return IDENTITY_SCALE.f_loss(pr, rps)
-            return getattr(IDENTITY_SCALE, name)(pr, rps, T_evap_C)
-        return float(given(pr, rps, T_evap_C)) if callable(given) else float(given)
-
-    def evaluate(self, pressure_ratio: float, rps: float, T_evap_K: float) -> CompressorEfficiencies:
-        T_evap_C = T_evap_K - 273.15
-        return check_efficiencies(
-            *(self._value(n, pressure_ratio, rps, T_evap_C) for n in ("eta_v", "eta_ov", "f_loss"))
-        )
+    def evaluate(self, pressure_ratio: float, rps: float, P_discharge: float, work: float) -> CompressorEfficiencies:
+        """The given quantities, and the default map for each that is not given; range-checked as the library's."""
+        default = {
+            "eta_v": lambda: IDENTITY_SCALE.eta_v(pressure_ratio, rps),
+            "eta_ov": lambda: IDENTITY_SCALE.eta_ov(work, P_discharge, rps),
+            "f_loss": lambda: IDENTITY_SCALE.f_loss(pressure_ratio, rps),
+        }
+        values = {}
+        for name, given in self.quantities.items():
+            if given is None:
+                values[name] = default[name]()
+            else:
+                values[name] = float(given(pressure_ratio, rps)) if callable(given) else float(given)
+        return check_efficiencies(**values)
 
     def extrapolated(self, *args: Any, **kwargs: Any) -> bool:
         """The default maps' data domain where one of the quantities is a default map; none for given ones."""

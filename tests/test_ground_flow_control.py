@@ -188,7 +188,7 @@ def test_constant_flow_regression_before_total_power_policy(cls, expected):
     compressor = (
         CompressorDouble(eta_v=1.0, eta_ov=0.8, f_loss=0.0)
         if cls is GroundSourceHeatPump
-        else CompressorDouble(eta_v=lambda pr, rps, te: 0.95 - 0.05 * pr, eta_ov=0.684, f_loss=0.145)
+        else CompressorDouble(eta_v=lambda pr, rps: 0.95 - 0.05 * pr, eta_ov=0.684, f_loss=0.145)
     )
     legacy: dict = {}
     # This historical baseline predates the single-zone default. Select the

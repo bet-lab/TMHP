@@ -283,13 +283,6 @@
         stroke-opacity: 0.75;
     }
 
-    .cmw-ref {
-        stroke: var(--cmw-fg);
-        stroke-opacity: 0.6;
-        stroke-width: 1.2;
-        stroke-dasharray: 1.5 3;
-    }
-
     .cmw-cross-line {
         stroke: var(--cmw-fg);
         stroke-opacity: 0.45;
@@ -350,11 +343,6 @@
         margin: 4px 0 0;
     }
 
-    .cmw-panel-note {
-        font-size: 0.78em;
-        color: var(--cmw-muted);
-    }
-
     /* The curves' values at the pressure ratio read. The row is there before a reading, so the drawing does not move. */
     .cmw-values {
         display: grid;
@@ -401,10 +389,6 @@
     .cmw-leg-label {
         font-weight: 600;
         color: var(--cmw-fg);
-    }
-
-    .cmw-leg-note {
-        flex-basis: 100%;
     }
 
     .cmw-cb-rect {
@@ -575,7 +559,7 @@
             ]);
             if (!response.ok) throw new Error("HTTP " + response.status);
             const data = await response.json();
-            if (data.schema !== 2) throw new Error("unexpected schema " + data.schema);
+            if (data.schema !== 3) throw new Error("unexpected schema " + data.schema);
             widget.mount(root, data);
         } catch (err) {
             root.innerHTML = "";

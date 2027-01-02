@@ -451,10 +451,10 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
 
 
 def _edge(state: Callable[[float], object], low: float, high: float) -> float:
-    """The duty [W] between ``low`` and ``high`` at which ``state`` changes, to 1 W."""
+    """The duty [W] between ``low`` and ``high`` at which ``state`` changes, to 0.1 W."""
     below = state(low)
     assert state(high) != below, (low, high, below)
-    while high - low > 1.0:
+    while high - low > 0.1:
         middle = 0.5 * (low + high)
         low, high = (middle, high) if state(middle) == below else (low, middle)
     return high

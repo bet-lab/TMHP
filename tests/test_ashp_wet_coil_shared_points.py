@@ -630,10 +630,13 @@ def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(monkeypatch):
         reference = _steady(other, top, 20.0, 20.0)
     assert list(row) == list(reference)
     humidity_keys = {"RH_room [-]", "RH_room_source", "w_iu_a_in [kg/kg]", "w_iu_a_out [kg/kg]"}
-    compared = [key for key in reference if key not in humidity_keys and reference[key] == reference[key]]
-    assert len(compared) > 100
+    compared = [key for key in reference if key not in humidity_keys]
+    assert sum(reference[key] == reference[key] for key in compared) > 100
     for key in compared:
-        assert row[key] == reference[key], key
+        if reference[key] != reference[key]:
+            assert row[key] != row[key], key  # NaN in both
+        else:
+            assert row[key] == reference[key], key
 
 
 def test_dynamic_rows_at_and_around_the_ceiling_do_not_depend_on_the_steps_before(hot_day):

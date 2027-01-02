@@ -78,6 +78,9 @@ def test_weak_coil_without_water_vapour_has_the_dry_ceiling(weak, monkeypatch):
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
     for key in ("Q_ref_iu [W]", "Q_unmet [W]", "E_tot [W]", "T_ref_evap_sat [°C]", "capacity_binding"):
         assert row[key] == reference[key], key
+    assert row["capacity_binding"] == "cycle"
+    assert row["Q_ref_iu [W]"] == pytest.approx(none["Q_max [W]"], rel=1e-12)
+    assert row["E_tot [W]"] == pytest.approx(none["E_tot [W]"], rel=1e-12)
     assert row["Q_iu_latent [W]"] == 0.0
 
 

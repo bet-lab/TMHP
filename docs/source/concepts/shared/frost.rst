@@ -701,9 +701,10 @@ of zero switches the whole fixed loss on at the frost point.
    cycles at matters more. At its floor the unit runs in most hours with its indoor
    fan turned down, at a lower COP than with more air at the same compressor speed
    (:doc:`/validation/part-load`), so the electricity of the cycling hours is on the
-   high side. Cycling at the most efficient point at up to 5 % above that speed
-   instead would raise the seasonal COP by about 0.1 in Fairbanks and by 0.3 to 0.4 in
-   Denver and Helena, and change the effect of a band by less than 0.4 percentage points.
+   high side. With the duty raised from there in steps of 2 % for as long as the COP
+   rises and the speed stays within 5 %, cycling at the last point instead would raise
+   the seasonal COP by about 0.1 in Fairbanks and by 0.3 to 0.4 in Denver and Helena, and
+   change the effect of a band by less than 0.4 percentage points.
 
    The least duty the model reports is not always the least one the unit runs at. In
    some hours the unit still runs at a duty up to 5 % smaller, with less indoor air and a

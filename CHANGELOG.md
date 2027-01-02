@@ -268,12 +268,12 @@ The measurements behind a change are in its issue or pull request, not here.
   ([#379](https://github.com/bet-lab/TMHP/issues/379)). The model leaves the
   unit off for such a load, and the study behind the page,
   `validation/frost_band_sensitivity/`, counted it as resistance heat. The
-  study now cycles the unit at the least duty the model reports, with a
+  study now cycles the unit just above the least duty the model reports, with a
   degradation coefficient of 0.25, and tables the season without a loss at the
   starts (`C_d = 0`) beside it. The seasonal COP of the default ASHP in Denver,
   with a band of 3 K and the humidity read from the dew point, is 3.72 (3.80
   without that loss) instead of 2.65. The effect of a band on the electricity
-  changes by at most 2.2 percentage points. `seasonal.csv` and
+  changes by at most 2.3 percentage points. `seasonal.csv` and
   `seasonal_by_temperature.csv` have the new columns `C_d`, `cycling_hours` and
   `cycling_load_kWh`, and a row for each coefficient; `frosting_hours` counts
   the time the unit runs, so the hours of a cycling bin count by the share of

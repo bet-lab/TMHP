@@ -120,8 +120,21 @@ def test_committed_season_cycles_below_the_floor_and_nowhere_else(season: pd.Dat
         assert (reference[key] == lossless[key]).all(), key
     assert (reference.electricity_kWh > lossless.electricity_kWh).all()
     assert (season.cycling_load_kWh > 0.0).all()
-    # Resistance heat is left to the cold: no class with a cycling bin has any.
     by_class = pd.read_csv(RESULTS / "seasonal_by_temperature.csv", dtype={"band": str})
+    # The season is the sum of its temperature classes.
+    summed = by_class.groupby([*index, "C_d"]).sum(numeric_only=True)
+    rows = season.set_index([*index, "C_d"]).sort_index()
+    for key in (
+        "hours",
+        "load_kWh",
+        "hp_heat_kWh",
+        "backup_kWh",
+        "cycling_hours",
+        "cycling_load_kWh",
+        "frosting_hours",
+    ):
+        assert rows[key].to_numpy() == pytest.approx(summed[key].to_numpy(), rel=1e-9, abs=1e-9), key
+    # Resistance heat is left to the cold: no class with a cycling bin has any.
     cycles = by_class.cycling_hours > 0
     assert set(by_class["class"][cycles]) == {"2 to 5", "5 to 16"}
     assert (by_class.backup_kWh[by_class["class"].isin(["-5 to 2", "2 to 5", "5 to 16"])] < 1e-9).all()
@@ -291,6 +304,8 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     bins = pd.read_csv(study.WEATHER_BINS)
     # The table is that of C_d = 0.25 but for one column.
     assert "with C_d = 0.25 except where noted" in page and study.C_D == (0.25, 0.0)
+    assert "(humidity read from the dew point / from the relative-humidity column)" in page
+    assert tuple(study.HUMIDITY_READINGS) == ("dew_point", "relative_humidity")
     season, lossless = season[season.C_d == 0.25], season[season.C_d == 0.0]
     spans: dict[str, list[float]] = {"band": [], "none": [], "reading": []}
     for label, site in SITE_ROWS.items():
@@ -420,7 +435,8 @@ def test_page_statement_on_a_duty_below_the_reported_least(page: str) -> None:
     q_min = unit.analyze_steady(Q_r_iu=-500.0, **condition)["Q_min [W]"]
     floor, below, off = (
         unit.analyze_steady(Q_r_iu=-factor * q_min, **condition)
-        for factor in (1.001, 1.0 - _value(smaller) / 100.0, 0.99 - _value(smaller) / 100.0)
+        # It runs and it stops at the two ends of what rounds to the quoted percentage.
+        for factor in (1.001, 1.0 - (_value(smaller) - 0.5) / 100.0, 1.0 - (_value(smaller) + 0.5) / 100.0)
     )
     assert floor["hp_is_on"] and below["hp_is_on"] and below["failure_reason"] == "none"
     assert not off["hp_is_on"] and off["failure_reason"] == "compressor_min_speed"

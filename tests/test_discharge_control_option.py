@@ -3,7 +3,8 @@
 By default (``x_suction_min=1``) the suction is dry at the given superheat and a request the discharge limit refuses
 runs at a smaller duty or is off (``tests/test_dry_suction.py``). Below 1 the control holds ``T_dis_max`` instead: it
 lowers the superheat first, then wets the suction down to that quality. Each family has one condition for each stage
-here, all with R32; a lower ``T_dis_max`` is given where another limit would bind first at the default 150 degC.
+here, all with R32; a lower ``T_dis_max`` is given where the discharge gas stays below the default 150 degC or another
+limit would bind first.
 """
 
 from __future__ import annotations
@@ -25,27 +26,27 @@ QUALITY, CONTROL, SUPERHEAT = "quality_ref_cmp_in [-]", "discharge_control", "dT
 #: (stage, point, constructor arguments): the request is met with the control and not without it.
 CASES: dict[str, tuple[tuple[str, SteadyCase, dict[str, Any]], ...]] = {
     "ASHPB": (
-        ("superheat", SteadyCase(-15.0, 45.0, 9000.0), {}),
+        ("superheat", SteadyCase(-15.0, 45.0, 9000.0), {"T_dis_max": 142.0}),
         ("wet", SteadyCase(-15.0, 55.0, 9000.0), {}),
     ),
     "GSHPB": (
         ("superheat", SteadyCase(0.0, 50.0, 5000.0), {"T_dis_max": 120.0}),
-        ("wet", SteadyCase(0.0, 50.0, 8000.0), {"T_dis_max": 120.0}),
+        ("wet", SteadyCase(0.0, 50.0, 8000.0), {"T_dis_max": 116.0}),
     ),
     "WSHPB": (
         ("superheat", SteadyCase(5.0, 55.0, 5000.0), {"T_dis_max": 120.0}),
         ("wet", SteadyCase(10.0, 55.0, 8000.0), {"T_dis_max": 110.0}),
     ),
     "ASHP-heat": (
-        ("superheat", SteadyCase(-20.0, 27.0, 3000.0), {}),
+        ("superheat", SteadyCase(-20.0, 27.0, 3000.0), {"T_dis_max": 138.0}),
         ("wet", SteadyCase(-25.0, 27.0, 3000.0), {}),
     ),
     "ASHP-cool": (
-        ("superheat", SteadyCase(27.0, 40.0, 5000.0), {"T_dis_max": 100.0}),
+        ("superheat", SteadyCase(27.0, 40.0, 5000.0), {"T_dis_max": 97.0}),
         ("wet", SteadyCase(27.0, 46.0, 5000.0), {"T_dis_max": 100.0}),
     ),
     "GSHP-heat": (
-        ("superheat", SteadyCase(5.0, 27.0, 6000.0), {"T_dis_max": 120.0}),
+        ("superheat", SteadyCase(5.0, 27.0, 6000.0), {"T_dis_max": 112.0}),
         ("wet", SteadyCase(2.0, 30.0, 6000.0), {"T_dis_max": 120.0}),
     ),
     "GSHP-cool": (
@@ -102,12 +103,13 @@ def _dynamic(key: str, **options: Any) -> Any:
     n, dt = 3, 3600.0
     draw, cold = np.full(n, 2.0e-5), np.full(n, -15.0)
     if key == "ASHPB":
-        return tmhp.AirSourceHeatPumpBoiler(ref="R32", **options).analyze_dynamic(n * dt, dt, 50.0, draw, cold)
+        model = tmhp.AirSourceHeatPumpBoiler(ref="R32", T_dis_max=140.0, **options)
+        return model.analyze_dynamic(n * dt, dt, 50.0, draw, cold)
     if key == "GSHPB":
-        model = tmhp.GroundSourceHeatPumpBoiler(ref="R32", t_max_s=86_400.0, T_dis_max=100.0, **options)
+        model = tmhp.GroundSourceHeatPumpBoiler(ref="R32", t_max_s=86_400.0, T_dis_max=105.0, **options)
         return model.analyze_dynamic(n * dt, dt, 50.0, draw, np.full(n, 0.0))
     if key == "WSHPB":
-        model = tmhp.WaterSourceHeatPumpBoiler(ref="R32", T_dis_max=114.0, **options)
+        model = tmhp.WaterSourceHeatPumpBoiler(ref="R32", T_dis_max=112.0, **options)
         return model.analyze_dynamic(n * dt, dt, 50.0, draw, np.full(n, 0.0), T_source_w_schedule=np.full(n, 10.0))
     if key == "ASHP":
         model = tmhp.AirSourceHeatPump(ref="R32", **options)

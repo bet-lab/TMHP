@@ -4,8 +4,8 @@ The air-to-air model's indoor coil defaults to a rating-point LMTD of 6.5 K,
 ``UA_iu_rated = hp_capacity / 6.5`` (0.154 W/K per W of nameplate; the rule
 was 0.16 W/K per W before #311). With
 the wet indoor coil (``RH_room``, #205) the cooling rows of the adopted
-catalogues have a COP bias of -3.1 % where the dry coil gives -12.8 %, and it
-runs with the size of the unit, from -13.4 % (2.0 kW) to +12.6 % (5.0 kW)
+catalogues have a COP bias of +1.6 % where the dry coil gives -7.8 %, and it
+runs with the size of the unit, from -10.9 % (2.0 kW) to +19.6 % (5.0 kW)
 (``validation/wet_coil_shr``). This study asks what the catalogue data say
 that conductance is, what the model does with it in cooling and in heating,
 where the bias that is left lies, and what a rule for it would move if it
@@ -14,9 +14,8 @@ nothing.
 
 A first run of this study was made on the compressor model the library had
 before #223 (semi-empirical efficiency forms by compressor type); its COP
-figures do not describe the present model, whose efficiencies are one
-measured map in pressure ratio, speed and evaporating temperature
-(:mod:`tmhp.compressor_efficiency`). Step 1 involves no compressor and is
+figures do not describe the present model, whose efficiencies are maps
+fitted to one measured compressor (:mod:`tmhp.compressor_efficiency`). Step 1 involves no compressor and is
 unchanged.
 
 1. The conductance a row publishes
@@ -110,8 +109,8 @@ conductances run, not over every conductance.
 3. Where the bias that is left lies
 -----------------------------------
 For ``dry``, ``wet`` and ``wet_ua_shr`` each row keeps the compressor's state
-on the three axes of the efficiency map -- pressure ratio, speed,
-evaporating temperature -- and whether it lies inside the map's data
+on three axes -- pressure ratio, speed, evaporating temperature -- and
+whether it lies inside the data of the efficiency maps
 (:func:`map_position`: the speeds 30 to 110 rev/s and the convex hull of the
 measured points in pressure ratio and evaporating temperature). The bias is
 split along each axis and by unit: ``bias_by_pressure_ratio.csv`` (the bands
@@ -1755,7 +1754,7 @@ def headline(units: pd.DataFrame, points: pd.DataFrame, heating: pd.DataFrame | 
                 else math.nan,
                 "bias_shr_correlation": float(relative.corr(good.shr_catalog)) if len(good) > 2 else math.nan,
                 # Share of the variance of the rows' bias a least-squares fit explains: on the three axes of
-                # the efficiency map (ln PR, speed, evaporating temperature), on the unit, on the unit and the
+                # the compressor's state (ln PR, speed, evaporating temperature), on the unit, on the unit and the
                 # indoor condition, and on the unit and the three axes.
                 "bias_variance_explained_by_map_axes": _explained(relative, axes),
                 "bias_variance_explained_by_unit": _explained(relative, of_unit) if of_unit else math.nan,

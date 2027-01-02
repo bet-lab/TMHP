@@ -10,10 +10,10 @@ When to let the model choose
 ----------------------------
 
 - **Worth it** for a loop with a generous rated flow, above all at part load. With 80 L/min for an
-  8 kW GSHP, the model chooses 39 L/min at a load of 4 kW and saves 12.3 % of the electricity; at 8 kW
-  it chooses 60 L/min and saves 1.4 %.
+  8 kW GSHP, the model chooses 37 L/min at a load of 4 kW and saves 11.5 % of the electricity; at 8 kW
+  it chooses 58 L/min and saves 1.8 %.
 - **Little to gain** at the default rated flow (:ref:`gshp-defaults`), 28.7 L/min for the same
-  machine: 0.4 % at 4 kW, where the model chooses 22.9 L/min, and 1.4 % at 8 kW. The choice at 8 kW is
+  machine: 0.4 % at 4 kW, where the model chooses 22.5 L/min, and 1.2 % at 8 kW. The choice at 8 kW is
   the upper search limit, 1.2 times the rated flow, and a larger constant flow does the same.
 - **Slower.** Each operating point is solved for about 20 flows instead of one.
 - **Not available** for a field attached from :doc:`bore-fields`, whose resistance holds for one
@@ -25,13 +25,13 @@ Power against flow
 .. chart:: xy-chart
    :data: ground-flow-power
    :name: ground-flow-power-chart
-   :alt: Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 39, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above.
+   :alt: Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 37, 43 and 58 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above.
 
    The machine of the example below, with a rated flow of 80 L/min. The axis ends at the search
    limits, 0.2 and 1.2 times that flow; the dotted line is the flow the model chooses. The total
    includes the indoor fan, whose power changes by less than 1 W.
 
-The minimum is flat: at 5 kW every flow between 40 and 56 L/min needs at most 1 % more than the best
+The minimum is flat: at 5 kW every flow between 34 and 48 L/min needs at most 1 % more than the best
 one. A larger load moves it to a higher flow, and makes too little flow expensive. Below about
 22 L/min the four pipes turn laminar, and the borehole resistance reaches 0.28 m·K/W at 16 L/min
 against 0.17 at 40.
@@ -138,8 +138,8 @@ Example
         variable_Rb=True, variable_ground_hx_UA=True,
     )
     row = model.analyze_steady(Q_r_iu=-5000, T0=7, T_a_room=20, T_bhe_wall=16)
-    print(row["ground_flow_ratio"])        # 0.58 of the rated flow
-    print(row["cop_sys [-]"])              # 6.60
+    print(row["ground_flow_ratio"])        # 0.53 of the rated flow
+    print(row["cop_sys [-]"])              # 6.56
 
 .. _physical-hx-sizing-and-compressor-efficiencies:
 .. _control-and-boundaries:
@@ -273,7 +273,7 @@ default 8 kW GSHPB (14.3 and 28.7 L/min with water); see :ref:`GSHP capacity def
 
 A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/min and
 lets the model choose between 9.6 and 36 L/min, the conductance of the exchanger at 36 L/min is above
-the rated one if it follows the flow: 624 against 547 W/K for the default GSHP with water.
+the rated one if it follows the flow: 625 against 548 W/K for the default GSHP with water.
 
 .. dropdown:: Two controls at one flow
    :name: two-controls-at-one-flow

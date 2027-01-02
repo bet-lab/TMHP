@@ -22,14 +22,14 @@ UNDER = (1e-9, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3)
 
 #: (mode, nameplate [W], outdoor [degC], room [degC], limit that sets the ceiling).
 CONDITIONS = [
-    ("heating", 4000.0, -15.0, 20.0, "discharge_temperature"),
+    ("heating", 4000.0, -25.0, 20.0, "discharge_temperature"),
     ("heating", 4000.0, -7.0, 20.0, "compressor"),
     ("heating", 4000.0, 2.0, 20.0, "cycle"),
     ("heating", 4000.0, 5.0, 20.0, "cycle"),
     ("heating", 4000.0, 7.0, 20.0, "cycle"),
     ("cooling", 2000.0, 20.0, 20.0, "compressor"),
     ("cooling", 4000.0, 35.0, 27.0, "compressor"),
-    ("cooling", 4000.0, 46.0, 27.0, "condensing_temperature"),
+    ("cooling", 4000.0, 46.0, 32.0, "condensing_temperature"),
     ("cooling", 8000.0, 25.0, 27.0, "cycle"),
 ]
 

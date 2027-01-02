@@ -43,6 +43,60 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- The default compressor maps have ten constants instead of 21, and the
+  refrigerant enters the overall efficiency
+  ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). They
+  are fitted to the same 134 measured points of the R290 scroll. The
+  overall efficiency now depends on the discharge pressure, the isentropic work
+  of 1 m³ of suction gas and the speed; the volumetric efficiency and the
+  heat-loss share on the pressure ratio and the speed. `COEFFICIENT_VERSION` is
+  `ossorio-r290-2027-01-01`, and a calibration saved on the earlier maps is
+  refused; fit the catalogue again. Every default result changes. The COP at the
+  catalogue points of the ten validated air-to-water units moves by −15 to +9 %
+  and that of the five Daikin air-to-air units by +4 to +14 %: their mean
+  absolute COP errors go from 6.3 to 6.0 % and from 12.3 to 7.4 %, and their mean
+  errors from +1.1 to +1.7 % and from −11.9 to −3.8 %. After a calibration the
+  error at catalogue points not used for it is 3.8 % on average, before 5.4 %.
+  **At part load the results are worse**: below 30 rev/s, where no measurement
+  exists, the overall efficiency is lower than it was (0.46 instead of 0.58 at
+  15 rev/s, a pressure ratio of 3 and 0 °C evaporating) and the discharge gas
+  hotter. Of the 120 points of the EN 14825 comparison 45 lie inside the
+  certified band, where 90 did, and 16 of its 30 runs pass the gradient
+  criterion, where all did.
+- **Breaking:** `map_eta_v` and `map_f_loss` take the pressure ratio and the
+  speed, and `map_eta_ov` the isentropic work per volume of suction gas [Pa], the
+  discharge pressure [Pa] and the speed
+  ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). None
+  takes the evaporating temperature. `CompressorMapScale` has the level factors
+  `k_v`, `k_ov` and `k_f` only: `delta_N`, `w_N`, `delta_r` and `w_r`, which
+  moved and stretched the overall-efficiency map, are removed, and its `evaluate`
+  takes the pressure ratio, the speed, the discharge pressure and the work.
+  `tmhp.refrigerant.compression_state` gives the last two for a refrigerant, an
+  evaporating temperature and a pressure ratio. `plot_compressor_map` and
+  `efficiency_grid` take the `refrigerant` the overall efficiency is drawn for:
+  that of a model, R290 for a scale or the default maps.
+- `calibrate_compressor` fits one factor, the level `k_ov` of the overall
+  efficiency, and always applies it
+  ([#441](https://github.com/bet-lab/TMHP/issues/441),
+  [#272](https://github.com/bet-lab/TMHP/issues/272), merged 2027-01-01). It
+  had fitted factors in stages and kept a stage only under an adoption rule:
+  most of the ten validated air-to-water units stayed on the default maps. The
+  fit now solves a few values of the factor with the full cycle (two to five on
+  these units) and takes the one with the smallest mean absolute COP error, so
+  a catalogue of 15 rows takes a second or two. A calibration gives another
+  scale than before. A table with a cell that holds no number raises
+  `ValueError`, as does a `make_model` that ignores its `scale`. The arguments
+  `table`, `stages`, `rule`, `bounds` and `discharge_scale_K` and the columns
+  `T_dis` and `rps` are removed, with `AdoptionRule`, `FactorEstimate`,
+  `StageRecord` and the constants of that fit and, of the result,
+  `adopted_stage`, `factors`, `stages`, `rule`, `table`, `trace`,
+  `stage_scores` and `plot_stages`. The result has `k_ov`, `mean_abs_error`,
+  `passes`, `at_limit` and `cycle_evaluations`. The `solve` of a catalogue
+  adapter takes the model and the point only, and the adapter has no
+  `f_loss_identifiable` any more. The outcome also gives the two shares of the
+  energy that the factor scales (`power_share` and `heat_share`). A record
+  saved by 0.1.0 is refused; fit the catalogue again. Results of a model
+  without a calibrated scale do not change.
 - The default results of dynamic runs that reach the condensing limit change:
   ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
   nameplate cut-out at a reduced duty
@@ -214,14 +268,14 @@ The measurements behind a change are in its issue or pull request, not here.
   ([#307](https://github.com/bet-lab/TMHP/issues/307),
   [#234](https://github.com/bet-lab/TMHP/issues/234)). Asked for one part in a
   million less than `max_capacity` gives, the default 4 kW unit was off with
-  `failure_reason="hx_not_converged"` at 15 of 30 outdoor states in heating
-  (0 to 5 °C) and up to 0.004 % short at 6, and units of 2, 4 and 8 kW were up
-  to 0.012 % short at 22 of 36 states in cooling. A request that the search
+  `failure_reason="hx_not_converged"` at 11 of 30 outdoor states in heating
+  (1 to 5 °C) and up to 0.005 % short at 13, and units of 2, 4 and 8 kW were up
+  to 0.012 % short at 25 of 36 states in cooling. A request that the search
   misses within 0.1 % under the largest heat now runs at the largest heat, with
   `capacity_clamped="max"` and nothing unmet, as it did in cooling with
   `RH_room`. The same holds with `request_basis="sensible"`, where a request
   just under the room heat of that point could be off in heating and short in
-  cooling: up to 0.7 % with both fans free, up to 22 % in the cases measured
+  cooling: up to 0.7 % with both fans free, up to 17 % in the cases measured
   with the outdoor fan held at one flow. Other results do not change.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed

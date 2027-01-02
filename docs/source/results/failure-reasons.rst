@@ -64,10 +64,10 @@ the largest one that runs.
 .. chart:: xy-chart
    :data: request-and-delivery
    :name: request-and-delivery-chart
-   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.0 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW.
+   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.0 kW the unit is off. From there to 9.2 kW it delivers the request. Every larger request gets 9.2 kW.
 
    An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
-   delivers 8,979 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or
+   delivers 9,157 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or
    40 kW alike, with ``capacity_binding == "compressor"``.
 
 :ref:`capacity-binding` lists the values of ``capacity_binding`` with what to
@@ -103,7 +103,8 @@ change for each.
             ``failure_detail == "discharge_state_undefined"``
           - ``"discharge_temperature"``
           - A smaller condenser approach lowers the condensing pressure and
-            with it the discharge temperature.
+            with it the discharge temperature, down to a middle speed. At a
+            lower speed the discharge is hotter again.
         * - ``pr_above_max``
           - ``"pressure_ratio"``
           - The condenser and the source heat exchanger both need a smaller
@@ -240,13 +241,16 @@ The meaning and the advice are the words of the warnings
    .. dropdown:: Where the limit binds, and where no duty runs: an R32 boiler in the cold
 
       The default 15 kW R32 boiler does not deliver its nameplate duty in the
-      A−7/W55, A−10/W55 and A−15/W55 rows of ``operating_range()`` (the
-      EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-      the nameplate duty): the limit holds it at 12.1 kW in the first and turns
-      it off in the other two. Without the limit (``T_dis_max=None``) it
-      discharges at 160, 170 and 190 °C there. The same boiler against a 55 °C tank runs at −3 °C from its
-      speed floor (2.57 kW) to about 10.1 kW, and at −4 °C no duty runs: every
-      request from 0.5 to 15 kW is refused for the discharge temperature.
+      A−10/W55 and A−15/W55 rows of ``operating_range()`` (the EN 14511 water
+      boundary: water entering at 47 °C and leaving at 55 °C at the nameplate
+      duty): the limit holds it at 13.3 kW in the first and at 6.8 kW in the
+      second. Without the limit (``T_dis_max=None``) it discharges at 156 and
+      173 °C there.
+
+      The same boiler against a 55 °C tank runs at −7 °C from about 4.9 kW to
+      about 11.4 kW. The discharge reaches the limit at both ends, because it is
+      coolest at a middle speed. At −9 °C no duty runs: every request from 0.5 to
+      15 kW is refused for the discharge temperature.
 
       Real units at such conditions cool the suction, or use injection (liquid
       or vapour) or two-stage compression. ``x_suction_min`` below 1 describes
@@ -464,7 +468,7 @@ The four outcomes, in four hourly steps of the default ASHP at −10 °C outdoor
    0           0.0                  none              NaN
    1           0.0  compressor_min_speed              min
    2        3000.0                  none              NaN
-   3        4468.0                  none              max
+   3        4735.0                  none              max
 
 ``df["hp_is_on"]`` alone selects the steps with heat and power. ``failed`` and
 ``short`` select those to look into, and their counts are in

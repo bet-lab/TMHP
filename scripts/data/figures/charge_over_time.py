@@ -24,8 +24,8 @@ def build() -> dict[str, Any]:
         warnings.simplefilter("ignore", tmhp.OperatingLimitWarning)
         plain = tmhp.AirSourceHeatPumpBoiler(
             ref=boiler.ref,
-            T_tank_w_lower_bound=60.0,
-            T_tank_w_upper_bound=63.0,
+            T_tank_w_lower_bound=boiler.T_tank_w_lower_bound,
+            T_tank_w_upper_bound=boiler.T_tank_w_upper_bound,
             condensing_limit_control="stop",
         )
         reduced, stopped = (

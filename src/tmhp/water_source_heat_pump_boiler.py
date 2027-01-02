@@ -66,6 +66,7 @@ from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .compressor_efficiency import (
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -1206,10 +1207,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 return None
 
             scale = self.compressor_scale
+            work = compression_work(rho_cmp_in, h_cmp_in, h_cmp_out_isen)
 
             # Compressor speed (rev/s) at which the condenser duty matches the requested tank load.
             def _residual_rps(rps):
-                eta_r = scale.evaluate(ratio, rps, T_water_sat_K)
+                eta_r = scale.evaluate(ratio, rps, P_cond, work)
                 h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
                 dh_cond_local = h_cmp_out_local - h_exp_in
                 m_dot = self.V_cmp_ref * rho_cmp_in * eta_r.eta_v * rps
@@ -1220,7 +1222,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             else:
                 rps_i, converged_i, clamped_i = rps_fixed, True, None
 
-            eta_i = scale.evaluate(ratio, rps_i, T_water_sat_K)
+            eta_i = scale.evaluate(ratio, rps_i, P_cond, work)
 
             # Final state from the compressor's energy balance at the resolved speed.
             cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_i.eta_ov, eta_i.f_loss, self.ref)

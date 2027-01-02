@@ -2043,16 +2043,23 @@ def discharge_defaults(scope: str) -> tuple[float, float]:
 HOT_REFRIGERANT = "R717"
 
 
+def large_duty(scope: str) -> float:
+    """One and a half times the duty of the boiler's call [W]. The discharge is coolest at a middle speed, near the
+    call's duty, and hotter below it, so a smaller duty holds the limit only for a request above that duty."""
+    return 1.5 * CALLS[scope]["Q_ref_tank"]
+
+
 @functools.cache
 def hot_tank(scope: str, limit: float) -> float:
     """The tank temperature at which the boiler built for :data:`HOT_REFRIGERANT` with no superheat and no
-    discharge limit discharges 3 K above ``limit`` at its call's source and duty (bisection to 0.05 K of the tank
-    temperature between 30 and 55 °C)."""
+    discharge limit discharges 3 K above ``limit`` at its call's source and :func:`large_duty` (bisection to 0.05 K
+    of the tank temperature between 30 and 55 °C)."""
     model = build(scope, ref=HOT_REFRIGERANT, dT_superheat=0.0, T_dis_max=None)
+    duty = large_duty(scope)
 
     def discharge(T_tank: float) -> float:
         with quiet():
-            result = model.analyze_steady(**dict(CALLS[scope], T_tank_w=T_tank))
+            result = model.analyze_steady(**dict(CALLS[scope], T_tank_w=T_tank, Q_ref_tank=duty))
         assert running(result), (T_tank, result)
         return float(result["T_ref_cmp_out [°C]"])
 
@@ -2066,19 +2073,19 @@ def hot_tank(scope: str, limit: float) -> float:
 
 def discharge_refused(scope: str, r32: float, other: float) -> None:
     """A boiler refuses a solved operating point that discharges above its limit and reduces the duty: built for
-    :data:`HOT_REFRIGERANT` (limit ``other``) with no superheat, at a tank temperature where the full duty discharges
-    3 K above the limit (:func:`hot_tank`), the run delivers less than the request, names the discharge temperature
+    :data:`HOT_REFRIGERANT` (limit ``other``) with no superheat, at a tank temperature where :func:`large_duty`
+    discharges 3 K above the limit (:func:`hot_tank`), the run delivers less than the request, names the discharge temperature
     as what binds, and discharges at no more than the limit. (ASHP and GSHP judge a candidate inside their search;
     their runs are not checked here.)
 
     By default the suction state is not changed to hold the limit: built with the default superheat, at a tank
-    temperature where the full duty discharges 0.3 K above the limit (:func:`onset_tank`), the run discharges at no more than
+    temperature where that duty discharges 0.3 K above the limit (:func:`onset_tank`), the run discharges at no more than
     the limit, and its suction superheat is ``dT_superheat``, as it is without the limit at the duty the run delivers."""
     if scope not in BOILERS:
         return
     model = build(scope, ref=HOT_REFRIGERANT, dT_superheat=0.0)
     assert model.T_dis_max == other, model.T_dis_max
-    call = dict(CALLS[scope], T_tank_w=hot_tank(scope, other))
+    call = dict(CALLS[scope], T_tank_w=hot_tank(scope, other), Q_ref_tank=large_duty(scope))
     with quiet():
         result = model.analyze_steady(**call)
     assert running(result) and result["capacity_binding"] == "discharge_temperature", result
@@ -2086,7 +2093,7 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
     assert result["T_ref_cmp_out [°C]"] <= other + 0.01, result
     model = build(scope, ref=HOT_REFRIGERANT)
     assert model.T_dis_max == other, model.T_dis_max
-    call = dict(CALLS[scope], T_tank_w=onset_tank(scope, other))
+    call = dict(CALLS[scope], T_tank_w=onset_tank(scope, other), Q_ref_tank=large_duty(scope))
     with quiet():
         result = model.analyze_steady(**call)
         delivered = dict(call, Q_ref_tank=float(result["Q_ref_tank [W]"]))
@@ -2099,13 +2106,14 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
 @functools.cache
 def onset_tank(scope: str, limit: float) -> float:
     """The tank temperature at which the boiler built for :data:`HOT_REFRIGERANT` with the default superheat and no
-    discharge limit discharges 0.3 K above ``limit`` at its call's source and duty (bisection to 0.01 K of the
-    discharge, tank temperatures between 30 and 55 °C; fails if 40 halvings do not reach it)."""
+    discharge limit discharges 0.3 K above ``limit`` at its call's source and :func:`large_duty` (bisection to 0.01 K
+    of the discharge, tank temperatures between 30 and 55 °C; fails if 40 halvings do not reach it)."""
     model = build(scope, ref=HOT_REFRIGERANT, T_dis_max=None)
+    duty = large_duty(scope)
 
     def discharge(T_tank: float) -> float:
         with quiet():
-            result = model.analyze_steady(**dict(CALLS[scope], T_tank_w=T_tank))
+            result = model.analyze_steady(**dict(CALLS[scope], T_tank_w=T_tank, Q_ref_tank=duty))
         assert running(result), (T_tank, result)
         return float(result["T_ref_cmp_out [°C]"])
 

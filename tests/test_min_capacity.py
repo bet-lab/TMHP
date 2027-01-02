@@ -80,9 +80,12 @@ def test_the_cycling_module_and_its_class_are_gone():
 # 2. The least floor delivery in every family
 # ---------------------------------------------------------------------------
 
-#: (family, constructor arguments, the call without its duty, duty keyword, sign, delivered key)
+#: (family, constructor arguments, the call without its duty, duty keyword, sign, delivered key).
+#: ``Q_min`` is the least of the deliveries tried, a diagnostic and no threshold. At these conditions it is
+#: the least duty that runs as well, within 1 %; air-to-air heating at 7/20 degC, for one, reports 1195 W and
+#: still runs 1160 W.
 CASES = {
-    "ASHP heating": (AirSourceHeatPump, {}, dict(T0=7.0, T_a_room=20.0), "Q_r_iu", -1.0, "Q_ref_iu [W]"),
+    "ASHP heating": (AirSourceHeatPump, {}, dict(T0=8.0, T_a_room=20.0), "Q_r_iu", -1.0, "Q_ref_iu [W]"),
     "ASHP cooling": (AirSourceHeatPump, {}, dict(T0=30.0, T_a_room=26.0), "Q_r_iu", 1.0, "Q_ref_iu [W]"),
     "GSHP heating": (
         GroundSourceHeatPump,
@@ -189,24 +192,30 @@ def test_a_floor_candidate_above_the_request_ranks_after_every_operating_point()
 
 
 def test_a_request_with_an_operating_point_runs_where_the_most_efficient_floor_delivers_more():
-    """Default 4 kW air-to-air unit, cooling 10/27 degC, 1.2 kW.
+    """Default 4 kW air-to-air unit, cooling 10/27 degC, 1.1 kW.
 
-    The compressor on its speed floor delivers about 1.47 kW at its most
-    efficient approaches; at others it runs above that speed for 1.2 kW. That
-    operating point is the answer, the one bb4ebe30 (before the cycling model
-    was removed) gave: 162.701 W, COP 7.361. With the rating-point LMTD
-    defaults (#311) it was 162.730 W, COP 7.360; with the 5 K suction
-    superheat (#357) it is 163.480 W, COP 7.326.
+    The compressor on its speed floor delivers about 1.18 kW at its most
+    efficient approaches, at a COP of 6.5; at others it delivers 1.1 kW. That
+    operating point is the answer. Before the ten-constant maps (#442) the
+    most efficient floor delivered 1.47 kW and the request was 1.2 kW:
+    163.480 W, COP 7.326 (162.701 W, COP 7.361 from bb4ebe30, before the
+    cycling model was removed, to the rating-point LMTD defaults of #311, and
+    162.730 W, COP 7.360 until the 5 K suction superheat of #357).
     """
     model = _quiet(AirSourceHeatPump)
-    row = _quiet(model.analyze_steady, 1200.0, T0=10.0, T_a_room=27.0)
+    row = _quiet(model.analyze_steady, 1100.0, T0=10.0, T_a_room=27.0)
     assert row["hp_is_on"] and row["failure_reason"] == "none" and row["capacity_clamped"] is None
-    assert row["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-6)
-    assert row["E_tot [W]"] == pytest.approx(163.480, rel=1e-4)
-    assert row["cop_sys [-]"] == pytest.approx(7.326, rel=1e-4)
+    # On the speed floor, so met to the tolerance of that search.
+    assert row["cmp_rpm [rpm]"] == pytest.approx(model.rps_min * 60.0, rel=1e-9)
+    assert row["Q_ref_iu [W]"] == pytest.approx(1100.0, rel=MIN_CAPACITY_RTOL)
+    assert row["E_tot [W]"] == pytest.approx(185.523, rel=1e-4)
+    assert row["cop_sys [-]"] == pytest.approx(5.917, rel=1e-4)
+    # The unit is more efficient at the larger delivery, and draws less for it.
+    larger = _quiet(model.analyze_steady, 1180.0, T0=10.0, T_a_room=27.0)
+    assert larger["E_tot [W]"] < row["E_tot [W]"] and larger["cop_sys [-]"] == pytest.approx(6.5, abs=0.05)
     # Smaller requests of the same condition still find no operating point.
     off = _quiet(model.analyze_steady, 1000.0, T0=10.0, T_a_room=27.0)
-    assert off["failure_reason"] == BELOW_MIN_CAPACITY and 1000.0 < off[MIN_CAPACITY_KEY] < 1200.0
+    assert off["failure_reason"] == BELOW_MIN_CAPACITY and 1000.0 < off[MIN_CAPACITY_KEY] < 1100.0
 
 
 #: (family, the call without its duty, duty keyword, sign) with the source 0.3 K above its liquid's limit.

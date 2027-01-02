@@ -241,7 +241,7 @@ def _historical_efficiency_plant():
     # borehole (resistance without heat capacity), now ``borehole_dynamics=False``.
     # The recorded compressor, in the quantities of #274: eta_v 0.95 - 0.05 PR, eta_ov 0.684, f_loss 0.145
     # (until then eta_cmp_isen=0.80, eta_cmp_vol=0.95 - 0.05 PR, eta_cmp=0.855: the same compressor).
-    compressor = CompressorDouble(eta_v=lambda pr, rps, te: 0.95 - 0.05 * pr, eta_ov=0.684, f_loss=0.145)
+    compressor = CompressorDouble(eta_v=lambda pr, rps: 0.95 - 0.05 * pr, eta_ov=0.684, f_loss=0.145)
     return build(
         GroundSourceHeatPumpBoiler,
         compressor,

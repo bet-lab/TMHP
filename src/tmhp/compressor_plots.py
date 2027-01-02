@@ -53,6 +53,7 @@ from .compressor_efficiency import (
     InvalidCompressorEfficiency,
     resolve_scale,
 )
+from .refrigerant import compression_state
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -269,24 +270,39 @@ def _scale_of(source: MapSource | None) -> CompressorMapScale:
     return scale
 
 
-def _efficiency_value(scale: CompressorMapScale, quantity: str, pr: float, rps: float, T_evap_C: float) -> float:
-    """``quantity`` at one point as the cycle evaluates it; NaN where it is outside its range.
+#: Refrigerant and suction superheat [K] of a map drawn without a model: those the default maps were measured with
+#: (R290), and the models' default superheat.
+DEFAULT_REFRIGERANT = "R290"
+DEFAULT_SUPERHEAT_K = 5.0
 
-    The range is that quantity's own (:func:`tmhp.compressor_efficiency.check_efficiencies`).
+
+def _has_gas(source: MapSource | None) -> bool:
+    """Whether ``source`` is a model, which has a refrigerant of its own."""
+    return hasattr(source, "ref")
+
+
+def _gas_of(source: MapSource | None, refrigerant: str | None) -> tuple[str, float]:
+    """Refrigerant and suction superheat [K] the ``eta_ov`` map is drawn for.
+
+    A model (``ref``, ``dT_superheat``) gives its own; otherwise ``refrigerant``
+    (:data:`DEFAULT_REFRIGERANT` for None) at :data:`DEFAULT_SUPERHEAT_K`.
+    Raises ``ValueError`` when ``refrigerant`` differs from the model's.
     """
-    try:
-        if quantity == "eta_ov":
-            value = scale.eta_ov(pr, rps, T_evap_C)
-            ok = 0.0 < value <= 1.0
-        elif quantity == "eta_v":
-            value = scale.eta_v(pr, rps, T_evap_C)
-            ok = value > 0.0
-        else:
-            value = scale.f_loss(pr, rps)
-            ok = 0.0 <= value < 1.0
-    except InvalidCompressorEfficiency:
-        return math.nan
-    return value if ok and math.isfinite(value) else math.nan
+    own = getattr(source, "ref", None)
+    if own is None:
+        return refrigerant or DEFAULT_REFRIGERANT, DEFAULT_SUPERHEAT_K
+    if refrigerant not in (None, own):
+        raise ValueError(f"refrigerant={refrigerant!r} given for a model with {own!r}")
+    return str(own), float(getattr(source, "dT_superheat", DEFAULT_SUPERHEAT_K))
+
+
+def _in_range(quantity: str, value: float) -> bool:
+    """Whether the cycle accepts ``value`` of ``quantity`` (:func:`tmhp.compressor_efficiency.check_efficiencies`)."""
+    if quantity == "eta_ov":
+        return 0.0 < value <= 1.0
+    if quantity == "eta_v":
+        return 0.0 < value < math.inf
+    return 0.0 <= value < 1.0
 
 
 def efficiency_grid(
@@ -295,34 +311,52 @@ def efficiency_grid(
     pressure_ratio: Sequence[float] | np.ndarray,
     rps: Sequence[float] | np.ndarray,
     T_evap_C: float,
+    refrigerant: str | None = None,
 ) -> np.ndarray:
     """``quantity`` on the grid ``rps`` x ``pressure_ratio`` at one evaporating temperature.
 
     Returns an array of shape ``(len(rps), len(pressure_ratio))``. Each value is
-    what the cycle would use; a point where the quantity is outside its range
-    (an infeasible point) is NaN. ``source`` is as for
-    :func:`plot_compressor_map`. Raises ``ValueError`` for an unknown quantity.
+    what the cycle would use; a point where the quantity is outside its range,
+    and for ``eta_ov`` a discharge pressure at or above the critical one, is
+    NaN. ``source`` is as for :func:`plot_compressor_map`, and so is
+    ``refrigerant``, which only ``eta_ov`` depends on. Raises ``ValueError``
+    for an unknown quantity.
     """
     if quantity not in MAP_QUANTITIES:
         raise ValueError(f"quantity must be one of {tuple(MAP_QUANTITIES)}, got {quantity!r}")
-    scale = _scale_of(source)
-    prs = np.asarray(pressure_ratio, dtype=float)
-    ns = np.asarray(rps, dtype=float)
-    out = np.empty((ns.size, prs.size))
-    for j, n in enumerate(ns):
-        for i, pr in enumerate(prs):
-            out[j, i] = _efficiency_value(scale, quantity, float(pr), float(n), float(T_evap_C))
+    prs, ns = np.asarray(pressure_ratio, dtype=float), np.asarray(rps, dtype=float)
+    return _efficiency_grid(_scale_of(source), quantity, prs, ns, T_evap_C, *_gas_of(source, refrigerant))
+
+
+def _efficiency_grid(
+    scale: CompressorMapScale,
+    quantity: str,
+    prs: np.ndarray,
+    ns: np.ndarray,
+    T_evap_C: float,
+    ref: str,
+    superheat: float,
+) -> np.ndarray:
+    """:func:`efficiency_grid` for one scale, refrigerant and suction superheat [K]."""
+    out = np.full((ns.size, prs.size), np.nan)
+    for i, pr in enumerate(float(p) for p in prs):
+        gas = None
+        if quantity == "eta_ov":
+            try:
+                gas = compression_state(ref, float(T_evap_C), pr, superheat)
+            except ValueError:
+                continue
+        for j, n in enumerate(float(n) for n in ns):
+            try:
+                if gas is not None:
+                    value = scale.eta_ov(gas[1], gas[0], n)
+                else:
+                    value = scale.eta_v(pr, n) if quantity == "eta_v" else scale.f_loss(pr, n)
+            except InvalidCompressorEfficiency:
+                continue
+            if _in_range(quantity, value):
+                out[j, i] = value
     return out
-
-
-def _data_range(scale: CompressorMapScale, quantity: str, pr: float, rps: float, T_evap_C: float) -> bool:
-    """Whether the map of ``quantity`` is read inside its fitting data at the point (``eta_ov``: scaled coordinates)."""
-    if quantity == "eta_ov":
-        try:
-            pr, rps = scale.eta_ov_coordinates(pr, rps)
-        except InvalidCompressorEfficiency:
-            return False
-    return DOMAIN.contains(pr, rps, T_evap_C)
 
 
 @dataclass(frozen=True, eq=False)
@@ -599,6 +633,7 @@ def plot_compressor_map(
     labels: tuple[str, str] = ("Default maps", "Calibrated"),
     pr_range: tuple[float, float] = DEFAULT_PR_RANGE,
     rps_range: tuple[float, float] = DEFAULT_RPS_RANGE,
+    refrigerant: str | None = None,
     title: str | None = None,
     resolution: tuple[int, int] = (140, 120),
 ) -> Figure:
@@ -613,12 +648,12 @@ def plot_compressor_map(
     round interval; a range that no such interval divides is widened to one,
     the default 15 to 120 has ticks every 15), the same on every panel.
 
-    Each row is a block of its own, headed by its label (``labels``) and set
+    Each row is a block of its own, headed by its label (``labels``; for
+    ``eta_ov`` with the refrigerant it is drawn for) and set
     apart from the other row; no axis is shared, so every panel has its own
     tick labels. Drawn on every panel: the efficiency (filled contours,
     labelled lines), the data range of the default maps at that ``T_evap``
-    (orange; for ``eta_ov`` where the scaled coordinates read the map inside
-    its data), the grid peak (diamond, in the row's colour), and ``points`` as
+    (orange), the grid peak (diamond, in the row's colour), and ``points`` as
     small black dots with a thin white rim. The panel's left title is its
     evaporating temperature, the right title the peak value and place. One
     legend under the figure names the outline, the peak and the points at
@@ -626,12 +661,15 @@ def plot_compressor_map(
     row has its own colour bar right of its last panel, the same levels in
     both rows, showing the two end values. ``points`` (an
     :class:`OperatingPoints` or model result rows) are drawn on the column
-    whose ``T_evap`` is nearest to each point's. ``resolution`` is the grid
+    whose ``T_evap`` is nearest to each point's. ``refrigerant`` is the one
+    the ``eta_ov`` map is drawn for: a model's own, and without a model
+    :data:`DEFAULT_REFRIGERANT` (R290) at 5 K of suction superheat; a row
+    without a model takes the other row's model. ``resolution`` is the grid
     size (pressure ratio, speed).
 
     Returns the figure: 2 x ``len(T_evap_C)`` map axes and a colour bar for
-    each row. Raises ``ValueError`` for an unknown quantity or no
-    temperatures, and ``TypeError`` for a source that is neither a scale nor a
+    each row. Raises ``ValueError`` for an unknown quantity, no temperatures
+    or a ``refrigerant`` that is not the model's, and ``TypeError`` for a source that is neither a scale nor a
     model with one.
     """
     if quantity not in MAP_QUANTITIES:
@@ -640,12 +678,19 @@ def plot_compressor_map(
     if not temps:
         raise ValueError("T_evap_C needs at least one temperature")
     spec = MAP_QUANTITIES[quantity]
-    rows = (_scale_of(before), _scale_of(after))
+    for source in (before, after):
+        _scale_of(source)  # a wrong source is refused before anything is drawn
+    # a row without a model is drawn for the other row's model, so that the two rows compare
+    gases = [
+        _gas_of(source if _has_gas(source) else other, refrigerant)
+        for source, other in ((before, after), (after, before))
+    ]
     pts = points if points is None or isinstance(points, OperatingPoints) else OperatingPoints.from_results(points)
     speed_spec = _axis_spec(*rps_range, steps=_FINE_STEPS)
     # a linear pressure-ratio axis with a tick at every whole number
     pr_spec = (float(math.floor(pr_range[0])), float(math.ceil(pr_range[1])), 1.0)
-    prs = np.linspace(pr_spec[0], pr_spec[1], resolution[0])
+    # at a pressure ratio of 1 nothing is compressed and eta_ov has no value: the first column is read just above it
+    prs = np.maximum(np.linspace(pr_spec[0], pr_spec[1], resolution[0]), 1.001)
     ns = np.linspace(speed_spec[0], speed_spec[1], resolution[1])
     column_of_point = (
         np.argmin(np.abs(pts.T_evap_C[:, None] - np.asarray(temps)[None, :]), axis=1) if pts is not None else None
@@ -661,19 +706,20 @@ def plot_compressor_map(
     panels = fig.subplots(2, ncol, squeeze=False, gridspec_kw={"wspace": 0.3, "hspace": _MAP_ROW_SPACE})
     contours: list[tuple[Axes, QuadContourSet, QuadContourSet]] = []
     has_range = False
-    for r, (eff, row_axes) in enumerate(zip(rows, panels, strict=True)):
+    for r, (source, row_axes) in enumerate(zip((before, after), panels, strict=True)):
+        heading = f"{labels[r]}, {gases[r][0]}" if quantity == "eta_ov" else labels[r]
         colour = GREY if r == 0 else VIOLET
         for c, (ax, T_e) in enumerate(zip(row_axes, temps, strict=True)):
             _apply_spec(ax, "x", pr_spec)
             if _PR_LABEL_EVERY > 1:
                 _label_every(ax.xaxis, _PR_LABEL_EVERY, pr_spec)
             _apply_spec(ax, "y", speed_spec)
-            Z = efficiency_grid(eff, quantity, prs, ns, T_e)
+            Z = _efficiency_grid(_scale_of(source), quantity, prs, ns, T_e, *gases[r])
             # values beyond the fixed levels are filled in the end colours, not left blank
             filled = ax.contourf(prs, ns, np.clip(Z, levels[0], levels[-1]), levels=levels, cmap="Blues")
             lines = ax.contour(prs, ns, Z, levels=levels[::2], colors="white", linewidths=0.5)
             contours.append((ax, lines, filled))
-            inside = np.array([[_data_range(eff, quantity, pr, n, T_e) for pr in prs] for n in ns], dtype=float)
+            inside = np.array([[DOMAIN.contains(pr, n, T_e) for pr in prs] for n in ns], dtype=float)
             if 0.0 < inside.mean() < 1.0:
                 ax.contour(prs, ns, inside, levels=[0.5], colors=ORANGE, linewidths=1.1)
                 has_range = True
@@ -715,7 +761,7 @@ def plot_compressor_map(
             ax.set_xlabel(f"Pressure ratio ({_R_P})")
             if c == 0:
                 ax.set_ylabel(f"Speed ({_N}) [rev/s]")
-                _add_row_heading(ax, labels[r], panel_title)
+                _add_row_heading(ax, heading, panel_title)
         # one bar per row, so each row reads on its own
         _add_colourbar(row_axes[-1], filled, bar_spec, spec.bar_label)
     if title:

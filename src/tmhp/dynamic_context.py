@@ -1151,8 +1151,8 @@ def _simulate_duty_limited_step(
     not the events': unlike the rest of this function it depends on the step
     length, as that balance does (a long step takes the loss of the cooling
     at the cut-out's temperature, short ones at the temperatures the tank
-    passes through). Measured on the R32 unit above over one hour: 3624.30,
-    3624.29, 3624.22 and 3624.22 kJ with 10, 60, 600 and 3600 s steps, 0.002 %
+    passes through). Measured on the R32 unit above over one hour: 3618.00,
+    3617.99, 3617.92 and 3617.92 kJ with 10, 60, 600 and 3600 s steps, 0.002 %
     apart, the tank at the cut-out at the end of each. Only a hold the compressor comes to without having run in the
     step is treated so: a step that charges up to the cut-out and holds keeps
     the heat of its events. Its tank was colder than the cut-out on the way,
@@ -1831,10 +1831,9 @@ def _resolve_duty_limited(
     it was asked for, inside the tolerance. That is the compressor at its
     lowest speed near the stop: a cycle there delivers what that speed gives,
     which need not be the duty asked to the last digit (the 15 kW R32
-    air-source unit at 35 °C outdoor: 7911.256 W for the 7911.206 W asked at
-    the stop, 6 parts in a million; up to the tolerance, 0.1 %, for other
-    machines -- :func:`_rates_at_duty` has the bound and a measured case at
-    0.099 %). The stretch then takes that cycle's
+    air-source unit at 35 °C outdoor: 6126.76 W for the 6126.15 W asked at
+    the stop, 0.01 % more; up to the tolerance, 0.1 %, for other
+    machines -- :func:`_rates_at_duty` has the bound). The stretch then takes that cycle's
     rates at the duty asked: every rate in ``rate_keys`` (heat, power, flows)
     times asked over delivered, the ratios (COP) and the states (speed,
     pressures, temperatures) those of the cycle solved
@@ -1944,17 +1943,16 @@ def _rates_at_duty(cycle: Mapping[str, Any], ratio: float, rate_keys: tuple[str,
     asked, and has accepted that cycle only within :data:`DUTY_MATCH_RTOL` of
     it. So ``1 / (1 + DUTY_MATCH_RTOL) <= ratio < 1``: the rates are lowered
     by at most 0.0999 % (0.999001), and a cycle further off withholds the step
-    instead. Nothing in the model keeps the excess to a few parts in a
-    million; that is only what the default machines show. Measured, both
-    holding the tank at the stop with the compressor at its speed floor
-    (15 kW R32 air-source units, 1200 s steps):
+    instead. Measured, both holding the tank at the stop with the compressor
+    at its speed floor (15 kW R32 air-source units with the dry outdoor coil,
+    1200 s steps), the excess is 0.01 %:
 
-    - default unit (floor 15 rev/s), 35 °C outdoor, stop at 61.30 °C: asked
-      7,911.206 W, the cycle delivers 7,911.256 W, ratio 0.99999359 (6.4 parts
-      in a million);
-    - ``rps_min=8``, 45 °C outdoor, stop at 62.48 °C: asked 5,382.860 W, the
-      cycle delivers 5,388.207 W, ratio 0.99900770 (0.0992 %, against the
-      0.0999 % allowed).
+    - default speed floor (15 rev/s), 35 °C outdoor, stop at 62.14 °C: asked
+      6,126.15 W, the cycle delivers 6,126.76 W, ratio 0.99990;
+    - ``rps_min=8``, 45.09 °C outdoor, stop at 62.83 °C: asked 4,634.99 W, the
+      cycle delivers 4,635.46 W, ratio 0.99990. Before #278 changed how the
+      smallest duty is found, the second case had 0.0992 %, against the
+      0.0999 % allowed.
 
     The size of the excess is how far the smallest continuous duty found for
     the source state (:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`)

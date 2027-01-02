@@ -103,6 +103,7 @@ from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -1705,9 +1706,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 return None
 
             scale = self.compressor_scale
+            work = compression_work(rho_cmp_in, h_cmp_in, h_cmp_out_isen)
 
             def _residual_rps(rps):
-                eta_r = scale.evaluate(ratio, rps, T_ground_sat_K)
+                eta_r = scale.evaluate(ratio, rps, P_cond, work)
                 h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
                 dh_cond_local = h_cmp_out_local - h_exp_in
                 m_dot = self.V_cmp_ref * rho_cmp_in * eta_r.eta_v * rps
@@ -1718,7 +1720,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             else:
                 rps_i, converged_i, clamped_i = rps_fixed, True, None
 
-            eta_i = scale.evaluate(ratio, rps_i, T_ground_sat_K)
+            eta_i = scale.evaluate(ratio, rps_i, P_cond, work)
 
             cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_i.eta_ov, eta_i.f_loss, self.ref)
             m_dot_i = self.V_cmp_ref * rho_cmp_in * eta_i.eta_v * rps_i
@@ -3121,7 +3123,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ua = self._condenser_ua()
         level_max = self._coil_level_max()
         free = dict(T_makeup=cu.K2C(T_sup_w_K_n), T_amb=cu.K2C(self.T_sur_K))
-        delivered = dict(free, hx_ua=fraction * ua, q_hx=fraction * q_run)
+        delivered: dict[str, Any] = dict(free, hx_ua=fraction * ua, q_hx=fraction * q_run)
         args, held = delivered, False
         flow_state = self._settle_draw(ctx, T_sup_w_K_n, dt_s, args)
         end = tank.preview(dt_s, draw_flow=flow_state["dV_tank_w_out"], **args)

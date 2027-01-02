@@ -57,6 +57,7 @@ from .air_properties import air_heat_capacity_rate
 from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
     CompressorMapScale,
+    compression_work,
     compressor_power,
     reject_invalid_efficiency,
 )
@@ -1500,9 +1501,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             h_expansion = cycle_states["h_ref_exp_out [J/kg]"]
 
             scale = self.compressor_scale
+            work = compression_work(rho_suction, h_in, h_isen)
 
             def residual(rps: float) -> float:
-                eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+                eta_r = scale.evaluate(ratio_P_cmp, rps, P_cond, work)
                 m_dot = self.V_cmp_ref * rho_suction * eta_r.eta_v * rps
                 # energy balance: h_out = h_in + (E_cmp - Q_cmp_loss) / m_dot
                 h_out = h_in + (1.0 - eta_r.f_loss) * dh_isen / eta_r.eta_ov
@@ -1510,7 +1512,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 return float(m_dot * dh - Q_ref_iu)
 
             cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(residual, self.rps_min, self.rps_max)
-            eta_v, eta_ov, f_loss = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
+            eta_v, eta_ov, f_loss = scale.evaluate(ratio_P_cmp, cmp_rps, P_cond, work)
             cycle_states = with_discharge_state(cycle_states, h_isen, eta_ov, f_loss, self.ref)
             m_dot_ref = self.V_cmp_ref * rho_suction * eta_v * cmp_rps
         else:
@@ -2538,14 +2540,15 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         With the compressor at ``rps_max`` the delivered heat hardly depends
         on the indoor approach: across the band the fan can serve it varies
-        by a fraction of a percent (0.09 % for the default R1234yf unit at a
-        0 °C borehole wall), and not monotonically -- a higher condensing
-        temperature takes heat off the refrigerant flow and adds compressor
-        work, losses included. The electrical input rises by 6 % across the
-        same band. Ranking those candidates by delivered heat alone therefore
-        let a difference of a few watts decide between the largest airflow
-        and a starved coil, and a small change of any input moved the result
-        from one to the other (+1.4 % heat, -7.3 % COP in that example).
+        by about two percent at most, and not always monotonically -- a higher
+        condensing temperature takes heat off the refrigerant flow and adds
+        compressor work, losses included. The electrical input rises more
+        (3.8 % where the heat of an R717 unit with ``rps_max=52`` varies by
+        0.07 %: a 0 °C borehole wall and an 18 °C room). Ranking those
+        candidates by delivered heat alone would therefore let a difference
+        of a few watts decide between the largest airflow and a starved coil,
+        and a small change of any input would move the result from one to the
+        other.
 
         Heat within :attr:`_CEILING_HEAT_RTOL` of the largest counts as the
         same ceiling, and among those candidates the one of least total

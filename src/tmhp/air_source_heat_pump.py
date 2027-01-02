@@ -34,10 +34,18 @@ from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import warn_deprecated_arguments
 from ._model_lock import serialized, state_between_solves
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
+from ._superheat import (
+    approach_samples,
+    cycle_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+)
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .compressor_efficiency import (
     CompressorMapScale,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -48,17 +56,21 @@ from .compressor_envelope import (
     BINDING_DISCHARGE,
     BINDING_PRESSURE_RATIO,
     CONDENSING_TEMP_ABOVE_MAX,
+    CONTROL_KEY,
     CYCLE_KEY,
     DISCHARGE_TEMP_ABOVE_MAX,
     PR_ABOVE_MAX,
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
+    X_SUCTION_DRY,
+    at_lowest_speed,
     check_pr_envelope,
-    discharge_controlled,
+    envelope_checked,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
     resolve_x_suction_min,
     steady_envelope,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import (
@@ -66,7 +78,7 @@ from .compressor_speed import (
     CAPACITY_CLAMPED_MIN,
     solve_compressor_speed,
 )
-from .default_inputs import kept_hx_UA
+from .default_inputs import OUTDOOR_CONDENSING_STRATUM, OUTDOOR_EVAPORATING_STRATUM, WALL_INDOOR_STRATUM
 from .defrost import (
     DEFROST_FRACTION_KEY,
     FROST_COIL_TEMPERATURE_KEY,
@@ -101,7 +113,7 @@ from .min_capacity import (
     zero_rates,
 )
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
-from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     _props,
     calc_ref_state,
@@ -263,7 +275,7 @@ class _NarrowFanSearch:
         """Inner approach at which the inner fan carries its duty, or ``None``."""
         outer = float(outer)
         if outer not in self._inner_points:
-            lo, hi = self.model.dT_approach_bounds
+            lo, hi = self.model._approach_range(evaporator=self.inner_is_iu != self.heating)
             band = _opt_utils.margin_band_on_valid_range(
                 lambda x: self._side_margins(outer, x, self.inner_is_iu),
                 lo,
@@ -299,7 +311,7 @@ class _NarrowFanSearch:
             self._run()
 
     def _run(self) -> None:
-        lo, hi = self.model.dT_approach_bounds
+        lo, hi = self.model._approach_range(evaporator=self.inner_is_iu == self.heating)
         band = _opt_utils.margin_band_on_valid_range(
             self._outer_margins,
             lo,
@@ -337,6 +349,179 @@ class _NarrowFanSearch:
         return value, self.approaches(*key), perf
 
 
+#: Step of a golden-section search, as a share of the larger part of its interval.
+_GOLDEN_SECTION = 0.5 * (3.0 - math.sqrt(5.0))
+
+
+class _LowestSpeedSearch:
+    """Least input of a request the compressor meets at its lowest speed.
+
+    At a fixed speed the two approaches set the heat delivered. A request met
+    at the lowest speed therefore leaves one of them free: at each condenser
+    approach it is delivered at one evaporator approach, or at the smallest one
+    where the lowest speed delivers no more than the request there. These pairs
+    form a line. On one side of it the compressor delivers more than the
+    request, on the other it runs faster than its lowest speed, and a simplex
+    contracts against the line although the input falls along it.
+
+    The line is solved instead: its evaporator approach at samples of the
+    condenser approach, the condenser approach at which it leaves the smallest
+    evaporator approach, and the least input around every sample that takes no
+    more than its neighbours. Near the least heat of a unit the line runs in
+    two parts, and between them the evaporator coil absorbs more than the cycle
+    takes even at its smallest airflow. One part begins at the largest airflow
+    of the condenser and can be narrower than the samples are apart, so the
+    condenser approach of the least-lift point is a sample too.
+    """
+
+    #: Heat the lowest speed delivers beyond the duty, relative to it, in a
+    #: state whose coils do not carry the cycle (:meth:`AirSourceHeatPump._calc_cycle_state`).
+    SURPLUS_KEY = "_lowest_speed_surplus"
+    #: Samples of the condenser approach.
+    _SAMPLES = 16
+    #: Tolerance of a solved approach [K]. The heat delivered changes by about
+    #: 4 % per kelvin of evaporator approach: 0.4 of :data:`~tmhp._opt_utils.FLOOR_MATCH_RTOL`.
+    _SOLVE_XTOL_K = 1e-3
+    #: Resolution of the condenser approach of least input [K].
+    _LEAST_XTOL_K = 2e-2
+
+    def __init__(
+        self,
+        model: "AirSourceHeatPump",
+        state: Callable[[tuple[float, float]], dict | None],
+        rank: Callable[[dict | None], float],
+        Q_r_iu: float,
+        start: Iterable[float],
+        least_lift: Iterable[float] | None = None,
+    ) -> None:
+        self.model, self.state, self.rank = model, state, rank
+        self.request = abs(Q_r_iu)
+        self.evap_range = model._approach_range(evaporator=True)
+        self.cond_range = model._approach_range(evaporator=False)
+        self.samples = np.linspace(*self.cond_range, self._SAMPLES).tolist()
+        if least_lift is not None:
+            self.samples.append(float(tuple(least_lift)[1]))
+        dT_ref_evap, dT_ref_cond = start
+        #: Condenser approach -> evaporator approach of the line. Begins with
+        #: ``start``, the pair another search ended at.
+        self.line: dict[float, float] = {float(dT_ref_cond): float(dT_ref_evap)}
+        #: Condenser approach -> objective on the line.
+        self.values: dict[float, float] = {}
+
+    def surplus(self, perf: dict | None) -> float:
+        """Heat the lowest speed delivers beyond the request, relative to it; negative where the speed is higher.
+
+        Zero is the middle of the tolerance within which the request counts as
+        met (:data:`~tmhp._opt_utils.FLOOR_MATCH_RTOL`). -1 without a cycle:
+        the approaches are too large for it.
+        """
+        if perf is None:
+            return -1.0
+        if self.SURPLUS_KEY in perf:
+            beyond = float(perf[self.SURPLUS_KEY])
+        elif perf["capacity_clamped"] == CAPACITY_CLAMPED_MIN:
+            beyond = abs(float(perf["Q_ref_iu [W]"])) / self.request - 1.0
+        else:
+            beyond = self.model.rps_min / (float(perf["cmp_rpm [rpm]"]) / 60.0) - 1.0
+        return beyond - 0.5 * FLOOR_MATCH_RTOL
+
+    def solve(self, dT_ref_cond: float) -> float:
+        """Objective on the line at a condenser approach [K]."""
+        cond = float(dT_ref_cond)
+        near = min(self.line, key=lambda x: abs(x - cond))
+        smallest, largest = self.evap_range
+        states: dict[float, dict | None] = {}
+
+        def surplus(dT_ref_evap: float) -> float:
+            x = float(dT_ref_evap)
+            if x not in states:
+                states[x] = self.state((x, cond))
+            return self.surplus(states[x])
+
+        # Bracket the evaporator approach from that of the nearest solved pair.
+        a = b = self.line[near]
+        step = 0.02 + 0.2 * abs(near - cond)
+        too_much = surplus(b) > 0.0
+        end = largest if too_much else smallest
+        while b != end and (surplus(b) > 0.0) == too_much:
+            a, b = b, (min(end, b + step) if too_much else max(end, b - step))
+            step *= 3.0
+        if (surplus(b) > 0.0) != too_much:
+            b = float(brentq(surplus, a, b, xtol=self._SOLVE_XTOL_K))
+        self.line[cond], self.values[cond] = b, self.rank(states[b])
+        return self.values[cond]
+
+    def run(self) -> tuple[float, tuple[float, float]]:
+        """Least objective on the line and its ``(dT_ref_evap, dT_ref_cond)``."""
+        return self._least({next(iter(self.line)), *self.samples})
+
+    def drier(self, x: Iterable[float]) -> tuple[float, tuple[float, float]] | None:
+        """The same on the side of the lower condensing temperature, or ``None`` where ``x`` lies on it.
+
+        With the discharge-temperature control the lowest speed can deliver one
+        heat at two condensing temperatures, at the higher one with a wetter
+        suction (:func:`~tmhp.compressor_envelope.superheat_rule`). Between the
+        two it delivers more than the request.
+        """
+        dT_ref_evap, dT_ref_cond = x
+
+        def shortage(cond: float) -> float:
+            return -self.surplus(self.state((dT_ref_evap, float(cond))))
+
+        most = float(
+            minimize_scalar(
+                shortage,
+                bounds=(self.cond_range[0], dT_ref_cond),
+                method="bounded",
+                options={"xatol": self._LEAST_XTOL_K},
+            ).x
+        )
+        if shortage(most) > -0.5 * FLOOR_MATCH_RTOL:
+            return None
+        return self._least({most, *(x for x in self.samples if x < most)})
+
+    def _least(self, conds: set[float]) -> tuple[float, tuple[float, float]]:
+        """Least objective found between the smallest and the largest of ``conds``, and its approaches."""
+        samples = sorted(conds)
+        near = next(iter(self.line))
+        for cond in sorted(samples, key=lambda x: abs(x - near)):
+            if cond not in self.values:
+                self.solve(cond)
+
+        smallest = self.evap_range[0]
+        for a, b in zip(samples, samples[1:], strict=False):
+            if (self.line[a] > smallest) == (self.line[b] > smallest):
+                continue
+            # The line leaves the smallest evaporator approach between them.
+            # Beside this pair no other may run: above that approach the coil
+            # cannot have spare area. No sign change (ValueError) where the
+            # request is delivered at more than one evaporator approach.
+            with contextlib.suppress(ValueError):
+                cond = float(brentq(lambda x: self.surplus(self.state((smallest, x))), a, b, xtol=self._SOLVE_XTOL_K))
+                self.line[cond], self.values[cond] = smallest, self.rank(self.state((smallest, cond)))
+
+        for i, cond in enumerate(samples):
+            below, above = samples[max(i - 1, 0)], samples[min(i + 1, len(samples) - 1)]
+            if self.values[cond] < OBJ_ABOVE_REQUEST and self.values[cond] <= min(
+                self.values[below], self.values[above]
+            ):
+                self._descend(below, cond, above)
+        least = min((x for x in self.values if x <= samples[-1]), key=self.values.__getitem__)
+        return self.values[least], (self.line[least], least)
+
+    def _descend(self, below: float, least: float, above: float) -> None:
+        """Golden-section search that begins at a sample, since the part of the line that runs there may be narrow."""
+        while above - below > self._LEAST_XTOL_K:
+            upwards = above - least > least - below
+            cond = least + _GOLDEN_SECTION * ((above if upwards else below) - least)
+            if self.solve(cond) < self.values[least]:
+                below, least, above = (least, cond, above) if upwards else (below, cond, least)
+            elif upwards:
+                above = cond
+            else:
+                below = cond
+
+
 def _exergy_row(result: dict, ref: str) -> dict:
     """Run the scalar exergy balance with the same property and air functions as the cycle."""
     return _air_exergy.space_exergy_row(result, ref, props=_props, air_heat_capacity_rate=air_heat_capacity_rate)
@@ -345,17 +530,6 @@ def _exergy_row(result: dict, ref: str) -> dict:
 #: Indoor-unit classes with a catalogue airflow law (:func:`tmhp.default_inputs.estimate_max_airflow`).
 #: Cassette and ducted units are not covered: give their ``dV_iu_fan_a_rated``.
 INDOOR_UNIT_TYPES: tuple[str, ...] = ("wall_mounted", "floor_standing")
-
-#: Default indoor-coil conductance per watt of nameplate [W/K per W]: the earlier rule, kept (provisional).
-INDOOR_UA_PER_CAPACITY = 0.16
-#: Why the indoor coil keeps that rule instead of an approach-temperature estimate (recorded in
-#: ``default_input_estimates["UA_iu_rated"]``; archive ``validation/default_inputs/hx_approach``).
-INDOOR_UA_KEPT_REASON = (
-    "kept at the previous rule. The archive's wall-mounted indoor-coil rows come from one manufacturer "
-    "(Mitsubishi Electric, 6 product lines): their leaving approach is 6.8 K on the declared duty but 3.6 K on "
-    "the printed discharge-air temperature, and a second manufacturer's pipe temperatures suggest about 3.3 K, so "
-    "the evidence does not settle the value and no estimate is issued (shipping gate: 2 manufacturers)."
-)
 
 
 def _check_room_humidity(value: float) -> float:
@@ -393,6 +567,27 @@ def _check_request_basis(value: Any) -> str:
     raise ValueError(f"request_basis must be {REQUEST_BASIS_TOTAL!r} or {REQUEST_BASIS_SENSIBLE!r}, got {value!r}")
 
 
+#: Key under which a ceiling of the model's own searches carries the state it was read from.
+_CEILING_STATE_KEY = "_state"
+
+
+def _evaporator_point(model: Any, row: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """Running row and its evaporator approach [K], for :func:`~tmhp.compressor_envelope.superheat_rule`.
+
+    The evaporator is the outdoor coil in heating and the indoor coil in cooling.
+    """
+    if not row.get("hp_is_on") or row.get("failure_reason", "none") != "none":
+        return None
+    entering = row["T_ou_a_in [°C]"] if row["mode"] == "heating" else row["T_iu_a_in [°C]"]
+    return row, float(entering) - float(row["T_ref_evap_sat [°C]"])
+
+
+def _ceiling_point(model: Any, ceiling: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """The same for the ceiling of :meth:`AirSourceHeatPump.max_capacity`."""
+    state = ceiling.get(_CEILING_STATE_KEY)
+    return None if state is None else (state, float(ceiling["dT_ref_evap [K]"]))
+
+
 class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     """Air source heat pump with indoor-unit air heat exchange.
 
@@ -401,6 +596,22 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     2-D optimiser minimises total electrical input
     (``E_cmp + E_iu_fan + E_ou_fan``) over the evaporator
     and condenser approach temperatures.
+
+    **Heat exchangers from their rating-point LMTD (#311).** Each coil is
+    given by an LMTD at the rating point [K], and its conductance at the
+    rated airflow is ``UA = hp_capacity / LMTD``: ``LMTD_ou_cond_rated`` and
+    ``LMTD_ou_evap_rated`` for the outdoor coil as a condenser (cooling) and
+    as an evaporator (heating), ``LMTD_iu_rated`` for the indoor coil. The
+    duty in the ratio is the nameplate for every coil, so equal inputs give
+    equal conductances; the coil's LMTD at a rating point is its input times
+    the duty it carries there per watt of nameplate (about 1.24 for the
+    outdoor coil as a condenser, 0.84 as an evaporator, per watt of cooling
+    nameplate). A value given for only one outdoor role serves both. Left
+    out, they are the defaults of
+    :func:`tmhp.default_inputs.estimate_rated_LMTD` (5.0, 6.5 and 6.5 K),
+    recorded in ``default_input_estimates``. ``UA_ou_rated``,
+    ``UA_ou_evap_rated`` and ``UA_iu_rated`` remain readable as the computed
+    conductances; giving them is deprecated.
 
     When the requested duty has no operating point -- the compressor runs
     out of speed, or the compressor envelope or a coil binds first -- the unit
@@ -500,7 +711,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # 1. Refrigerant / cycle / compressor -----------
         ref: str = "R32",
         V_cmp_ref: float | None = None,
-        dT_superheat: float = 3.0,
+        dT_superheat: float = 5.0,
         dT_subcool: float = 3.0,
         # 2. Heat exchanger UA ---------------------------
         UA_ou_rated: float | None = None,
@@ -573,8 +784,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_rated: float | None = None,
         m_dot_ref_rated: float | None = None,
         rated_condition: Mapping[str, Any] | RatingCondition | None = None,
-        # Effective outdoor-coil conductance as an evaporator (heating) [W/K];
-        # None: the approach-temperature default, or UA_ou_rated when that is given.
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). The outdoor coil has one value as a
+        # condenser (cooling) and one as an evaporator (heating); a value given
+        # for only one role serves both. None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD.
+        LMTD_ou_cond_rated: float | None = None,
+        LMTD_ou_evap_rated: float | None = None,
+        LMTD_iu_rated: float | None = None,
+        # Deprecated: the outdoor-coil conductance as an evaporator [W/K]
+        # (give LMTD_ou_evap_rated; UA_ou_rated / UA_iu_rated above are
+        # deprecated as inputs too).
         UA_ou_evap_rated: float | None = None,
         dV_ou_fan_a_ref: float | None = None,  # deprecated alias for dV_ou_fan_a_rated
         dV_ou_fan_a_min: float | None = None,
@@ -589,7 +809,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # Frost on the outdoor coil and its defrost, heating only (None / False: off).
         defrost: DefrostModel | bool | None = True,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = 1.0,
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Indoor-unit class whose catalogue airflow stands in for an omitted
         # dV_iu_fan_a_rated: "wall_mounted" or "floor_standing".
@@ -613,8 +833,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
-            ``x_suction_min`` depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max`` and ``T_dis_max``
+            depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
             the critical temperature has no operating point, and a rating point that needs one is refused (see
             ``rps_rated``).
         V_cmp_ref [m³/rev]
@@ -624,15 +844,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
-            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
-            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
-            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
-            superheat or subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            the largest approach of ``dT_approach_bounds`` (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Nameplate capacity: the load-side duty the machine delivers at the rating condition
             (``rated_condition``), at which ``rps_rated`` is solved. It is the duty of the indoor coil, a cooling
@@ -678,10 +902,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             sides included. The standard point is ISO 5151 T1 cooling (outdoor air at 35 °C, indoor air at 27 °C);
             ``"mode": "heating"`` switches to H1 (outdoor air at 7 °C, indoor air at 20 °C), and any other mode
             raises ValueError. ``source_T_C`` is the outdoor air and ``load_T_C`` the indoor air in either mode. The
-            mode says which duty ``hp_capacity`` is, and the defaults of ``dV_ou_fan_a_rated``,
-            ``dV_iu_fan_a_rated``, ``UA_ou_rated`` and ``UA_ou_evap_rated`` are sized for that duty; the two
-            conductances take air at 35 °C and 7 °C whatever this argument gives. The rating point uses
-            ``UA_ou_rated`` in cooling and ``UA_ou_evap_rated`` in heating.
+            mode says which duty ``hp_capacity`` is, and the defaults of ``dV_ou_fan_a_rated`` and
+            ``dV_iu_fan_a_rated`` are sized for that duty; the two outdoor-coil conductances are ``hp_capacity``
+            divided by ``LMTD_ou_cond_rated`` and by ``LMTD_ou_evap_rated``, so they follow that duty too. The rating
+            point uses ``UA_ou_rated`` in cooling and ``UA_ou_evap_rated`` in heating.
 
         Operating limits
         ----------------
@@ -704,34 +928,36 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             leaves it off).
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit and no control. A number must lie within [0, 300]. Above it
-            the discharge-temperature control lowers the suction superheat towards 0 and then the suction quality
-            towards ``x_suction_min``; an operating point the control cannot bring inside it is rejected, and a request
-            that needs one is delivered short or leaves the unit off, as the introduction says (``failure_reason ==
-            "discharge_temp_above_max"`` when this limit leaves it off).
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. An operating point
+            above it is rejected, and a request that needs one is delivered short or leaves the unit off, as the
+            introduction says (``failure_reason == "discharge_temp_above_max"`` when this limit leaves it off).
+            ``x_suction_min`` lets the model cool the suction first.
         x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
-            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
-            the superheat. None: no discharge-temperature control at all, so an operating point above
-            ``T_dis_max`` is rejected at once. A number must lie in (0, 1].
+            Lowest suction vapour quality, in (0, 1]. 1, the default for every refrigerant (``"auto"`` and None mean it
+            too): the suction stays dry at ``dT_superheat``, and a discharge above ``T_dis_max`` is answered by the duty
+            alone. Below 1 the discharge-temperature control is on: a cycle that discharges above ``T_dis_max`` is
+            solved again with the superheat lowered towards 0 K and then with a wet suction down to this quality, as in
+            a machine that cools its suction (some R32 rotary units do). The compressor maps extrapolate to a wet
+            suction, and the reliability of the compressor (liquid slugging, oil dilution) is not evaluated. A row the
+            control acted on has ``discharge_control`` True and its quality in ``quality_ref_cmp_in [-]``.
 
         Heat exchangers
         ---------------
-        UA_ou_rated [W/K]
-            Effective conductance of the outdoor coil as a condenser, in cooling, at ``dV_ou_fan_a_rated``; at
-            another airflow ``dV`` it is ``UA_ou_rated (dV / dV_ou_fan_a_rated)^n_ou``. None: the effective
-            conductance that reproduces the leaving-end approach at which the fin-tube outdoor coils of catalogue
-            machines condense, ``C ln(1 + Q / (C dT_out))`` with ``C`` the heat-capacity rate of air at 35 °C (the
-            outdoor air of ISO 5151 T1, whatever ``rated_condition`` gives) at ``dV_ou_fan_a_rated`` and ``Q`` the
-            duty such coils reject per watt of nameplate, for the mode of ``rated_condition``, times ``hp_capacity``
-            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. The default is
-            that of a dry coil. A value given also serves as the evaporator conductance when ``UA_ou_evap_rated``
-            is None.
-        UA_ou_evap_rated [W/K]
-            Effective conductance of the outdoor coil as an evaporator, in heating, at ``dV_ou_fan_a_rated``; it
-            scales with the airflow as ``UA_ou_rated`` does. None: ``UA_ou_rated`` when that is given; otherwise
-            the rule of ``UA_ou_rated`` for outdoor coils as evaporators, with the duty they absorb per watt of
-            nameplate and air at 7 °C (the outdoor air of ISO 5151 H1), recorded in ``default_input_estimates``.
+        LMTD_ou_cond_rated [K]
+            Rating-point LMTD of the outdoor coil as a condenser, in cooling, at ``dV_ou_fan_a_rated``. Its conductance
+            is ``UA_ou_rated = hp_capacity / LMTD_ou_cond_rated`` [W/K]; at another airflow ``dV`` it is ``UA_ou_rated
+            (dV / dV_ou_fan_a_rated)^n_ou``. The LMTD is the nameplate divided by the conductance, so it is the
+            exchanger's log-mean temperature difference at the rating point only where the exchanger carries the
+            nameplate there. A smaller value is a larger coil. None: 5.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``; that of a dry
+            coil. A value given also serves as the evaporator's when ``LMTD_ou_evap_rated`` is None. Must be positive
+            and finite.
+        LMTD_ou_evap_rated [K]
+            Rating-point LMTD of the outdoor coil as an evaporator, in heating, at ``dV_ou_fan_a_rated``. Its
+            conductance is ``UA_ou_evap_rated = hp_capacity / LMTD_ou_evap_rated`` [W/K], which scales with the airflow
+            as ``UA_ou_rated`` does. None: ``LMTD_ou_cond_rated`` when that is given, otherwise 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. A value given
+            also serves as the condenser's when ``LMTD_ou_cond_rated`` is None. Must be positive and finite.
         n_ou
             Exponent of the airflow ratio in the outdoor coil's conductance,
             ``UA = UA_rated (dV / dV_ou_fan_a_rated)^n_ou`` with ``UA_rated`` the value of ``UA_ou_rated`` in
@@ -744,11 +970,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``defrost`` off). False: a dry coil, sensible heat only. Cooling is the same either way. Anything other
             than True or False raises ValueError. The rating point and the defaults are those of the dry coil either
             way.
-        UA_iu_rated [W/K]
-            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes (the condenser in
-            heating, the evaporator in cooling); at another airflow ``dV`` it is
-            ``UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. None: ``0.16 hp_capacity``, recorded in
-            ``default_input_estimates``; it depends on neither the indoor airflow nor ``indoor_unit_type``.
+        LMTD_iu_rated [K]
+            Rating-point LMTD of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes (the condenser in
+            heating, the evaporator in cooling). Its conductance is ``UA_iu_rated = hp_capacity / LMTD_iu_rated`` [W/K];
+            at another airflow ``dV`` it is ``UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. The LMTD is the nameplate
+            divided by the conductance, so it is the exchanger's log-mean temperature difference at the rating point
+            only where the exchanger carries the nameplate there. None: 6.5 K, the value of the indoor coil of a
+            wall-mounted split unit (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in
+            ``default_input_estimates``; it depends on neither the indoor airflow nor ``indoor_unit_type``. Must be
+            positive and finite.
         n_iu
             Exponent of the airflow ratio in the indoor coil's conductance,
             ``UA = UA_iu_rated (dV / dV_iu_fan_a_rated)^n_iu``. Must be positive.
@@ -756,7 +986,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Smallest and largest approach temperature the operating-point search tries, a ``(min, max)`` pair that
             bounds both coils: how far the evaporating temperature may lie below the air entering the evaporator,
             and the condensing temperature above the air entering the condenser. Both must be positive and ``min``
-            below ``max`` (ValueError otherwise). The upper bound is a bound of the search, not of a component: a
+            below ``max`` (ValueError otherwise). The evaporator's approaches start at ``dT_superheat + dT_hx_min``
+            where that is above ``min``. The upper bound is a bound of the search, not of a component: a
             duty that a coil at its largest airflow carries only beyond it is not delivered, and the ceiling there
             is reported with ``capacity_binding == "cycle"``. The bounds hold for the approaches the search tries;
             a cycle raised onto ``PR_cycle_min`` afterwards condenses higher, so its condenser approach can exceed
@@ -940,10 +1171,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
+        # Lowest suction quality of the discharge-temperature control (1: dry suction, no control)
+        self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
         self.dT_approach_bounds: tuple[float, float] = (
             float(dT_approach_bounds[0]),
             float(dT_approach_bounds[1]),
@@ -960,7 +1195,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # The rated airflow is the unit's largest: with none given it is the
         # largest fan step single-split outdoor units of this capacity publish
         # (tmhp.default_inputs), for the duty the nameplate names. The fan
-        # modulates below it; UA_ou_rated and the fan power are stated at it.
+        # modulates below it; the coil conductances and the fan power are stated at it.
         rating_mode = self._rating_mode(rated_condition)
         if dV_ou_fan_a_rated is None:
             self.dV_ou_fan_a_rated = self._default_max_airflow(
@@ -1055,66 +1290,32 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "fan_rated_power": self.E_iu_fan_rated,
         }
 
-        # --- 2. Heat exchanger UA ---
-        # Stated at the rated (largest) airflows resolved above. A default is the
-        # effective conductance that reproduces the saturation temperature real
-        # machines print at their rating point (tmhp.default_inputs.estimate_hx_UA,
-        # leaving-end approach law), sized for the coil's own duty -- the outdoor
-        # coil rejects the nameplate plus the compressor work as a condenser and
-        # absorbs less than the nameplate as an evaporator
-        # (hx_duty_per_nameplate). The same coil therefore has one value as a
-        # condenser (cooling) and another as an evaporator (heating). A value
-        # the caller gives is used as given; a given UA_ou_rated without
-        # UA_ou_evap_rated serves both roles.
-        outdoor_condensing = "outdoor_coil|fin_tube|condensing"
-        outdoor_evaporating = "outdoor_coil|fin_tube|evaporating"
-        rating_temperatures = RATING_STANDARDS[self._RATING_FAMILY]
-        if UA_ou_rated is None:
-            # Air at the ISO 5151 T1 outdoor dry bulb (35 degC).
-            self.UA_ou_rated = self._default_hx_UA(
-                "UA_ou_rated",
-                outdoor_condensing,
+        # --- 2. Heat exchangers: rating-point LMTD -> UA = hp_capacity / LMTD (#311) ---
+        # Stated at the rated (largest) airflows resolved above. The outdoor
+        # coil rejects the nameplate plus the compressor work as a condenser
+        # and absorbs less than the nameplate as an evaporator, so the same
+        # coil has one value as a condenser (cooling) and another as an
+        # evaporator (heating); a value given for only one role serves both.
+        (self.LMTD_ou_cond_rated, self.UA_ou_rated), (self.LMTD_ou_evap_rated, self.UA_ou_evap_rated) = (
+            self._rated_conductance_roles(
+                ExchangerInput(
+                    "LMTD_ou_cond_rated", LMTD_ou_cond_rated, OUTDOOR_CONDENSING_STRATUM, "UA_ou_rated", UA_ou_rated
+                ),
+                ExchangerInput(
+                    "LMTD_ou_evap_rated",
+                    LMTD_ou_evap_rated,
+                    OUTDOOR_EVAPORATING_STRATUM,
+                    "UA_ou_evap_rated",
+                    UA_ou_evap_rated,
+                ),
                 nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_ou_fan_a_rated, rating_temperatures["cooling"].source_T_C
-                ),
             )
-        else:
-            self.UA_ou_rated = UA_ou_rated
-        if UA_ou_evap_rated is not None:
-            self.UA_ou_evap_rated = UA_ou_evap_rated
-        elif UA_ou_rated is not None:
-            # A coil value the caller gave is not silently split into two roles.
-            self.UA_ou_evap_rated = self.UA_ou_rated
-        else:
-            # Air at the ISO 5151 H1 outdoor dry bulb (7 degC).
-            self.UA_ou_evap_rated = self._default_hx_UA(
-                "UA_ou_evap_rated",
-                outdoor_evaporating,
-                nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_ou_fan_a_rated, rating_temperatures["heating"].source_T_C
-                ),
-            )
-
-        # The indoor coil keeps its earlier rule, 0.16 W/K per watt of nameplate,
-        # no longer tied to the outdoor coil: the archive issues no value for
-        # wall-mounted indoor coils (see INDOOR_UA_KEPT_REASON).
-        if UA_iu_rated is None:
-            self.UA_iu_rated = self._use_default_input(
-                "UA_iu_rated",
-                kept_hx_UA(
-                    "indoor_coil|wall_mounted|fin_tube|condensing",
-                    INDOOR_UA_PER_CAPACITY * hp_capacity,
-                    duty=hp_capacity,
-                    rule=f"UA_iu_rated = {INDOOR_UA_PER_CAPACITY:g} W/K per W of nameplate, the earlier rule, kept.",
-                    reason=INDOOR_UA_KEPT_REASON,
-                ),
-            )
-        else:
-            self.UA_iu_rated = UA_iu_rated
+        )
+        # The indoor coil: one value in both modes.
+        self.LMTD_iu_rated, self.UA_iu_rated = self._rated_conductance(
+            ExchangerInput("LMTD_iu_rated", LMTD_iu_rated, WALL_INDOOR_STRATUM, "UA_iu_rated", UA_iu_rated),
+            nameplate=hp_capacity,
+        )
 
         # --- 5. Room temperature ---
         self.T_a_room: float = T_a_room
@@ -1200,6 +1401,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: airflows refuse from below (the unit off, ``"hx_not_converged"``): a
     #: larger duty may run. Read by :meth:`_solve_room_sensible`.
     _refused_from_below: bool = False
+    #: Whether the last search ended, with evaporator area to spare, in a state
+    #: of the control at the lowest speed or up to 10 % above it, and no drier
+    #: one runs at that evaporator approach (:meth:`_LowestSpeedSearch.drier`).
+    #: Read by :func:`~tmhp.compressor_envelope.superheat_rule`.
+    _no_drier_state: bool = False
 
     @contextlib.contextmanager
     def _sharing_wet_points(self) -> Iterator[None]:
@@ -1227,7 +1433,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     def _wet_point_key(self, kind: str, T0: float, T_a_room: float, *more: float) -> tuple:
         """Key of an entry of :attr:`_wet_points` for the condition being solved."""
-        return (kind, float(T0), float(T_a_room), self._w_room, *more)
+        return (kind, float(T0), float(T_a_room), self._w_room, self._evaporator_floor, *more)
+
+    def _approach_range(self, *, evaporator: bool) -> tuple[float, float]:
+        """Approaches a search tries for one coil [K]: ``dT_approach_bounds``.
+
+        The evaporator's start at the approach the superheat needs where that
+        is larger (:func:`tmhp._superheat.evaporator_approach_min`).
+        """
+        lo, hi = self.dT_approach_bounds
+        return (evaporator_approach_min(self, lo) if evaporator else lo), hi
+
+    def _coil_approach_ranges(self, heating: bool) -> tuple[tuple[float, float], tuple[float, float]]:
+        """:meth:`_approach_range` of the indoor and of the outdoor coil."""
+        return self._approach_range(evaporator=not heating), self._approach_range(evaporator=heating)
 
     @property
     def _coil_may_be_wet(self) -> bool:
@@ -1260,7 +1479,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     def _wet_coil_approach(
         self, approach: float, duty: float, capacity: float, T_a_room: float, w: float | None = None
     ) -> float:
-        """Approach at which the wet indoor coil carries ``duty`` where it carries ``capacity`` at ``approach`` [K].
+        """Approach at which a wet coil carries ``duty`` where it carries ``capacity`` at ``approach`` [K].
 
         A dry coil's capacity at a fixed airflow is proportional to its
         approach, so the answer there is ``approach * duty / capacity``. A wet coil's
@@ -1289,7 +1508,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         scaled = approach * duty / capacity
         if not w > 0.0:
             return scaled
-        lo, hi = self.dT_approach_bounds
+        lo, hi = self._approach_range(evaporator=True)
         present = self._wet_coil_drive(approach, T_a_room, w)
         goal = present * duty / capacity
         if not (math.isfinite(goal) and goal > 0.0):
@@ -1349,7 +1568,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             self._frosted_row(perf, condition, frost, Q_r_iu)
         return perf
 
-    @discharge_controlled(reject=True)
+    @envelope_checked(reject=True)
     @reject_invalid_efficiency
     def _calc_cycle_state(
         self,
@@ -1485,8 +1704,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
         # redundant and non-transferable across refrigerants/operating levels.
 
-        actual_dT_subcool: float = min(self.dT_subcool, max(0.0, dT_ref_cond - self.dT_hx_min))
-        actual_dT_superheat: float = min(self.dT_superheat, max(0.0, dT_ref_evap - self.dT_hx_min))
+        actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_ref_cond, self.dT_hx_min)
+        actual_dT_superheat = cycle_superheat(self, dT_ref_evap)
+        spare_area = spare_evaporator_area(self, dT_ref_evap, self.dT_approach_bounds[0])
 
         # Same name (`cs`) is annotated up in the inactive branch (~L206);
         # re-annotating here triggers mypy [no-redef] even though the
@@ -1562,9 +1782,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ratio_P_cmp = P_cond / P_evap if P_evap > 0 else self.PR_cycle_min
 
         scale = self.compressor_scale
+        work = compression_work(rho_in, h_cmp_in, h_ref_cmp_out_isen)
 
         def _residual_rps(rps):
-            eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+            eta_r = scale.evaluate(ratio_P_cmp, rps, P_cond, work)
             h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_ref_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
 
             dh_cond_local = h_cmp_out_local - h_exp_in
@@ -1578,7 +1799,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(_residual_rps, self.rps_min, self.rps_max)
 
-        eta = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
+        eta = scale.evaluate(ratio_P_cmp, cmp_rps, P_cond, work)
 
         cs = with_discharge_state(cs, h_ref_cmp_out_isen, eta.eta_ov, eta.f_loss, self.ref)
 
@@ -1636,6 +1857,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # where the evaporating temperature is below its dew or frost
                 # point. None (no humidity, or the switch off): the dry coil.
                 w_a_in=w_ou_a_in if self.outdoor_wet_coil else None,
+                spare_area=spare_area,
             )
 
         dV_ou_a: float = ou_hx["dV_fan"]
@@ -1673,6 +1895,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # evaporating temperature is below the room's dew point.
                 # None (no RH_room): the dry coil.
                 w_a_in=self._w_room,
+                spare_area=spare_area,
             )
         else:
             # Indoor = condenser → ref rejects heat → air is heated
@@ -1710,10 +1933,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "_ou_diag": ou_hx,
                 "_iu_diag": iu_hx,
                 # The cycle exists; only a coil does not carry it. The
-                # discharge-temperature control acts on it, so the coil margins
-                # the searches read are those of the controlled cycle -- the
-                # same cycle a candidate whose coils close is evaluated at.
+                # envelope check judges its discharge temperature, so a
+                # candidate above the limit is rejected whether or not its
+                # coils close. The discharge-temperature control, where it is
+                # on, acts on it too: the coil margins the searches read are
+                # then those of the controlled cycle, the same cycle a
+                # candidate whose coils close is evaluated at.
                 CYCLE_KEY: reportable_state(cs),
+                _LowestSpeedSearch.SURPLUS_KEY: (
+                    Q_ref_iu / abs(Q_r_iu) if capacity_clamped == CAPACITY_CLAMPED_MIN else self.rps_min / cmp_rps
+                )
+                - 1.0,
                 "converged_rps": bool(converged_rps),
                 "capacity_clamped": capacity_clamped,
                 "ou_fan_flow_min_limit": ou_hx.get("min_limit", False),
@@ -1847,6 +2077,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         request even there -- flat out -- the result is that point, in the
         capacity-limited band (:data:`OBJ_CAPACITY_LIMITED`); the ceiling is
         then the caller's to solve (:meth:`_capacity_limited_operating_point`).
+        Where the search ends with the compressor at its lowest speed, the
+        least input is solved along the pairs that meet the request at that
+        speed (:class:`_LowestSpeedSearch`).
         ``least_lift_reason`` on an infeasible result says why the least-lift
         point of the request is not an operating point.
 
@@ -1866,17 +2099,22 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         -------
         scipy.optimize.OptimizeResult
         """
+        self._no_drier_state = False
 
-        def _objective(params) -> float:
-            dT_ref_evap, dT_ref_cond = params
-            perf: dict | None = self._calc_state(
-                dT_ref_evap=dT_ref_evap,
-                dT_ref_cond=dT_ref_cond,
+        def _state(params) -> dict | None:
+            return self._calc_state(
+                dT_ref_evap=params[0],
+                dT_ref_cond=params[1],
                 Q_r_iu=Q_r_iu,
                 T0=T0,
                 T_a_room=T_a_room,
                 w_ou_a_in=w_ou_a_in,
             )
+
+        def _objective(params) -> float:
+            return _rank(_state(params))
+
+        def _rank(perf: dict | None) -> float:
             if perf is None or not perf.get("converged", False):
                 return OBJ_INFEASIBLE
 
@@ -1939,8 +2177,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             search = _NarrowFanSearch(self, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
             search.run()
             value, x, _ = search.best()
-            lo_b, hi_b = self.dT_approach_bounds
-            middle = 0.5 * (lo_b + hi_b)
+            middle = 0.5 * sum(self.dT_approach_bounds)
             result = OptimizeResult(
                 x=np.array(x if x is not None else (middle, middle), dtype=float),
                 fun=value,
@@ -2002,9 +2239,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             (12.0, 5.0),
             (10.0, 10.0),
         ]
+        evap_range, cond_range = self._approach_range(evaporator=True), self._approach_range(evaporator=False)
         best_x0 = [15.0, 15.0]
         best_val = OBJ_INFEASIBLE
         for cand in _candidates:
+            # Not below the approach the superheat needs.
+            cand = (max(cand[0], evap_range[0]), cand[1])
             val = _objective(cand)
             if val < best_val:
                 best_val = val
@@ -2044,10 +2284,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         for rungs in (8, 16):
             if best_val < OBJ_INFEASIBLE or beyond_reach:
                 break
-            lo_b, hi_b = self.dT_approach_bounds
-            lattice = tuple(float(v) for v in np.linspace(lo_b, hi_b, rungs))
-            for de in lattice:
-                for dc in lattice:
+            for de in approach_samples(self.dT_approach_bounds, evap_range[0], rungs):
+                for dc in approach_samples(self.dT_approach_bounds, cond_range[0], rungs):
                     val = _objective((de, dc))
                     if val < best_val:
                         best_val = val
@@ -2070,9 +2308,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return minimize(
                 _objective,
                 x0=x0,
-                bounds=[self.dT_approach_bounds, self.dT_approach_bounds],
+                bounds=[evap_range, cond_range],
                 method="Nelder-Mead",
-                options={"maxiter": self._REFINE_MAXITER, "xatol": 1e-3, "fatol": 1e-1},
+                options={"maxiter": self._REFINE_MAXITER, "xatol": 1e-3, "fatol": self._REFINE_FATOL},
             )
 
         seed_val = _objective(seed) if seed is not None else OBJ_INFEASIBLE
@@ -2082,14 +2320,33 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # Why the least-lift point does not run is why the request does not.
             result["least_lift_reason"] = seed_reason
             return result
+
+        def controlled_at_lowest_speed(x) -> bool:
+            if self.x_suction_min >= X_SUCTION_DRY:
+                return False  # the control is off
+            perf = _state(x)
+            return perf is not None and bool(perf.get(CONTROL_KEY)) and at_lowest_speed(self, perf, margin=1.1)
+
         result = refine(best_x0)
-        if seed is not None and (seed_val < float(result.fun) or not result.success):
+        if seed is not None and (
+            seed_val < float(result.fun) or not result.success or controlled_at_lowest_speed(result.x)
+        ):
             # The refinement stopped above the least-lift point's own cost: it
             # sits on a flat stretch of the objective (the discharge-temperature
             # control makes the input nearly independent of the outdoor
             # approach) or in another basin. Refine from the least-lift point
             # too and take it when it is materially cheaper -- by more than the
             # two refinements differ when they end in the same place.
+            #
+            # Or the control holds the discharge limit with the compressor at
+            # its lowest speed. The speed is then fixed and the request may be
+            # delivered at two condensing temperatures, the higher one with a
+            # wetter suction and, mostly, more input
+            # (:func:`~tmhp.compressor_envelope.superheat_rule`), with states
+            # that deliver more than the request between them. A refinement on
+            # the side of the higher one can end a few percent above the lowest
+            # speed. The least-lift point lies on the side of the lower one,
+            # whatever it costs itself with both fans at full airflow.
             #
             # Or it did not end at all. Towards the least-lift corner the
             # iteration count has no bound a cap can be set by (1173 for a
@@ -2111,6 +2368,45 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             )
             if cheaper or ended_instead:
                 result = from_seed
+        # The simplex can stall along an approach where a step was cut at the
+        # end of its range: it goes flat across that axis and ends with the
+        # input still falling along it (0.5 % of the input for a Daikin RXM25A,
+        # 6/25 degC, 2.69 kW, at the smallest evaporator approach). Where a
+        # small step finds a lower input, the refinement starts again from
+        # there.
+        x_evap, x_cond = (float(x) for x in result.x)
+        beside = [(min(max(x_evap + step, evap_range[0]), evap_range[1]), x_cond) for step in self._STALL_STEPS_K]
+        beside += [(x_evap, min(max(x_cond + step, cond_range[0]), cond_range[1])) for step in self._STALL_STEPS_K]
+        lower, start = min((_objective(x), x) for x in beside)
+        if lower < float(result.fun) - self._REFINE_FATOL:
+            again = refine(list(start))
+            if float(again.fun) < float(result.fun):
+                result = again
+        # At the lowest speed the request is met along a line the simplex
+        # contracts against: 13 % above the least input for a default 7 kW
+        # R32 unit, 1265 W at -4/24 degC. The line is solved.
+        ended = _state(result.x)
+        held = controlled_at_lowest_speed(result.x)
+        if (
+            ended is not None
+            and ended.get("converged", False)
+            and (held or at_lowest_speed(self, ended))
+            and abs(float(ended["Q_ref_iu [W]"])) <= self._LINE_HEAT_RATIO * abs(Q_r_iu)
+        ):
+            line = _LowestSpeedSearch(self, _state, _rank, Q_r_iu, result.x, least_lift=seed)
+            value, x = line.run()
+            if value < float(result.fun):
+                result = OptimizeResult(x=np.array(x), fun=value, success=True, nfev=len(line.values))
+            # With area to spare only the drier of the two states of the control
+            # can be an operating point (:func:`superheat_rule`), so it is the
+            # answer although the wetter one can take less input.
+            if spare_evaporator_area(self, float(result.x[0]), self.dT_approach_bounds[0]) and (
+                controlled_at_lowest_speed(result.x)
+            ):
+                drier = line.drier(result.x)
+                self._no_drier_state = drier is not None and drier[0] >= OBJ_ABOVE_REQUEST
+                if drier is not None and not self._no_drier_state:
+                    result = OptimizeResult(x=np.array(drier[1]), fun=drier[0], success=True, nfev=len(line.values))
         return result
 
     # =============================================================
@@ -2413,6 +2709,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _SEED_GAIN = 1e-3
     #: Iteration cap of the Nelder-Mead refinement in :meth:`_optimize_operation`.
     _REFINE_MAXITER = 1000
+    #: Change in the input at which that refinement ends [W].
+    _REFINE_FATOL = 0.1
+    #: Largest heat delivered at the lowest speed, over the request, at which the line of the request is still solved
+    #: (:class:`_LowestSpeedSearch`). Where a request could be met and the refinement ended with more heat than it,
+    #: that was at most 1.09 times the request in 220 units. Above, the request is less than the unit can deliver.
+    _LINE_HEAT_RATIO = 1.2
+    #: Steps in either approach that look for a lower input beside where the refinement ended [K].
+    _STALL_STEPS_K = (-0.1, 0.1)
     #: Starting approaches of :meth:`_largest_airflow_point`, as fractions of the bounds' span.
     _LEAST_LIFT_STARTS: tuple[float, ...] = (0.0, 0.1, 0.2, 0.35, 0.55)
     #: The same for the least-lift point used as a starting point of the search.
@@ -2450,8 +2754,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: point -- the point of the largest capacity, above which no duty runs
     #: -- this is what one search found: a larger duty can run at other
     #: approaches (a 10 kW unit whose outdoor fan runs at no less than 90 %
-    #: of its largest flow, outdoor -10 degC, room 21 degC saturated: 17.4 to
-    #: 20.5 kW end so at the widest indoor approach, and 22.5 kW runs at a
+    #: of its largest flow, outdoor -10 degC, room 21 degC saturated: 17.9 to
+    #: 19.6 kW end so at the widest indoor approach, and 22.5 kW runs at a
     #: narrower one). It names no limit of the machine
     #: (:attr:`_LIMIT_REASONS`), so the ceiling search looks above it before
     #: it settles; the binding of a ceiling it does settle under is the
@@ -2486,12 +2790,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         x_iu: float,
         x_ou: float,
         perf: dict,
+        ranges: tuple[tuple[float, float], tuple[float, float]],
         wet: tuple[float, float] | None = None,
         wet_ou: tuple[float, float] | None = None,
     ) -> tuple[float, float] | None:
         """Approaches at which each coil would carry this state's duty at its largest airflow [K].
 
-        ``(indoor, outdoor)``, kept inside the approach bounds. At a fixed
+        ``(indoor, outdoor)``, kept inside ``ranges``, the approaches the
+        search tries for each (:meth:`_coil_approach_ranges`). At a fixed
         airflow a coil's capacity is proportional to its temperature
         difference, so the approach that closes the coil at its largest
         airflow is the present one times duty over capacity there. ``perf`` is
@@ -2507,8 +2813,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         to: on the pressure-ratio floor the condensing temperature is held
         above the outdoor air by more than the approach asked for (room 35
         °C, outdoor 20 °C: 21.4 K whatever approach below it is asked), so a
-        coil that is short there -- by 3.9 % for a 10 kW unit at 22.7 kW --
-        needs that difference times duty over capacity, 22.3 K. Scaling the
+        coil that is short there -- by 4.5 % for a 10 kW unit at 22.7 kW --
+        needs that difference times duty over capacity, 22.4 K. Scaling the
         approach asked for instead moves it by that shortfall a step from
         wherever the search started, which need not arrive (it did not at
         the 0.8 % a step of the efficiency models before #223). Without
@@ -2567,9 +2873,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     self.dV_ou_fan_a_max,
                 ),
             ]
-        lo, hi = self.dT_approach_bounds
         target = []
-        for indoor, x, (duty, margin) in zip((True, False), (x_iu, x_ou), pairs, strict=True):
+        for indoor, x, (duty, margin), (lo, hi) in zip((True, False), (x_iu, x_ou), pairs, ranges, strict=True):
             capacity = duty + margin
             if not (math.isfinite(duty) and math.isfinite(capacity) and duty > 0.0 and capacity > 0.0):
                 return None
@@ -2643,8 +2948,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         outdoor approach is scaled through its driving difference
         (:meth:`_largest_airflow_approaches`, ``wet_ou``).
         """
-        lo, hi = self.dT_approach_bounds
         heating = Q_r_iu < 0
+        ranges = self._coil_approach_ranges(heating)
         # A cooling point solved with a room humidity: the indoor coil may be wet.
         wet = (T_a_room, T0) if self._coil_may_be_wet and not heating else None
         # A heating point with the wet outdoor coil and humid outdoor air.
@@ -2664,6 +2969,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 dT_ref_evap=de, dT_ref_cond=dc, Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
             )
 
+        def within(x: Iterable[float]) -> tuple[float, float]:
+            """``(indoor, outdoor)`` approaches cut to the ones the search tries."""
+            x_iu, x_ou = (min(max(v, lo), hi) for v, (lo, hi) in zip(x, ranges, strict=True))
+            return x_iu, x_ou
+
         def missing() -> str:
             event = self._last_pr_event
             return event[0] if event is not None and event[0] != "pr_below_min" else "cycle_invalid"
@@ -2674,8 +2984,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # are tried before the cycle is taken not to exist.
         starts: list[tuple[float, float]] = []
         if start is not None:
-            starts.append(approaches((min(max(start[0], lo), hi), min(max(start[1], lo), hi))))
-        starts.extend((lo + f * (hi - lo),) * 2 for f in self._LEAST_LIFT_STARTS)
+            starts.append(within(approaches(start)))
+        starts.extend(within(lo + f * (hi - lo) for lo, hi in ranges) for f in self._LEAST_LIFT_STARTS)
         x: tuple[float, float] = starts[0]
         perf = None
         first_reason: str | None = None
@@ -2707,7 +3017,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         flat_out = False
         for _ in range(self._LEAST_LIFT_MAX_ITER):
             flat_out = flat_out or perf.get("capacity_clamped") == CAPACITY_CLAMPED_MAX
-            target = self._largest_airflow_approaches(x[0], x[1], perf, wet, wet_ou)
+            target = self._largest_airflow_approaches(x[0], x[1], perf, ranges, wet, wet_ou)
             if target is None:
                 return None, None, "cycle_invalid"
             if at_fixed_point(x, target):
@@ -2729,7 +3039,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if not flat_out:
                 return None, None, "cycle_invalid"
             for _ in range(self._LEAST_LIFT_MAX_ITER):
-                target = self._largest_airflow_approaches(x[0], x[1], perf, wet, wet_ou)
+                target = self._largest_airflow_approaches(x[0], x[1], perf, ranges, wet, wet_ou)
                 if target is None:
                     return None, None, "cycle_invalid"
                 if at_fixed_point(x, target):
@@ -2745,7 +3055,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # the coil solve closes or not by the sign of a rounding error (a fan
         # with its own power curve is closed with no tolerance). A step inside
         # -- far below any tolerance of the cycle -- makes the closure definite.
-        inside = (min(x[0] * (1.0 + step_inside), hi), min(x[1] * (1.0 + step_inside), hi))
+        # An evaporator at the smallest approach the superheat admits stays there:
+        # its fan runs below its largest airflow, or the coil has area to spare.
+        evap, cond = approaches(within(v * (1.0 + step_inside) for v in x))
+        if spare_evaporator_area(self, approaches(x)[0], self.dT_approach_bounds[0]):
+            evap = approaches(x)[0]
+        inside = approaches((evap, cond))
         closed = evaluate(inside)
         if closed is None:
             return None, None, missing()
@@ -2980,7 +3295,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         runs where the other found none -- both fans held at one flow on
         the pressure-ratio floor leave a window of duties a fraction of a
         percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:
-        14.31 to 14.34 kW). That point (:meth:`_low_load_point`) is a
+        13.90 to 13.92 kW). That point (:meth:`_low_load_point`) is a
         duty that runs, so the ceiling is not below it: the duties between
         it and ``q_top`` are bisected with the ordinary search
         (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects
@@ -3029,8 +3344,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         With a fan held at one flow the ordinary search of a request
         (:class:`_NarrowFanSearch`) finds those states, and a request
         between the two is delivered in full (10 kW unit with its indoor fan
-        held, outdoor -10 degC, room 35 degC saturated: 34.99 kW at the
-        least-lift point, 35.38 kW delivered on request). The ceiling is
+        held, outdoor -10 degC, room 35 degC saturated: 35.05 kW at the
+        least-lift point, 35.49 kW delivered on request). The ceiling is
         therefore what that search delivers flat out, where it is more and
         the state is one :meth:`_calc_state` reproduces as a request
         (:meth:`_delivering_state`).
@@ -3105,8 +3420,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (:meth:`_optimize_operation`, which solves both coils' flow limits
         together for such fans: :class:`_NarrowFanSearch`). Default 4 kW
         unit with its outdoor fan held at its largest flow, outdoor 15 degC,
-        room 35 degC saturated: the least-lift point exists between 12.2 and
-        13.7 kW only, while every duty from 3.93 kW up runs.
+        room 35 degC saturated: the least-lift point exists between 11.8 and
+        13.2 kW only, while every duty from 3.89 kW up runs.
 
         Returns what a trial of the ceiling search returns
         (:meth:`_largest_deliverable_duty`): the approaches and the state
@@ -3189,9 +3504,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         bands with a gap between them in which the compressor is flat out at
         the widest indoor approach (a 7 kW unit whose outdoor fan runs at no
         less than 85 % of its largest flow, outdoor -10 degC, room 21 degC
-        saturated: 9.1 to 12.2 kW and 14.3 to 16.2 kW), and the ladder finds
+        saturated: 9.0 to 12.6 kW and 13.5 to 17.1 kW), and the ladder finds
         the lower one. The search that ends short of the top is flat out in
-        the upper one -- 16.16 kW there -- so that duty, a hair under it, is
+        the upper one -- 17.10 kW there -- so that duty, a hair under it, is
         tried as well where it lies above what the search found, and the
         bisection is repeated from it. It is one more duty to try: the
         ceiling is never below the one found without it.
@@ -3273,7 +3588,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         if perf_lo is None:
             # No rung runs. The duties that run, if any, are a band no rung
             # fell in (both fans at one airflow, outdoor 15 degC, room 35
-            # degC saturated: 12.2 to 13.7 kW of a 4 kW unit), so each gap
+            # degC saturated: 11.8 to 13.2 kW of a 4 kW unit), so each gap
             # between two rungs under the smallest duty a limit refuses is
             # looked into, from the top. Two rungs refused from below (the
             # fans' smallest airflows) end the sweep: nothing under them
@@ -3387,12 +3702,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         The search samples the duty, and the limits are not monotone in it, so
         a larger duty that runs can be missed.
 
-        The ceiling is not the largest heat any approach pair delivers at
-        ``rps_max``. An adiabatic compressor turns its losses into delivered
-        heat, so starving the outdoor coil of air (a lower evaporating
-        pressure, a higher pressure ratio, a lower overall efficiency) can
-        raise the heating duty a little while the COP collapses; no unit runs
-        its fans that way.
+        With less air over a coil the unit delivers no more heat at
+        ``rps_max``: the larger pressure ratio adds heat of compression, but
+        the compressor moves less refrigerant, so the heating duty falls and
+        the COP with it.
 
         .. warning::
 
@@ -3434,7 +3747,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"compressor"`` (the speed range), ``"pressure_ratio"``,
             ``"discharge_temperature"`` or ``"condensing_temperature"`` (the
             compressor envelope: the next larger duty exceeds ``PR_cycle_max``,
-            ``T_dis_max`` under its control, or ``T_cond_max``),
+            ``T_dis_max`` or ``T_cond_max``),
             ``"cycle"`` (a coil at its largest airflow and the widest
             approach the search admits), ``"cycle_invalid"`` (the next larger
             duty has no cycle the model can represent -- a condensing
@@ -3466,16 +3779,18 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             what a request made with ``request_basis="sensible"``
             gets when the search arrives at the ceiling
             (:meth:`analyze_steady`). It is the net sensible heat at the
-            largest coil duty, not a maximum over the coil duties: the two
-            are the same wherever the net sensible heat rises with the coil
-            duty up to the ceiling, which it did at every one of 444
-            conditions of default units of 2.5 to 10 kW (dry and wet
-            cooling, heating). A unit with a fan held at one flow can take
-            more sensible heat at a smaller coil duty (4 kW unit, outdoor
-            fan held, 15 degC outdoor, saturated 35 degC room: 2,705 W at
-            the 13.7 kW ceiling, 2,773 W at 13.0 kW; one of 312 conditions
-            of six fan-constrained units), so it is not to be read as the
-            largest sensible load such a unit can meet.
+            largest coil duty, not a maximum over the coil duties. The two
+            are the same where the net sensible heat rises with the coil duty
+            up to the ceiling, as it usually does. With a wet coil it can
+            drop just below the ceiling, where the evaporating temperature
+            reaches 0.01 degC: the condensate freezes from there on and the
+            latent share steps up (10 kW unit, 18 degC outdoor, 27 degC room
+            at 40 %: 12,376 W at the 19.1 kW ceiling, 12,796 W at 18.9 kW). A
+            unit with a fan held at one flow, too, can take more sensible
+            heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
+            outdoor, saturated 35 degC room: 2,581 W at the 13.2 kW ceiling,
+            2,592 W at 13.1 kW). So it is not to be read as the largest
+            sensible load a unit can meet.
 
         Notes
         -----
@@ -3497,7 +3812,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its coil one approach temperature per duty. On the pressure-ratio
         floor, with both fans held, the duties that run in continuous
         operation can then be a window a fraction of a percent wide (4 kW
-        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.34 kW),
+        unit, 8 degC outdoor, room 35 degC saturated: 13.90 to 13.92 kW),
         or none. The searches sample the duty -- a ladder and a
         bisection, to ``rel_tol`` here -- and can miss a window narrower
         than the spacing of their samples. The result is then
@@ -3518,7 +3833,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # A heating ceiling with a frosting coil is the mean over frosting and
         # defrost of the frost of its own operating point (:meth:`_calc_state`).
         with self._frosting(-1.0 if mode == "heating" else 0.0, T0, RH_out, w_ou_a_in):
-            return self._max_capacity(T0, T_a_room, mode, rel_tol, RH_out, RH_room, w_ou_a_in)
+            ceiling = self._max_capacity(T0, T_a_room, mode, rel_tol, RH_out, RH_room, w_ou_a_in)
+        ceiling.pop(_CEILING_STATE_KEY, None)
+        return ceiling
 
     def _ceiling_frost_coil(self, perf: dict, mode: str, T0: float) -> float:
         """``T_frost_coil [°C]`` of a ceiling: the coil temperature its frost correction is evaluated at.
@@ -3535,6 +3852,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             coil = self.defrost.coil_temperature_C(T0, float(perf.get("T_ref_evap_sat [°C]", math.nan)))
         return coil
 
+    @superheat_rule(_ceiling_point)
     def _max_capacity(
         self,
         T0: float,
@@ -3669,6 +3987,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # The same ceiling as the room's net sensible heat: the coil's
             # sensible heat there with the indoor fan's heat counted.
             "Q_room_sensible_at_Q_max [W]": float(lo_perf.get("Q_room_sensible [W]", float("nan"))),
+            _CEILING_STATE_KEY: lo_perf,
         }
         return ceiling
 
@@ -3682,11 +4001,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         clear of its own limits and the other fan has a range to choose from:
         the indoor coil at its largest airflow and widest approach fixes the
         duty, while the outdoor fan can still trade its own power against the
-        compressor's (default 4 kW unit at 7 degC: 1.3 % of the input). The
-        ceiling duty is therefore solved the ordinary way, so that the row is
-        the one a request arriving at the ceiling from below ends at. At the
-        speed ceiling or on an envelope limit the least-lift point is the only
-        one that delivers the duty, and this is not called.
+        compressor's (default 10 kW unit, outdoor and room at 20 degC: 0.2 %
+        of the input). The ceiling duty is therefore solved the ordinary way,
+        so that the row is the one a request arriving at the ceiling from
+        below ends at. At the speed ceiling or on an envelope limit the
+        least-lift point is the only one that delivers the duty, and this is
+        not called.
         """
         delivered = abs(float(result.get("Q_ref_iu [W]", 0.0)))
         power = float(result.get("E_tot [W]", math.nan))
@@ -3770,9 +4090,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         unmet.
         That is more than was asked by at most the 0.1 % the ceiling is
         known to (by the width of the sliver, in those conditions). A
-        request the ordinary search delivers never comes here, and the dry
-        coil's requests, and heating's, are answered as they were (the
-        ceiling strictly above the request, else a search below it).
+        request the ordinary search delivers never comes here. The dry
+        coil's requests, and heating's, run at the ceiling when they are
+        not under it -- the request equal to the ceiling included, which the
+        ordinary search can refuse for the limit that sets the ceiling -- and
+        a search below the request otherwise.
 
         ``ceiling`` is the ceiling of the condition where the caller has
         it in hand (the result of :meth:`max_capacity`); it is solved here
@@ -3798,9 +4120,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         q_ceiling = float(ceiling["Q_max [W]"])
         if not math.isfinite(q_ceiling) or not q_ceiling > 0:
             return None
-        # The request is the ceiling's: above it, or -- a wet cooling request
-        # -- not under it by more than the ceiling is searched to.
-        at_ceiling = q_ceiling < request or (wet and request >= q_ceiling * (1.0 - self._CEILING_REL_TOL))
+        # The request is the ceiling's: not under it, or -- a wet cooling
+        # request -- not under it by more than the ceiling is searched to.
+        at_ceiling = q_ceiling <= request or (wet and request >= q_ceiling * (1.0 - self._CEILING_REL_TOL))
         if at_ceiling:
             x = (ceiling["dT_ref_evap [K]"], ceiling["dT_ref_cond [K]"])
             binding = ceiling["binding"]
@@ -3863,7 +4185,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         (:attr:`_MIN_AIRFLOW`), as that of a request too small for the coil
         does (a unit with both fans held at one flow, on the pressure-ratio
         floor: 4 kW unit, outdoor 0 degC, room 35 degC at 50 %, 12 kW against
-        a flat-out 11.90 kW). The flat-out state of the condition -- one
+        a flat-out 11.85 kW). The flat-out state of the condition -- one
         solve (:meth:`_largest_airflow_point`), not the search of the ceiling
         -- tells them apart: at or under the request, the unit runs there as
         for any request above its ceiling
@@ -3923,9 +4245,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         run are, if any do. With a fan held at one flow on the
         pressure-ratio floor they can be a window narrower than
         :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8
-        degC, room 35 degC saturated: 14.31 to 14.34 kW, 0.23 %), which the
-        bracket then closes around without a trial inside it (a 13.7 kW
-        request ended between 14,304.7 and 14,371.9 W). A wet cooling point
+        degC, room 35 degC saturated: 13.90 to 13.92 kW, 0.15 %), which the
+        bracket then closes around without a trial inside it (a 13.3 kW
+        request ends between 13,887.5 and 13,924.2 W). A wet cooling point
         whose bracket closes with nothing running is therefore bisected on
         to :attr:`_FLOOR_FINE_REL_TOL`, two or three trials more. Where a
         duty ran at the first width nothing changes, and the dry search, and
@@ -4017,7 +4339,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         point: fans with a high smallest airflow leave no continuous wet duty
         under twice the nameplate in mild weather (default 4 kW unit with
         both smallest flows at 65 % of the largest, outdoor 15 degC, room 35
-        degC saturated: 8.44 kW), and the climb ends on a duty that runs or
+        degC saturated: 8.16 kW), and the climb ends on a duty that runs or
         on one refused from above. The dry coil's climb, and heating's, ends
         where it did.
         """
@@ -4282,8 +4604,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rows included). A unit with a fan held at one flow repeats it to the
         scatter of its own rows: its search can end on either of two
         operating points for duties one rounding apart (4 kW unit with the
-        indoor fan held, 25/35 degC, 4,023.127 W: 568.58 W of input with
-        60.9 W at the outdoor fan, or 568.14 W with 54.6 W).
+        indoor fan held, 30/30 degC, 2,250 W: 391.8 W of input with
+        25.2 W at the outdoor fan, or 393.5 W with 33.9 W).
 
         The search ends without a match on
 
@@ -4312,9 +4634,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
           closest to the request from below, with what is missing in
           ``Q_unmet [W]``. A unit with its outdoor fan held at one flow can
           pass from one indoor airflow to another between two neighbouring
-          coil duties, and its net sensible heat with it (4 kW unit, 35 degC
-          outdoor, room 35 degC at 60 %: 1,665 W at a coil duty of 3,571 W,
-          2,490 W at 3,586 W); a request between the two is answered with
+          coil duties, and its net sensible heat with it (4 kW unit, 30 degC
+          outdoor, room 35 degC at 50 %: 2,249 W at a coil duty of 3,953 W,
+          3,139 W at 3,954 W); a request between the two is answered with
           the lower row.
         """
         validate_steady(locals())
@@ -4552,9 +4874,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         the one that delivers least. This is where the total-basis rows of
         neighbouring duties are not neighbours themselves -- a unit with its
         outdoor fan held at one flow whose operating point passes from one
-        indoor airflow to another between two duties (4 kW unit, 35 degC
-        outdoor, room 35 degC at 60 %: 1,665 W of net sensible heat at a
-        coil duty of 3,571 W, 2,490 W at 3,586 W) has no duty for a request
+        indoor airflow to another between two duties (4 kW unit, 30 degC
+        outdoor, room 35 degC at 50 %: 2,249 W of net sensible heat at a
+        coil duty of 3,953 W, 3,139 W at 3,954 W) has no duty for a request
         between the two.
 
         The trials of a wet cooling condition share what its searches find
@@ -4774,6 +5096,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         return result
 
+    @superheat_rule(_evaporator_point)
     def _solve_steady_point(
         self, Q_r_iu: float, T0: float, T_a_room: float, *, verbose: bool, w_ou_a_in: float | None
     ) -> dict:

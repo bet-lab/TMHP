@@ -30,6 +30,9 @@ FAMILIES = {
 }
 CAPACITY_KEYS = ("capacity_clamped", "capacity_binding", "Q_max [W]", "Q_request [W]")
 FLOW_KEYS = ("dV_mix_w_out [m3/s]", "dV_tank_w_out [m3/s]", "dV_tank_w_in [m3/s]", "dV_mix_sup_w_in [m3/s]")
+#: On every row of a boiler that charges past the nameplate cut-out (``condensing_limit_control="reduce_duty"``,
+#: the default), on none of one that stops there.
+REDUCED_DUTY_KEYS = {"reduced_duty_fraction [-]", "reduced_duty_withheld"}
 #: The wet outdoor coil of the air-source boiler (#279), on every row of it.
 OUTDOOR_COIL_KEYS = (
     "Q_ou_sensible [W]",
@@ -127,19 +130,22 @@ def dynamic_runs(models):
     runs = {}
     for family, (cls, _) in FAMILIES.items():
         model = models[family]
-        # R410A against a 65 degC set point from just below the lower bound the
-        # envelope cut-out moved (5 K under it): the nameplate duty, then the
-        # in-step stop at the cut-out (test_condensing_limit).
-        limited = _quiet(cls, ref="R410A", hp_capacity=8000.0)
-        start = limited.T_tank_w_lower_bound - 0.03
-        limited.T_tank_w_upper_bound = 65.0
+        # R410A against a 65 degC set point, called just below the lower bound: a duty reduced on
+        # the condensing limit past the envelope cut-out (test_reduced_duty_charge), or, where the
+        # control stops there, the nameplate duty and then the in-step stop (test_condensing_limit).
+        past, stopping = (
+            _quiet(cls, ref="R410A", hp_capacity=8000.0, condensing_limit_control=control)
+            for control in ("reduce_duty", "stop")
+        )
+        past.T_tank_w_upper_bound = stopping.T_tank_w_upper_bound = 65.0
         # A compressor whose speed ceiling is below the rated speed: steps at the ceiling.
         slow = _quiet(cls)
         slow.rps_max = 0.7 * slow.rps_rated
         runs[family] = {
             "charging": _dynamic(model, 40.0, 3, 600.0, draw=1e-4),
             "idle, no call": _dynamic(model, 62.0, 3, 600.0),
-            "reduced": _dynamic(limited, start, 8, 60.0),
+            "reduced": _dynamic(past, past.T_tank_w_lower_bound - 0.03, 12, 60.0),
+            "stopped": _dynamic(stopping, stopping.T_tank_w_lower_bound - 0.03, 8, 60.0),
             "speed ceiling": _dynamic(slow, 50.0, 2, 600.0),
         }
     return runs
@@ -150,26 +156,29 @@ def test_dynamic_frames_have_the_same_columns_whatever_the_run(dynamic_runs, fam
     runs = dynamic_runs[family]
     assert runs["charging"]["hp_is_on"].all()
     assert not runs["idle, no call"]["hp_is_on"].any()
-    assert (runs["reduced"]["hp_stop_reason"] == "condensing_limit").any()
-    assert (runs["reduced"]["failure_reason"] == "none").all()
+    assert (runs["reduced"]["reduced_duty_fraction [-]"] > 0.0).any()
+    assert (runs["stopped"]["hp_stop_reason"] == "condensing_limit").any()
+    for name in ("reduced", "stopped"):
+        assert (runs[name]["failure_reason"] == "none").all(), name
     assert (runs["speed ceiling"]["capacity_binding"] == "compressor").any()
     reference = set(runs["charging"].columns)
+    assert set(CAPACITY_KEYS) | REDUCED_DUTY_KEYS <= reference
     for name, df in runs.items():
-        assert set(df.columns) == reference, (name, sorted(set(df.columns) ^ reference))
-    assert set(CAPACITY_KEYS) <= reference
+        expected = reference - REDUCED_DUTY_KEYS if name == "stopped" else reference
+        assert set(df.columns) == expected, (name, sorted(set(df.columns) ^ expected))
 
 
 @pytest.mark.parametrize("family", list(FAMILIES))
 def test_dynamic_capacity_keys(dynamic_runs, family):
     runs = dynamic_runs[family]
-    charging, idle, reduced = runs["charging"], runs["idle, no call"], runs["reduced"]
+    charging, idle = runs["charging"], runs["idle, no call"]
     cap = {"ASHPB": 15000.0, "GSHPB": 8000.0, "WSHPB": 8000.0}[family]
     # A step the thermostat called asked for the nameplate duty; one it did not, for nothing.
     assert (charging["Q_request [W]"] == cap).all()
     assert (idle["Q_request [W]"] == 0.0).all()
     assert idle["capacity_clamped"].isna().all() and idle["capacity_binding"].isna().all()
     assert idle["Q_max [W]"].isna().all()
-    # The envelope stops the R410A run inside the step, so the duty is reduced at the speed ceiling.
+    # A duty the machine cannot deliver: the one with a low speed ceiling.
     reduced, request = runs["speed ceiling"], cap
     cut = reduced["capacity_binding"] == "compressor"
     assert cut.any()
@@ -188,7 +197,7 @@ def test_dynamic_frame_has_the_step_start_time(dynamic_runs, family):
     assert df["time [s]"].tolist() == [0.0, 600.0, 1200.0]
     assert np.allclose(df["time [h]"], df["time [s]"] / 3600.0)
     reduced = dynamic_runs[family]["reduced"]
-    assert np.allclose(reduced["time [s]"], np.arange(8) * 60.0)
+    assert np.allclose(reduced["time [s]"], np.arange(12) * 60.0)
 
 
 def test_step_driven_frame_has_the_time_too():

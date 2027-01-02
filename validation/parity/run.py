@@ -52,7 +52,7 @@ import pandas as pd
 
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import COEFFICIENT_VERSION
-from tmhp.compressor_envelope import CONTROL_KEY, QUALITY_KEY, SUPERHEAT_KEY
+from tmhp.compressor_envelope import SUPERHEAT_KEY
 from tmhp.standard_conditions import en14511_condenser_water, en14511_water_rise
 
 from .spec import Catalog, OperatingPoint, load_all
@@ -70,9 +70,7 @@ CAPACITY_POINT_COLUMNS = (
     "q_pred_kW",
     "capacity_ratio",
     "capacity_binding",
-    "x_suction",
     "superheat_K",
-    "discharge_control",
     "t_discharge_C",
     "q_max_pred_kW",
     "capacity_headroom",
@@ -292,9 +290,7 @@ def run_catalog(catalog: Catalog, overrides: dict | None = None) -> pd.DataFrame
                 "q_pred_kW": delivered / 1000.0,
                 "capacity_ratio": _capacity_ratio(delivered / 1000.0, point.q_kW),
                 "capacity_binding": result.get("capacity_binding"),
-                "x_suction": _result_number(result, QUALITY_KEY),
                 "superheat_K": _result_number(result, SUPERHEAT_KEY),
-                "discharge_control": result.get(CONTROL_KEY),
                 "t_discharge_C": _result_number(result, "T_ref_cmp_out [°C]"),
             }
         )
@@ -588,7 +584,6 @@ def summarize(catalogs: list[Catalog], results_dir: Path) -> tuple[pd.DataFrame,
         "capacity_by_unit": {df.slug.iat[0]: _capacity_score(df) for df in frames},
         "capacity_by_status_and_model_class": class_scores,
         "capacity_probe_lower_bound_multiplier": BOILER_PROBE_MULTIPLIER,
-        "discharge_control_strata": discharge_control_strata(points).to_dict("records"),
     }
     # Keep one row per catalogue with the class score for that row's status.
     class_summary = pd.DataFrame(
@@ -672,37 +667,6 @@ def injection_strata(summary: pd.DataFrame, catalogs: list[Catalog] | None = Non
     return pd.DataFrame(rows, columns=STRATA_COLUMNS)
 
 
-def discharge_control_strata(points: pd.DataFrame) -> pd.DataFrame:
-    """Partition scored adopted points by control and suction quality, including missing information."""
-    scored = points.loc[points.usable & points.status.eq("adopted")]
-    controlled = scored.discharge_control.eq(True).fillna(False)
-    no_control = scored.discharge_control.eq(False).fillna(False)
-    reduced_superheat = controlled & scored.x_suction.ge(1).fillna(False)
-    wet_suction = controlled & scored.x_suction.lt(1).fillna(False)
-    layers = {
-        "no_control": scored.loc[no_control],
-        "reduced_superheat": scored.loc[reduced_superheat],
-        "wet_suction": scored.loc[wet_suction],
-        "unknown": scored.loc[~(no_control | reduced_superheat | wet_suction)],
-    }
-    rows = []
-    for stratum, frame in layers.items():
-        for (model_class, standard), group in frame.groupby(["model_class", "rating_standard"]):
-            rows.append(
-                {
-                    "model_class": model_class,
-                    "rating_standard": standard,
-                    "stratum": stratum,
-                    "points_usable": len(group),
-                    "cop_MAPE_pct": float(group.abs_pct_error.mean()),
-                    "cop_bias_pct": float(((group.cop_pred - group.cop_target) / group.cop_target * 100.0).mean()),
-                }
-            )
-    return pd.DataFrame(
-        rows, columns=["model_class", "rating_standard", "stratum", "points_usable", "cop_MAPE_pct", "cop_bias_pct"]
-    )
-
-
 def _print_summary(summary: pd.DataFrame, manifest: dict) -> None:
     """Print per-unit scores, adopted COP headlines and status-specific capacity scores."""
     print(f"Catalogue parity -- library defaults applied unchanged (coefficients {COEFFICIENT_VERSION})")
@@ -760,11 +724,6 @@ def _print_summary(summary: pd.DataFrame, manifest: dict) -> None:
                 f"{lower_bounds} lower bounds{multiplier}, {score['points_capacity_no_estimate']} without an estimate, "
                 f"bindings {score['capacity_binding_counts']}"
             )
-    for row in manifest["discharge_control_strata"]:
-        print(
-            f"  {row['model_class']:5s} {row['rating_standard']} {row['stratum']}: {row['points_usable']} scored points, "
-            f"COP MAPE {row['cop_MAPE_pct']:.1f} %, bias {row['cop_bias_pct']:+.1f} %"
-        )
     held = summary[summary.status == "hold"]
     if len(held):
         print(f"  held (diagnostic only, not in any headline): {', '.join(held.unit)}")

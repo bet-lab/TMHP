@@ -53,6 +53,9 @@ def make_model() -> AirSourceHeatPumpBoiler:
         # above the 65 C envelope default).
         T_dis_max=None,
         T_cond_max=None,
+        # With no condensing limit both options run the same steps; ``"stop"`` leaves
+        # out the two columns of ``"reduce_duty"``, which the goldens do not carry.
+        condensing_limit_control="stop",
         PR_cycle_max=20.0,
         rps_max=150.0,
         # The frost-free cycle, as recorded in the goldens (before 2026-11-14):

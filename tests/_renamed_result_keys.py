@@ -1,4 +1,4 @@
-"""Result keys that were renamed or removed (#96, round 5; #274; #384): old name -> new name.
+"""Result keys that were renamed or removed (#96, round 5; #274; #357; #384): old name -> new name.
 
 The families return only the new names -- no alias, no old key next to the new
 one. ``None`` means the key was removed without a one-key replacement
@@ -40,4 +40,5 @@ RENAMED_RESULT_KEYS: dict[str, str | None] = {
     "X_eff_ref [-]": "X_ratio_ref_to_tank [-]",
     "X_eff_sys [-]": None,
     "ex_eff_sys [-]": None,
+    "x_ref_cmp_in [-]": "quality_ref_cmp_in [-]",
 }

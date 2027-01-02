@@ -26,11 +26,12 @@ every speed, only a genuine solver breakdown inside a valid bracket is reported
 as non-converged.
 
 The efficiencies may have no value at some speeds (a
-:class:`~tmhp.compressor_efficiency.CompressorMapScale` that takes one to zero
-at low speed, or a fit of the caller's outside its domain). When the search has
-met such a speed and not the request, it samples the range at
-:data:`_SPEED_SAMPLES` + 1 speeds and searches each stretch of valid speeds on
-its own. Just above a speed at which the overall efficiency reaches zero, the
+:class:`~tmhp.compressor_efficiency.CompressorMapScale` whose ``k_f`` takes the
+heat-loss share to one at low speed, or a fit of the caller's outside its
+domain). When the search has met such a speed and not the request, it samples
+the range at :data:`_SPEED_SAMPLES` + 1 speeds and searches each stretch of
+valid speeds on its own. Just above a speed at which the overall efficiency
+reaches zero (a fit of the caller's may have one, the default map has none), the
 compressor's own heat makes the heating duty very large and falling with speed;
 in such a stretch the solution taken is the one on the rising branch that
 follows. A stretch that falls up to its last speed has no such branch, as with
@@ -59,7 +60,7 @@ import CoolProp.CoolProp as CP
 import numpy as np
 from scipy.optimize import brentq, minimize_scalar
 
-from .compressor_efficiency import CompressorMapScale, discharge_enthalpy, resolve_scale
+from .compressor_efficiency import CompressorMapScale, compression_work, discharge_enthalpy, resolve_scale
 
 __all__ = [
     "solve_compressor_speed",
@@ -210,7 +211,7 @@ def refrigerant_aware_displacement(
     eta_v
         Volumetric efficiency at the rating point; ``None``: the default map
         (:mod:`tmhp.compressor_efficiency`) under ``compressor_scale`` at the
-        rating point's pressure ratio, speed and evaporating temperature.
+        rating point's pressure ratio and speed.
     compressor_scale
         Scale factors on the default maps (``None``: the maps as they are).
         A heating rating also takes ``eta_ov`` and ``f_loss`` from them, for
@@ -250,7 +251,8 @@ def refrigerant_aware_displacement(
     maps = None
     if eta_v is None or rated_point.duty == "heating":
         scale = resolve_scale(compressor_scale)
-        maps = scale.evaluate(p_cond / p_evap, rated_point.rps, T_evap_K)
+        work = compression_work(rho_suction, h_suction, h_discharge_isen)
+        maps = scale.evaluate(p_cond / p_evap, rated_point.rps, p_cond, work)
     volumetric = maps.eta_v if eta_v is None else float(eta_v)  # type: ignore[union-attr]
 
     if rated_point.duty == "cooling":

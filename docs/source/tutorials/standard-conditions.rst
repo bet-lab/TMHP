@@ -7,7 +7,7 @@ Check a machine at the standard conditions
 ``operating_range()`` runs a machine at the standard test conditions of its
 kind before a simulation is set up. The five default machines run at all of
 theirs and deliver the nameplate duty ``hp_capacity`` at each: the default ASHPB
-with a system COP of 4.74 at A7/W35 and 1.72 at A−15/W55.
+with a system COP of 4.92 at A7/W35 and 1.69 at A−15/W55.
 
 .. chart:: operating-map
    :data: operating-map-ratings
@@ -21,24 +21,25 @@ with a system COP of 4.74 at A7/W35 and 1.72 at A−15/W55.
 Check your own machine
 ======================
 
-The method returns one row for each condition. An R32 boiler whose compressor
-allows 120 °C at the discharge, not the default 150 °C, falls short of its
-15 kW in one of the eight:
+The method returns one row for each condition. The 15 kW R32 boiler falls short
+of its 15 kW in two of the eight. At A−10/W55 and A−15/W55 the discharge temperature
+reaches its limit of 150 °C, and the boiler runs at a smaller duty:
 
 .. code-block:: python
 
    import tmhp
 
-   hp = tmhp.AirSourceHeatPumpBoiler(ref="R32", T_dis_max=120.0)
+   hp = tmhp.AirSourceHeatPumpBoiler(ref="R32")
    table = hp.operating_range()
    short = table[~table["meets_request"]]
-   keys = ["condition", "Q_delivered [W]", "capacity_binding"]
-   print(short[keys].round(0))
+   keys = ["condition", "Q_delivered [W]", "failure_reason"]
+   print(short[keys].round(-1))
 
 .. code-block:: text
 
-     condition  Q_delivered [W]       capacity_binding
-   7  A-15/W55          12094.0  discharge_temperature
+     condition  Q_delivered [W] failure_reason
+   6  A-10/W55          13310.0           none
+   7  A-15/W55           6840.0           none
 
 * ``runs`` says whether the compressor runs, ``meets_request`` whether it
   delivers the duty asked for.
@@ -181,5 +182,5 @@ of the nameplate duty, and a list of your own replaces the defaults:
 .. code-block:: text
 
      condition  Q_request [W]  cop_sys [-]
-   0    A7/W35         4500.0         4.75
-   1   A-2/W45        15000.0         2.54
+   0    A7/W35         4500.0         3.79
+   1   A-2/W45        15000.0         2.56

@@ -45,31 +45,47 @@ from ._opt_utils import (
     margin_feasible_interval,
     operating_point_objective,
 )
+from ._superheat import (
+    EVAPORATOR_APPROACH_MAX_K,
+    approach_samples,
+    cycle_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+)
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
     CompressorMapScale,
+    compression_work,
     compressor_power,
     reject_invalid_efficiency,
 )
 from .compressor_envelope import (
     BINDING_DISCHARGE,
     CONTROL_KEY,
+    DISCHARGE_TEMP_ABOVE_MAX,
     ENVELOPE_REJECTIONS,
     PR_CYCLE_MAX_SINGLE_STAGE,
     QUALITY_KEY,
     RATED_SPEED_SEARCH_MAX,
     SUPERHEAT_KEY,
     check_pr_envelope,
-    discharge_controlled,
+    envelope_checked,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
     resolve_x_suction_min,
     steady_envelope,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
+from .default_inputs import (
+    LIQUID_SOURCE_CONDENSING_STRATUM,
+    LIQUID_SOURCE_EVAPORATING_STRATUM,
+    WATER_TO_AIR_INDOOR_STRATUM,
+)
 from .enex_functions import (
     calc_energy_flow,
     calc_exergy_flow,
@@ -103,7 +119,6 @@ from .ground_loop import (
 )
 from .heat_exchanger import (
     AirCoilSide,
-    calc_ground_hx_UA_from_capacity,
     calc_phase_change_hx_effectiveness,
     resolve_fan_flow_limits,
     resolve_fan_rated_power,
@@ -118,7 +133,7 @@ from .min_capacity import (
 )
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .pump import default_ground_pump_power, resolve_aux_pressure_drop
-from .reference_state import RATING_STANDARDS, HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
     calc_ref_state_without_discharge,
@@ -190,6 +205,18 @@ class _StepWall:
         if abs(delta) > 1e-6:
             rise += delta * self._own
         return self._model.Ts_K - rise
+
+
+def _evaporator_point(model: Any, row: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """Running row and its evaporator approach [K], for :func:`~tmhp.compressor_envelope.superheat_rule`.
+
+    The evaporator is the ground heat exchanger in heating and the indoor coil in cooling.
+    """
+    if not row.get("hp_is_on") or row.get("failure_reason", "none") != "none":
+        return None
+    if row["mode"] == "heating":
+        return row, float(row["ground_approach [K]"])
+    return row, float(row["T_a_room [°C]"]) - float(row["T_ref_evap_sat [°C]"])
 
 
 class _IndoorSearch:
@@ -328,15 +355,21 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     - rated indoor airflow ``dV_iu_fan_a_rated``: the largest blower airflow
       water-to-air units of this capacity publish
       (:func:`~tmhp.default_inputs.estimate_max_airflow`);
-    - heat-exchanger conductances: the effective ``UA`` that reproduces the
-      leaving-end approach water-to-air units print at their rating point
-      (:func:`~tmhp.default_inputs.estimate_hx_UA`) -- the coaxial ground
+    - heat exchangers, each given by its rating-point LMTD [K] with the
+      conductance ``UA = hp_capacity / LMTD`` (#311): the coaxial ground
       exchanger at the rated loop flow, one value as a condenser
-      (``UA_ground_rated``, cooling) and one as an evaporator
-      (``UA_ground_evap_rated``, heating), and the indoor coil at the rated
-      airflow (``UA_iu_rated``, both modes). ``ground_hx_ua_per_capacity``
-      selects the proportional rule ``coefficient * hp_capacity`` for the
-      ground exchanger instead.
+      (``LMTD_ground_cond_rated``, cooling, 5.0 K) and one as an evaporator
+      (``LMTD_ground_evap_rated``, heating, 6.5 K; a value given for only one
+      role serves both), and the indoor coil at the rated airflow
+      (``LMTD_iu_rated``, both modes, 7.5 K) -- the defaults of
+      :func:`~tmhp.default_inputs.estimate_rated_LMTD`. The duty in the ratio
+      is the nameplate for every exchanger, so an exchanger's LMTD at a rating
+      point is its input times the duty it carries there per watt of
+      nameplate. ``UA_ground_rated``, ``UA_ground_evap_rated`` and
+      ``UA_iu_rated`` remain readable as the computed conductances; giving
+      them, or ``ground_hx_ua_per_capacity`` (the proportional rule
+      ``coefficient * hp_capacity``, an LMTD of ``1 / coefficient``), is
+      deprecated.
 
     A supplied value always replaces its default. Two sizing slips are
     reported with a ``UserWarning`` instead of being solved silently: a
@@ -444,12 +477,20 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         eta_iu_fan_design: float | None = None,
         *,
         compressor_scale: CompressorMapScale | None = None,
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). The ground exchanger has one value as
+        # a condenser (cooling) and one as an evaporator (heating); a value
+        # given for only one role serves both. None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD.
+        LMTD_ground_cond_rated: float | None = None,
+        LMTD_ground_evap_rated: float | None = None,
+        LMTD_iu_rated: float | None = None,
+        # Deprecated: the ground exchanger's conductance as a condenser and as
+        # an evaporator [W/K], the proportional rule (conductance per watt of
+        # capacity [1/K], both roles: an LMTD of 1 / coefficient) and the
+        # indoor coil's conductance [W/K]. Give the LMTD inputs above.
         UA_ground_rated: float | None = None,
-        # Effective ground heat-exchanger conductance as an evaporator (heating)
-        # [W/K]; None: the approach-temperature default, or UA_ground_rated when given.
         UA_ground_evap_rated: float | None = None,
-        # Conductance per watt of capacity [1/K] for both refrigerant roles of the
-        # ground heat exchanger (the proportional rule); None: the approach defaults.
         ground_hx_ua_per_capacity: float | None = None,
         UA_iu_rated: float | None = None,
         indoor_approach_min_K: float = 1.0,
@@ -486,7 +527,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dV_iu_fan_a_min: float | None = None,
         dV_iu_fan_a_max: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = 1.0,
         borehole_dynamics: bool | None = None,
         # Maximum condensing temperature of the compressor envelope [degC]
         # ("auto": by refrigerant; None: off). Keyword-only, after the
@@ -513,24 +554,26 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``,
-            ``T_dis_max`` and ``x_suction_min``.
+            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``
+            and ``T_dis_max``.
         V_cmp_ref [m³/rev]
             Compressor displacement per revolution. None: the displacement compressor catalogues give for
             ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of
             inverter twin-rotary compressors, recorded in ``default_input_estimates["V_cmp_ref"]``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. The cycle uses
-            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, and the discharge-temperature control
-            lowers it towards 0 K while the discharge is above ``T_dis_max``.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet. The cycle uses
-            ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling, in operation and at the rating
-            condition: each is cut to its heat exchanger's approach less ``dT_hx_min``, and to 0 where that is
-            negative. It does not bound the approach itself: a smaller approach runs with no superheat or
-            subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            20 K in heating and below ``indoor_approach_max_K`` in cooling (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Rated capacity: the indoor-coil duty the unit delivers at the rating condition (``rated_condition``)
             at the rated speed. It fixes ``rps_rated`` when that is None and sizes every capacity-based default
@@ -592,46 +635,47 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             request leaves the unit off.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: 150 for R32 and 135 for every other refrigerant.
-            None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is
-            first controlled (superheat lowered towards 0 K, then a wet suction down to ``x_suction_min``); one
-            still above it is rejected.
+            None switches the limit off. A number must lie within [0, 300]. A candidate above it is rejected.
+            ``x_suction_min`` lets the model cool the suction first.
         x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``"auto"``: 0.9 for
-            every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate
-            above ``T_dis_max`` is rejected at once.
+            Lowest suction vapour quality, in (0, 1]. 1, the default for every refrigerant (``"auto"`` and None mean it
+            too): the suction stays dry at ``dT_superheat``, and a discharge above ``T_dis_max`` is answered by the duty
+            alone. Below 1 the discharge-temperature control is on: a cycle that discharges above ``T_dis_max`` is
+            solved again with the superheat lowered towards 0 K and then with a wet suction down to this quality, as in
+            a machine that cools its suction (some R32 rotary units do). The compressor maps extrapolate to a wet
+            suction, and the reliability of the compressor (liquid slugging, oil dilution) is not evaluated. A row the
+            control acted on has ``discharge_control`` True and its quality in ``quality_ref_cmp_in [-]``.
 
         Heat exchangers
         ---------------
-        UA_ground_rated [W/K]
-            Effective conductance of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser,
-            in cooling, at ``ground_flow_ref_lpm``. None: ``ground_hx_ua_per_capacity * hp_capacity`` when that
-            coefficient is given, otherwise the conductance that reproduces the leaving-end approach water-to-air
-            units print at their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``C`` the heat-capacity rate
-            of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue condenser duty per watt of
-            nameplate (for the mode of ``rated_condition``) times ``hp_capacity``, recorded in
-            ``default_input_estimates["UA_ground_rated"]``. A value given also serves as the evaporator conductance
-            when ``UA_ground_evap_rated`` is None. Must be positive and finite.
-        UA_ground_evap_rated [W/K]
-            Effective conductance of the ground heat exchanger as an evaporator, in heating, at
-            ``ground_flow_ref_lpm``. None: the value of ``UA_ground_rated`` when ``UA_ground_rated`` or
-            ``ground_hx_ua_per_capacity`` is given, otherwise the approach rule of ``UA_ground_rated`` with the
-            evaporating catalogue data, recorded in ``default_input_estimates["UA_ground_evap_rated"]``. Must be
-            positive and finite.
-        ground_hx_ua_per_capacity [1/K]
-            Ground heat-exchanger conductance per watt of ``hp_capacity``. When given and ``UA_ground_rated`` is
-            None, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity``, and both roles use it unless
-            ``UA_ground_evap_rated`` is given. A given ``UA_ground_rated`` takes precedence over it.
-        UA_iu_rated [W/K]
-            Conductance of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. In operation it
-            scales with the fan airflow as ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. Must be positive and
-            finite.
-            None is the conductance that reproduces the leaving-end approach water-to-air units print at
-            their rating point, ``C * ln(1 + Q / (C * dT_out))`` with ``Q = hp_capacity`` and ``C`` the
-            heat-capacity rate of air at 20 °C at ``dV_iu_fan_a_rated``, recorded in
-            ``default_input_estimates["UA_iu_rated"]``.
+        LMTD_ground_cond_rated [K]
+            Rating-point LMTD of the ground heat exchanger (coaxial, loop liquid to refrigerant) as a condenser, in
+            cooling, at ``ground_flow_ref_lpm``. Its conductance is ``UA_ground_rated = hp_capacity /
+            LMTD_ground_cond_rated`` [W/K]. The LMTD is the nameplate divided by the conductance, so it is the
+            exchanger's log-mean temperature difference at the rating point only where the exchanger carries the
+            nameplate there. None: 5.0 K (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in
+            ``default_input_estimates``. A value given alone serves both roles: the evaporator's too when
+            ``LMTD_ground_evap_rated`` is None. Must be positive and finite. No LMTD input is taken together with
+            the deprecated ``UA_cond``, ``UA_evap``, ``UA_cond_design`` or ``UA_evap_design``, and this one not
+            together with ``ground_hx_ua_per_capacity`` either (ValueError).
+        LMTD_ground_evap_rated [K]
+            Rating-point LMTD of the ground heat exchanger as an evaporator, in heating, at ``ground_flow_ref_lpm``. Its
+            conductance is ``UA_ground_evap_rated = hp_capacity / LMTD_ground_evap_rated`` [W/K]. None:
+            ``LMTD_ground_cond_rated`` when that is given, otherwise 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. A value given
+            also serves as the condenser's when ``LMTD_ground_cond_rated`` is None. Must be positive and finite.
+        LMTD_iu_rated [K]
+            Rating-point LMTD of the indoor coil at ``dV_iu_fan_a_rated``, one value in both modes. Its conductance is
+            ``UA_iu_rated = hp_capacity / LMTD_iu_rated`` [W/K]; in operation it scales with the fan airflow as
+            ``UA_iu_rated * (dV / dV_iu_fan_a_rated)**0.71``. The LMTD is the nameplate divided by the conductance, so
+            it is the exchanger's log-mean temperature difference at the rating point only where the exchanger carries
+            the nameplate there. None: 7.5 K, the value of the indoor coil of a water-to-air unit
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Must be positive
+            and finite.
         indoor_approach_min_K [K]
             Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the
-            room air in heating, the room air above the evaporating temperature in cooling. Require finite
+            room air in heating, the room air above the evaporating temperature in cooling, where the search starts at
+            ``dT_superheat + dT_hx_min`` if that is larger. Require finite
             ``0 < indoor_approach_min_K < indoor_approach_max_K`` (ValueError otherwise).
         indoor_approach_max_K [K]
             Largest indoor-coil approach the operating-point search tries.
@@ -885,6 +929,29 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         validate_ctor("GSHP", with_stored_values("GSHP", locals()))
         warn_deprecated_arguments("GSHP", locals())
+        # A rating-point LMTD is refused, not dropped, beside an older input that would
+        # be used in its place (#311). Checked before those inputs are resolved below, so
+        # that the message names what the caller gave.
+        lmtds = {
+            "LMTD_ground_cond_rated": LMTD_ground_cond_rated,
+            "LMTD_ground_evap_rated": LMTD_ground_evap_rated,
+            "LMTD_iu_rated": LMTD_iu_rated,
+        }
+        roles = {
+            "UA_cond": UA_cond,
+            "UA_evap": UA_evap,
+            "UA_cond_design": UA_cond_design,
+            "UA_evap_design": UA_evap_design,
+        }
+        lmtds_given = ", ".join(name for name, value in lmtds.items() if value is not None)
+        roles_given = ", ".join(name for name, value in roles.items() if value is not None)
+        if lmtds_given and roles_given:
+            raise ValueError(f"Give {lmtds_given} [K] or the deprecated {roles_given} [W/K], not both")
+        if LMTD_ground_cond_rated is not None and ground_hx_ua_per_capacity is not None:
+            raise ValueError(
+                "Give LMTD_ground_cond_rated [K] or the deprecated ground_hx_ua_per_capacity [W/K per W], not both "
+                "(LMTD = 1 / ground_hx_ua_per_capacity)"
+            )
         dt_s = resolve_arguments_without_effect("GSHP", locals())["dt_s"]
         # Liquid of the ground loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
@@ -966,10 +1033,14 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
+        # Lowest suction quality of the discharge-temperature control (1: dry suction, no control)
+        self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
 
         # --- 3. Indoor unit fan ---
         # The rated airflow is the unit's largest: with none given it is the
@@ -1020,64 +1091,45 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             "fan_rated_power": self.E_iu_fan_rated,
         }
 
-        # --- 2. Physical heat exchangers ---
-        # A default is the effective conductance that reproduces the saturation
-        # temperature water-to-air units print at their rating point
-        # (tmhp.default_inputs.estimate_hx_UA, leaving-end approach law), stated
-        # at the rated flow of its fluid and sized for the exchanger's own duty
-        # per watt of the nameplate (the duty the rating condition names: cooling
-        # by default). A value the caller gives is used as given.
+        # --- 2. Physical heat exchangers: rating-point LMTD -> UA = hp_capacity / LMTD (#311) ---
+        # Each conductance is stated at the rated flow of its fluid. The duty in
+        # the ratio is the nameplate for every exchanger.
         #
         # Ground heat exchanger (coaxial liquid-to-refrigerant, at the rated loop
         # flow of the loop liquid): one value as a condenser (cooling) and another
-        # as an evaporator (heating); a given UA_ground_rated without
-        # UA_ground_evap_rated serves both. ground_hx_ua_per_capacity keeps the
-        # proportional rule (UA = coefficient * hp_capacity) for both roles.
-        rating_mode = self._rating_mode(rated_condition)
-        C_ground = dV_b_f_lpm / 60000 * fluid.rho * fluid.cp
-        if UA_ground_rated is not None:
-            self.UA_ground_rated = UA_ground_rated
-        elif ground_hx_ua_per_capacity is not None:
-            self.UA_ground_rated = calc_ground_hx_UA_from_capacity(hp_capacity, ground_hx_ua_per_capacity)
-        else:
-            self.UA_ground_rated = self._default_hx_UA(
+        # as an evaporator (heating); a value given for only one role serves both.
+        # ground_hx_ua_per_capacity (deprecated) is the proportional rule
+        # UA = coefficient * hp_capacity, an LMTD of 1 / coefficient for both roles.
+        if ground_hx_ua_per_capacity is not None and LMTD_ground_cond_rated is None and UA_ground_rated is None:
+            LMTD_ground_cond_rated = 1.0 / ground_hx_ua_per_capacity
+        (
+            (self.LMTD_ground_cond_rated, self.UA_ground_rated),
+            (self.LMTD_ground_evap_rated, self.UA_ground_evap_rated),
+        ) = self._rated_conductance_roles(
+            ExchangerInput(
+                "LMTD_ground_cond_rated",
+                LMTD_ground_cond_rated,
+                LIQUID_SOURCE_CONDENSING_STRATUM,
                 "UA_ground_rated",
-                "liquid_source_hx|water_to_air|coaxial|condensing",
-                nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=C_ground,
-            )
-        if UA_ground_evap_rated is not None:
-            self.UA_ground_evap_rated = UA_ground_evap_rated
-        elif UA_ground_rated is not None or ground_hx_ua_per_capacity is not None:
-            # A given value, or the proportional rule, is not split into two roles.
-            self.UA_ground_evap_rated = self.UA_ground_rated
-        else:
-            self.UA_ground_evap_rated = self._default_hx_UA(
+                UA_ground_rated,
+            ),
+            ExchangerInput(
+                "LMTD_ground_evap_rated",
+                LMTD_ground_evap_rated,
+                LIQUID_SOURCE_EVAPORATING_STRATUM,
                 "UA_ground_evap_rated",
-                "liquid_source_hx|water_to_air|coaxial|evaporating",
-                nameplate=hp_capacity,
-                nameplate_mode=rating_mode,
-                heat_capacity_rate=C_ground,
-            )
+                UA_ground_evap_rated,
+            ),
+            nameplate=hp_capacity,
+        )
         self.ground_hx_ua_per_capacity = ground_hx_ua_per_capacity
-        # Indoor coil of a water-to-air unit, room air at the ISO 13256-1 heating
-        # indoor dry bulb (20 degC) at the rated airflow. Its sources print no
-        # nameplate per coil, and the model asks the nameplate of it in either
-        # mode, so the duty is the nameplate. One value in both modes: the
-        # sources' cooling coils run wet, so there is no dry evaporating stratum.
-        if UA_iu_rated is None:
-            self.UA_iu_rated = self._default_hx_UA(
-                "UA_iu_rated",
-                "indoor_coil|water_to_air|fin_tube|condensing",
-                nameplate=hp_capacity,
-                nameplate_mode=None,
-                heat_capacity_rate=air_heat_capacity_rate(
-                    self.dV_iu_fan_a_rated, RATING_STANDARDS[self._RATING_FAMILY]["heating"].load_T_C
-                ),
-            )
-        else:
-            self.UA_iu_rated = UA_iu_rated
+        # Indoor coil of a water-to-air unit at the rated airflow: one value in
+        # both modes (the sources' cooling coils run wet, so there is no dry
+        # evaporating stratum).
+        self.LMTD_iu_rated, self.UA_iu_rated = self._rated_conductance(
+            ExchangerInput("LMTD_iu_rated", LMTD_iu_rated, WATER_TO_AIR_INDOOR_STRATUM, "UA_iu_rated", UA_iu_rated),
+            nameplate=hp_capacity,
+        )
         rated = (self.UA_ground_rated, self.UA_ground_evap_rated, self.UA_iu_rated)
         if not all(np.isfinite(v) and v > 0 for v in rated):
             raise ValueError("Physical heat exchanger rated UA values must be positive and finite")
@@ -1286,7 +1338,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Refrigerant cycle physics
     # =============================================================
 
-    @discharge_controlled(reject=True)
+    @envelope_checked(reject=True)
     @reject_invalid_efficiency
     def _calc_state(
         self,
@@ -1357,8 +1409,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
         # redundant and non-transferable across refrigerants/operating levels.
 
-        actual_dT_subcool: float = min(self.dT_subcool, max(0.0, dT_ref_cond - self.dT_hx_min))
-        actual_dT_superheat: float = min(self.dT_superheat, max(0.0, dT_ref_evap - self.dT_hx_min))
+        actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_ref_cond, self.dT_hx_min)
+        actual_dT_superheat = cycle_superheat(self, dT_ref_evap)
 
         # The cycle without its discharge state: pressures, suction state and
         # isentropic discharge enthalpy are what the speed solve needs, and the
@@ -1409,7 +1461,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # available subcooling must follow that projected temperature,
                 # not the pre-projection trial approach used by the HX search.
                 sink_K = cu.C2K(T_a_room) if mode == "heating" else T_source_K
-                actual_dT_subcool = min(self.dT_subcool, max(0.0, T_cond_sat_K - sink_K - self.dT_hx_min))
+                actual_dT_subcool = liquid_subcooling(self.dT_subcool, T_cond_sat_K - sink_K, self.dT_hx_min)
                 cycle_states, h_isen = calc_ref_state_without_discharge(
                     T_evap_sat_K,
                     T_cond_sat_K,
@@ -1450,9 +1502,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             h_expansion = cycle_states["h_ref_exp_out [J/kg]"]
 
             scale = self.compressor_scale
+            work = compression_work(rho_suction, h_in, h_isen)
 
             def residual(rps: float) -> float:
-                eta_r = scale.evaluate(ratio_P_cmp, rps, T_evap_sat_K)
+                eta_r = scale.evaluate(ratio_P_cmp, rps, P_cond, work)
                 m_dot = self.V_cmp_ref * rho_suction * eta_r.eta_v * rps
                 # energy balance: h_out = h_in + (E_cmp - Q_cmp_loss) / m_dot
                 h_out = h_in + (1.0 - eta_r.f_loss) * dh_isen / eta_r.eta_ov
@@ -1460,7 +1513,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 return float(m_dot * dh - Q_ref_iu)
 
             cmp_rps, converged_rps, capacity_clamped = solve_compressor_speed(residual, self.rps_min, self.rps_max)
-            eta_v, eta_ov, f_loss = scale.evaluate(ratio_P_cmp, cmp_rps, T_evap_sat_K)
+            eta_v, eta_ov, f_loss = scale.evaluate(ratio_P_cmp, cmp_rps, P_cond, work)
             cycle_states = with_discharge_state(cycle_states, h_isen, eta_ov, f_loss, self.ref)
             m_dot_ref = self.V_cmp_ref * rho_suction * eta_v * cmp_rps
         else:
@@ -1510,6 +1563,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 custom_fan_curve=not is_generic_fan_curve(self.vsd_coeffs_iu),
                 is_active=is_active,
                 rho_air="inlet",
+                spare_area=spare_evaporator_area(self, dT_ref_evap, self.indoor_approach_min_K),
             )
         elif mode == "heating":
             iu_hx = calc_HX_perf_for_target_heat(
@@ -1660,6 +1714,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             UA_ground_actual,
             Q_ground_available,
             result["Q_ref_ground [W]"],
+            spare_area=mode == "heating" and spare_evaporator_area(self, dT_ref_evap, self._GROUND_APPROACH_BOUNDS[0]),
         )
         if speed_clamp_is_failure is None:
             speed_clamp_is_failure = bool(self._ground_settings["active"] or source_temperature_K is not None)
@@ -1724,6 +1779,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """At fixed flow, close the ground HX and optimize the indoor approach."""
         cache: dict[float, dict] = {}
         minimum_ground_cache: dict[float, dict | None] = {}
+        ground_bounds = self._ground_approach_range(Q_r_iu)
 
         def evaluate_ground(load_approach: float, ground_approach: float) -> dict | None:
             evap, cond = (ground_approach, load_approach) if Q_r_iu < 0 else (load_approach, ground_approach)
@@ -1748,6 +1804,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     lambda ground: evaluate_ground(load_approach, ground),
                     "Q_ref_iu [W]",
                     abs(Q_r_iu),
+                    ground_bounds,
                 )
                 if cache[load_approach].get("failure_reason") == "cycle_invalid" and self._last_pr_event is not None:
                     cache[load_approach]["failure_reason"] = (
@@ -1761,8 +1818,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             row = evaluate_load_approach(float(x))
             return float(row["E_tot [W]"]) if row.get("converged", False) else 1e30
 
-        grid = np.linspace(self.indoor_approach_min_K, self.indoor_approach_max_K, 7)
-        powers = [objective(float(x)) for x in grid]
+        grid = self._indoor_samples(Q_r_iu, 7)
+        powers = [objective(x) for x in grid]
 
         # PR-floor projection makes the ground-HX duty residual flat in ground
         # approach, creating a narrow feasible boundary in indoor approach.
@@ -1770,7 +1827,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # can otherwise miss it and return a higher-power point just above PRmin.
         def minimum_ground_residual(load_approach: float) -> float:
             if load_approach not in minimum_ground_cache:
-                minimum_ground_cache[load_approach] = evaluate_ground(load_approach, 1.0)
+                minimum_ground_cache[load_approach] = evaluate_ground(load_approach, ground_bounds[0])
             row = minimum_ground_cache[load_approach]
             if row is None:
                 raise ValueError("Invalid cycle at minimum ground approach")
@@ -1852,6 +1909,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._report_part_load(result, arguments["Q_r_iu"])
 
     @source_freeze_limited(duty_arg="Q_r_iu", off="_freeze_off", delivered_key="Q_ref_iu [W]")
+    @superheat_rule(_evaporator_point)
     def _solve_ground_flow(
         self,
         Q_r_iu: float,
@@ -1887,7 +1945,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # =============================================================
 
     #: Ground-side approach search range [K]; the coupled solver uses the same.
-    _GROUND_APPROACH_BOUNDS: tuple[float, float] = (1.0, 20.0)
+    #: In heating it starts where the superheat admits it (:meth:`_ground_approach_range`).
+    _GROUND_APPROACH_BOUNDS: tuple[float, float] = (1.0, EVAPORATOR_APPROACH_MAX_K)
     #: Coarse indoor-approach samples. They only locate the feasible band; its
     #: edges are then solved from the fan capacity margins, so a band narrower
     #: than the spacing (narrow or fixed fan range) is not missed.
@@ -1904,10 +1963,26 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _FLUID_TEMPERATURE_TOL_K = 1e-5
     #: Ground-side closures that describe a physical operating state. Spare
     #: ground-HX capacity is accepted in two places only: at the smallest
-    #: approach searched, and in cooling at the compressor pressure-ratio
+    #: approach searched (in heating the one the superheat needs,
+    #: :mod:`tmhp._superheat`), and in cooling at the compressor pressure-ratio
     #: floor, where the condensing pressure is held up (head-pressure control:
     #: the condenser runs partly flooded) instead of following the ground loop.
     _BALANCED = frozenset({"equality", "slack_bound", "slack_floor"})
+
+    def _ground_approach_range(self, Q_r_iu: float) -> tuple[float, float]:
+        """Ground-side approaches searched for a request [K]: an evaporator in heating, a condenser in cooling."""
+        lo, hi = self._GROUND_APPROACH_BOUNDS
+        return (evaporator_approach_min(self, lo) if Q_r_iu < 0 else lo), hi
+
+    def _indoor_approach_range(self, Q_r_iu: float) -> tuple[float, float]:
+        """Indoor approaches searched for a request [K]: an evaporator in cooling, a condenser in heating."""
+        lo = self.indoor_approach_min_K
+        return (evaporator_approach_min(self, lo) if Q_r_iu > 0 else lo), self.indoor_approach_max_K
+
+    def _indoor_samples(self, Q_r_iu: float, count: int) -> tuple[float, ...]:
+        """Coarse indoor approaches of a search [K]."""
+        bounds = (self.indoor_approach_min_K, self.indoor_approach_max_K)
+        return approach_samples(bounds, self._indoor_approach_range(Q_r_iu)[0], count)
 
     def _ground_conductance(self, mode: str, ground_flow_ratio: float = 1.0) -> tuple[dict, float]:
         """Loop state and ε·ṁ·c_p of the ground HX at a fixed loop flow [W/K] (the reference flow by default)."""
@@ -1958,7 +2033,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         heating = Q_r_iu < 0
         fluid = self.source_fluid
-        lo, hi = self._GROUND_APPROACH_BOUNDS
+        lo, hi = self._ground_approach_range(Q_r_iu)
         loop, conductance = self._ground_conductance("heating" if heating else "cooling", ground_flow_ratio)
         # Ground duty is the indoor duty minus (heating) or plus (cooling) the
         # compressor work; a COP near 4 is a starting guess only.
@@ -2104,6 +2179,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return "not_closed", row, g, T_out
 
     @source_freeze_limited(duty_arg="Q_r_iu", off="_freeze_off", delivered_key="Q_ref_iu [W]")
+    @superheat_rule(_evaporator_point)
     def _solve_operating_point(
         self,
         Q_r_iu: float,
@@ -2170,7 +2246,30 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             reason = search.envelope_reason
         else:
             reason = "cycle_invalid"
+        if reason != DISCHARGE_TEMP_ABOVE_MAX and self._runs_without_discharge_limit(Q_r_iu, T0, T_a_room, wall_K):
+            reason = DISCHARGE_TEMP_ABOVE_MAX
         return self._report_part_load(self._failed_operating_point(reason, Q_r_iu, T0, T_a_room), Q_r_iu)
+
+    def _runs_without_discharge_limit(
+        self, Q_r_iu: float, T0: float, T_a_room: float, wall_K: WallTemperature | None
+    ) -> bool:
+        """Whether a request without an operating point has one, at its duty or below, once ``T_dis_max`` is lifted.
+
+        A heat exchanger that cannot carry the duty at a small approach carries
+        it at a larger one. Where the discharge limit refuses that larger
+        approach, it is the limit that keeps the unit off, not the exchanger.
+        """
+        if self.T_dis_max is None:
+            return False
+        limit, self.T_dis_max = self.T_dis_max, None
+        try:
+            search = _IndoorSearch(self, Q_r_iu, T0, T_a_room, wall_K)
+            self._search_indoor(search)
+            if search.best()[0] < OBJ_INFEASIBLE:
+                return True
+            return self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room, wall_K) is not None
+        finally:
+            self.T_dis_max = limit
 
     # =============================================================
     # Part load: off without an operating point, unmet load above the maximum
@@ -2245,8 +2344,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Adds what the row's path did not write (:attr:`_ROW_DEFAULTS`; with
         ``coupled`` the coupled solver's diagnostics too) and the suction
-        state keys of the discharge-temperature control, which a running
-        state has from the control and an off or failed row does not.
+        state keys, which a running state has from the envelope check and an
+        off or failed row does not.
         ``T_ref_cond_sat_v [°C]`` becomes the dew point of the condensing
         pressure for a zeotropic blend
         (:func:`~tmhp._boiler_results.report_condenser_dew_point`); for a pure
@@ -2365,13 +2464,13 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         around the best sample is searched for the least objective; with it
         the search stops at the first accepted point.
         """
-        lo_i, hi_i = self.indoor_approach_min_K, self.indoor_approach_max_K
+        lo_i, hi_i = self._indoor_approach_range(search.Q_r_iu)
         if accept is not None and seed is not None and accept(seed):
             return
-        for x in np.linspace(lo_i, hi_i, self._INDOOR_GRID_POINTS):
-            if accept is not None and accept(float(x)):
+        for x in self._indoor_samples(search.Q_r_iu, self._INDOOR_GRID_POINTS):
+            if accept is not None and accept(x):
                 return
-            search(float(x))
+            search(x)
         samples = sorted(x for x in search.rows if lo_i <= x <= hi_i)
         feasible = [x for x in samples if search.feasible(x)]
         if feasible:
@@ -2442,14 +2541,15 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         With the compressor at ``rps_max`` the delivered heat hardly depends
         on the indoor approach: across the band the fan can serve it varies
-        by a fraction of a percent (0.09 % for the default R1234yf unit at a
-        0 °C borehole wall), and not monotonically -- a higher condensing
-        temperature takes heat off the refrigerant flow and adds compressor
-        work, losses included. The electrical input rises by 6 % across the
-        same band. Ranking those candidates by delivered heat alone therefore
-        let a difference of a few watts decide between the largest airflow
-        and a starved coil, and a small change of any input moved the result
-        from one to the other (+1.4 % heat, -7.3 % COP in that example).
+        by about two percent at most, and not always monotonically -- a higher
+        condensing temperature takes heat off the refrigerant flow and adds
+        compressor work, losses included. The electrical input rises more
+        (3.8 % where the heat of an R717 unit with ``rps_max=52`` varies by
+        0.07 %: a 0 °C borehole wall and an 18 °C room). Ranking those
+        candidates by delivered heat alone would therefore let a difference
+        of a few watts decide between the largest airflow and a starved coil,
+        and a small change of any input would move the result from one to the
+        other.
 
         Heat within :attr:`_CEILING_HEAT_RTOL` of the largest counts as the
         same ceiling, and among those candidates the one of least total
@@ -2458,7 +2558,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         edge delivers less than that, the approach at which the heat reaches
         the band is solved, so the choice moves continuously with the inputs.
         """
-        lo_i, hi_i = self.indoor_approach_min_K, self.indoor_approach_max_K
+        lo_i, hi_i = self._indoor_approach_range(search.Q_r_iu)
 
         def flat_out(x: float) -> dict | None:
             value, _, row = search.entry(x)

@@ -310,6 +310,7 @@ SOUGHT = {
     "part load": "validation/part-load",
     "COP": "results/result-keys",
     "compressor": "concepts/shared/compressor",
+    "efficiency map": "concepts/compressor-efficiency",
     "FMU": "integrations/fmu",
     "EnergyPlus": "integrations/energyplus-python",
 }
@@ -598,6 +599,13 @@ RENAMED_HEADINGS = (
     ("validation/part-load.html", "two-different-curves", "What the curves show"),
     ("validation/part-load.html", "panel-a-fixed-temperatures", "What the curves show"),
     ("validation/part-load.html", "panel-b-the-certification-trajectory", "Against certified units"),
+    ("validation/compressor-maps.html", "compressor-efficiency-maps", "Compressor map fit and scores"),
+    (
+        "validation/compressor-maps.html",
+        "why-the-evaporating-temperature",
+        "The evaporating temperature and the refrigerant",
+    ),
+    ("validation/compressor-maps.html", "the-comparison-that-chose-the-axes", "The comparison that chose the form"),
     ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
     ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
@@ -1903,16 +1911,23 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
             return value is None and shown == "–"
         return abs(float(digits) - value) <= 0.501 * 10.0 ** -len(digits.partition(".")[2])
 
-    def spans(words: str, at: float, runs: list[dict[str, Any]], top: float) -> bool:
-        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest."""
-        place = f" At {at:.0f} °C it runs ".replace("-", "−")
-        if not runs:
+    def spans(words: str, column: dict[str, Any], top: float) -> bool:
+        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest.
+
+        Where no request is met, a larger one can still come down to a duty the machine runs at.
+        """
+        place = f" At {column['at']:.0f} °C it runs ".replace("-", "−")
+        runs, held = column["runs"], [kW for less in column["held"] for kW in less["kW"]]
+        if not runs and not held:
             return words == place + "at no duty."
-        least, largest = runs[0]["kW"][0], runs[-1]["kW"][1]
+        least, largest = (runs[0]["kW"][0], runs[-1]["kW"][1]) if runs else (min(held), max(held))
+        only = re.fullmatch(r"at ([\d.]+) kW only\.", words.removeprefix(place))
+        if only:
+            return says(only[1], least) and says(only[1], largest)
         found = re.fullmatch(r"from ([\d.]+) to (at least )?([\d.]+) kW\.", words.removeprefix(place))
-        return bool(found and says(found[1], least) and says(found[3], largest)) and bool(found[2]) == (
-            largest > 0.998 * top
-        )
+        if not found or found[1] == found[3]:
+            return False
+        return says(found[1], least) and says(found[3], largest) and bool(found[2]) == (largest > 0.998 * top)
 
     machines, cases = chart.locator(".tc-choice").first, chart.locator(".tc-choice").last
     solved = {machine["name"]: machine for machine in data["machines"]}
@@ -1926,6 +1941,7 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
             whole = [column for column in case["columns"] if column["at"] == int(column["at"])]
             chosen = [whole[round(share * (len(whole) - 1))] for share in (0, 0.05, 0.1, 0.16, 0.5, 1)]
             chosen += [column for column in whole if column["at"] in {point["at"] for point in case.get("points", [])}]
+            chosen += [column for column in whole if column["held"] and not column["runs"]][:1]
             for column, texts in zip(chosen, chart.evaluate(READINGS, [item["at"] for item in chosen]), strict=True):
                 assert len(texts) == round(machine["top"] / machine["step"])
                 for step, (asked, *shown, words, across, up) in enumerate(texts, 1):
@@ -1934,7 +1950,7 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
                     where = (name, case["name"], column["at"], asked, shown, words, sentence, values, up)
                     assert says(asked, request) and words.startswith(sentence), where
                     assert all(says(*pair) for pair in zip(shown, values, strict=True)), where
-                    assert spans(words.removeprefix(sentence), column["at"], column["runs"], machine["top"]), where
+                    assert spans(words.removeprefix(sentence), column, machine["top"]), where
                     spoken = f"{machine['source']} {column['at']:.0f} °C, request {asked}: ".replace("-", "−") + words
                     assert across == up == spoken + ("" if values[1] is None else f" COP {shown[1]}"), where
 
@@ -1965,6 +1981,182 @@ def operating_map(page: Page, root: Path) -> None:
     expect(chart).to_contain_text("Off: ")
     chart.locator("svg a").first.click()
     expect(page).to_have_url(BASE + "results/operating-limits.html#binding-compressor")
+
+
+def compressor_map(page: Page, mobile: bool) -> None:
+    """The map explorer takes the edges of its data as inside, reads the place under the pointer also where the page
+    shrinks the drawing, covers the drawing with no box, keeps its labels in it, and says in its tables what the
+    pointer reads."""
+    from playwright.sync_api import expect
+
+    def reads(x: float, y: float, text: Locator) -> list[float]:
+        """The pressure ratio and, in the heat map, the speed written at a place of the window."""
+        page.keyboard.press("Escape")
+        expect(text).to_be_hidden()
+        if mobile:
+            page.touchscreen.tap(x, y)  # the finger has lifted when the tooltip is read
+        else:
+            page.mouse.move(0, 0)
+            page.mouse.move(x, y)
+        expect(text).to_be_visible()
+        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", text.text_content() or "")]
+
+    usual = page.viewport_size
+    assert usual
+    for width in (usual["width"], 320):  # at 320 px the heat map is wider than its box
+        page.set_viewport_size({"width": width, "height": usual["height"]})
+        page.goto(BASE + "concepts/compressor-efficiency.html")
+        widget = page.locator("#cmwRoot.cmw-ready")
+        expect(widget).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        tip, slider = widget.locator(".cmw-tip"), widget.get_by_role("slider")
+        measured = 0
+        for temperature in range(-30, 26, 5):
+            slider.fill(str(temperature))
+            # Five speeds at the low edge of the data, in its middle and at the high edge; then the peak.
+            inside = widget.locator(".cmw-table").first.locator("tbody td:last-child").all_text_contents()
+            assert len(inside) == 16 and inside[:15] == ["yes"] * 15, (temperature, inside)
+            # The measured points shown are in a table of their own. Some temperatures have none within 2.5 K.
+            shown = widget.locator(".cmw-pt").count()
+            assert widget.locator(".cmw-table:nth-of-type(2) tbody tr").count() == shown, (temperature, shown)
+            measured += shown
+            frame, *label = widget.locator(".cmw-heat .cmw-frame, .cmw-peak text").evaluate_all(
+                "marks => marks.map(mark => { const box = mark.getBoundingClientRect(); return [box.left, box.right]; })"
+            )
+            for left, right in label:  # one line, or two where a phone has no room
+                assert frame[0] - 1 <= left and right <= frame[1] + 1, (width, temperature, frame, label)
+            assert label
+        assert measured > 100, measured  # of the 134 points
+        slider.fill("0")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+        # A measured point: the reading is its row of the table, clear of the point, and fades the points it lies over.
+        slider.fill("-30")
+        rows = widget.locator(".cmw-table").last.locator("tbody tr").all()
+        assert len(rows) == widget.locator(".cmw-pt").count() > 10
+        widget.locator(".cmw-heat").evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+        for row, point in zip(rows, widget.locator(".cmw-pt").all(), strict=True):
+            box = point.bounding_box()
+            assert box
+            reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+            found = re.search(r"measured (\S+), map (\S+) \((\S+)\)", tip.inner_text())
+            assert found and list(found.groups()) == row.locator("td").all_text_contents()[3:], (
+                width,
+                tip.inner_text(),
+            )
+            assert point.evaluate("mark => !mark.closest('.cmw-under')"), (width, tip.inner_text())
+            under = tip.evaluate("""text => {
+                const t = text.getBoundingClientRect();
+                return [...document.querySelectorAll('.cmw-measured > g')].map(mark => {
+                    const m = mark.getBoundingClientRect();
+                    return [Math.min(t.right - m.left, m.right - t.left, t.bottom - m.top, m.bottom - t.top),
+                            Number(getComputedStyle(mark).opacity) < 0.5];
+                });
+            }""")
+            # How far each point reaches into the text; one that only touches it may go either way.
+            assert all(faded == (depth > 0) for depth, faded in under if abs(depth) > 1), (
+                width,
+                tip.inner_text(),
+                under,
+            )
+        # A font that arrives can move the drawing: the map is drawn again, and the reading at its place in it.
+        text = tip.inner_text()
+        moved = widget.locator(".cmw-heat").evaluate("""heat => {
+            const top = selector => document.querySelector(selector).getBoundingClientRect().top;
+            const depth = () => top('.cmw-tip') - top('.cmw-heat .cmw-frame'), before = depth();
+            const arrives = margin => {
+                heat.style.marginTop = margin;
+                document.fonts.dispatchEvent(new Event('loadingdone'));
+                return depth() - before;
+            };
+            return [arrives('18px'), arrives('')];
+        }""")
+        assert all(abs(by) < 1 for by in moved), (width, moved)
+        expect(tip).to_have_text(text, use_inner_text=True)
+        expect(widget.locator(".cmw-read")).to_have_count(2)
+        slider.fill("0")
+
+        widget.get_by_role("checkbox").uncheck()  # a measured point near a corner would take the tooltip
+        text = widget.locator(".cmw-status").inner_text()
+        found = re.search(r"([\d.]+)–([\d.]+) at .*N (\d+)–(\d+) rev/s", text)
+        assert found, text
+        low, high, slow, fast = map(float, found.groups())
+        domain = widget.locator(".cmw-heat .cmw-domain")
+        domain.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+        box = domain.bounding_box()
+        assert box
+        for x, y, ratio, speed in (
+            (box["x"] + 1, box["y"] + 1, low, fast),
+            (box["x"] + box["width"] - 1, box["y"] + box["height"] - 1, high, slow),
+        ):
+            r_p, n = reads(x, y, tip)
+            assert abs(r_p / ratio - 1) < 0.03 and abs(n - speed) < 2, (width, r_p, n, ratio, speed)
+            text_box, area = tip.bounding_box(), widget.locator(".cmw-heat .cmw-frame").bounding_box()
+            assert text_box and area
+            for side, size in (("x", "width"), ("y", "height")):
+                assert area[side] <= text_box[side], (width, text_box, area)
+                assert text_box[side] + text_box[size] <= area[side] + area[size], (width, text_box, area)
+        assert tip.evaluate("text => getComputedStyle(text).backgroundColor") == "rgba(0, 0, 0, 0)"
+        values = widget.locator(".cmw-values b")
+        table = widget.locator(".cmw-table").first
+        symbols = table.locator("thead th").all_text_contents()
+        at_high = [row.locator("td").all_text_contents() for row in table.locator("tbody tr").all()[10:15]]
+        expected = [
+            float(row[symbols.index(title[title.index("(") + 1 : -1])])
+            for title in widget.locator(".cmw-panel-title").all_text_contents()
+            for row in at_high
+        ]
+        for panel in widget.locator(".cmw-panel .cmw-plot svg").all():
+            edge = panel.locator(".cmw-domain-v").last
+            edge.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+            box = edge.bounding_box()
+            assert box
+            r_p = reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, panel.locator(".cmw-cross-at"))[0]
+            assert abs(r_p / high - 1) < 0.03, (width, r_p, high)
+            expect(tip).to_be_hidden()  # the values of the curves stand over the panels, five in each
+            shown_values = [float(value) for value in values.all_text_contents()]
+            assert all(abs(a - b) < 0.01 for a, b in zip(shown_values, expected, strict=True)), (shown_values, expected)
+            # The pressure ratio stands under the frame, inside the drawing, and no number of the axis shows through it.
+            # It is measured in its font: one that arrives puts it back in its place.
+            place, bottom, edges, numbers = panel.evaluate("""drawing => {
+                drawing.querySelector('.cmw-cross-at').setAttribute('x', 0);
+                document.fonts.dispatchEvent(new Event('loadingdone'));
+                const box = mark => mark.getBoundingClientRect(), at = box(drawing.querySelector('.cmw-cross-at'));
+                return [[at.left, at.right, at.top], box(drawing.querySelector('.cmw-frame')).bottom,
+                        [box(drawing).left, box(drawing).right],
+                        [...drawing.querySelectorAll('.cmw-axis-x')].filter(n => getComputedStyle(n).visibility === 'visible')
+                            .map(n => [box(n).left, box(n).right])];
+            }""")
+            assert place[2] >= bottom - 2 and numbers, (width, place, bottom, numbers)
+            assert edges[0] - 1 <= place[0] and place[1] <= edges[1] + 1, (width, place, edges)
+            assert all(right <= place[0] or left >= place[1] for left, right in numbers), (width, place, numbers)
+        page.keyboard.press("Escape")
+        expect(values).to_have_text(["—"] * 15)
+        expect(widget.locator(".cmw-under")).to_have_count(0)
+        domain.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+        box = domain.bounding_box()
+        assert box
+        reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+        # The next refrigerant: another overall efficiency in the same data range, without the points of the first.
+        rows = table.locator("tbody tr")
+        before = rows.all_text_contents()
+        widget.get_by_role("radio").first.press("ArrowRight")
+        expect(tip).to_be_hidden()  # it read the map of the first
+        after = rows.all_text_contents()
+        assert len(after) == 16 and all(a != b and "—" not in a for a, b in zip(after, before, strict=True)), after
+        expect(widget.locator(".cmw-pt")).to_have_count(0)
+        expect(widget.locator(".cmw-read, .cmw-under")).to_have_count(0)
+        for quantity in ("eta_ov", "eta_v", "f_loss"):
+            choice = page.locator(f'.cmw-seg-item input[value="{quantity}"]')
+            choice.locator("..").click()  # the label: the input itself is not drawn
+            expect(choice).to_be_checked()
+            ticks = widget.locator(".cmw-colourbar svg text").evaluate_all(
+                "labels => labels.map(label => [Number(label.textContent), Number(label.getAttribute('x'))])"
+            )
+            (v0, x0), (v1, x1) = ticks[0], ticks[-1]
+            for value, x in ticks:
+                assert abs(x0 + (value - v0) * (x1 - x0) / (v1 - v0) - x) < 0.5, (quantity, ticks)
+    page.set_viewport_size(usual)
 
 
 def failure_reasons(page: Page) -> None:
@@ -2098,13 +2290,20 @@ def validation(page: Page, root: Path) -> None:
         expect(page.locator(f'[{attribute}*="{asset}"]')).to_have_attribute(attribute, re.compile(r"\?v=\w+$"))
 
     unit.select_option("panasonic_wh_mxc09j3e8")
-    # Point 4 is well separated from its neighbours, including at phone width.
+    # The fourth scored point is well separated from its neighbours, including at phone width. Points the
+    # model leaves off draw no circle, so the fourth circle is not always the fourth point.
+    mxc09 = [row for row in rows if row["slug"] == "panasonic_wh_mxc09j3e8"]
+    fourth = [index for index, row in enumerate(mxc09) if row["usable"]][3]
     plots.locator("circle.vt-water").nth(3).click()
-    expect(detail).to_contain_text("Point 4 · Scored")
-    expect(page.locator("#vt-results button").nth(3)).to_have_attribute("aria-pressed", "true")
+    expect(detail).to_contain_text(f"Point {fourth + 1} · Scored")
+    expect(page.locator("#vt-results button").nth(fourth)).to_have_attribute("aria-pressed", "true")
     page.locator("#vt-results button").first.press("Enter")
-    expect(detail).to_contain_text("Point 1 · Scored")
-    expect(detail).to_contain_text("% error")
+    if mxc09[0]["usable"]:
+        expect(detail).to_contain_text("Point 1 · Scored")
+        expect(detail).to_contain_text("% error")
+    else:
+        expect(detail).to_contain_text("Point 1 · Not evaluated")
+        expect(detail).to_contain_text("No comparable COP")
     page.locator("#vt-next").click()
     expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
 
@@ -2115,7 +2314,7 @@ def validation(page: Page, root: Path) -> None:
     page.go_back()
     expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
     expect(page.locator("#vt-page")).to_have_text("1–6 of 15")
-    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(15)
+    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in mxc09))
     square_parity(page)
     page.go_forward()
     expect(unit).to_have_value("all")
@@ -2263,9 +2462,15 @@ def theme_defaults(page: Page) -> None:
         assert not found, (name, found)
 
 
-def catalogue_filters(page: Page) -> None:
+def catalogue_filters(page: Page, root: Path) -> None:
     """Unit choices follow type and specifications, independent of point filters and anchor navigation."""
     from playwright.sync_api import expect
+
+    rows = json.loads((root / "_static/data/validation-points.json").read_text(encoding="utf-8"))
+    # The plot draws the points the model evaluated; the others are listed in the table only.
+    mxc09_drawn = sum(row["usable"] for row in rows if row["slug"] == "panasonic_wh_mxc09j3e8")
+    wxg16 = [row["usable"] for row in rows if row["slug"] == "panasonic_wh_wxg16me8"]
+    wxg16_drawn, wxg16_short = sum(wxg16), len(wxg16) - sum(wxg16)
 
     url = BASE + "validation/?via=docs"
     page.goto(url + "#per-unit-results")
@@ -2306,14 +2511,14 @@ def catalogue_filters(page: Page) -> None:
     expect(manufacturer).to_have_value("all")
     expect(matches).to_have_text("10 units")
     expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
-    expect(points).to_have_count(15)
+    expect(points).to_have_count(mxc09_drawn)
     page.locator("#vt-refrigerant").select_option("R290")
     expect(matches).to_have_text("3 units")
     page.locator("#vt-capacity").select_option("16")
     expect(matches).to_have_text("1 unit")
     expect(unit).to_have_value("panasonic_wh_wxg16me8")
-    expect(points).to_have_count(12)
-    expect(page.locator("#vt-count")).to_contain_text("3 not evaluated (capacity short)")
+    expect(points).to_have_count(wxg16_drawn)
+    expect(page.locator("#vt-count")).to_contain_text(f"{wxg16_short} not evaluated (capacity short)")
     expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
     expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
     square_parity(page)
@@ -2334,7 +2539,7 @@ def catalogue_filters(page: Page) -> None:
     page.reload()
     expect(water).to_be_checked()
     expect(matches).to_have_text("1 unit")
-    expect(points).to_have_count(12)
+    expect(points).to_have_count(wxg16_drawn)
     expect(page.locator("#vt-capacity")).to_have_value("16")
 
     # Same-scope anchor traversal preserves the active operating-point filter.
@@ -2352,7 +2557,7 @@ def catalogue_filters(page: Page) -> None:
     page.goto(url + "&family=bad&manufacturer=missing&capacity=99&unit=missing")
     expect(all_types).to_be_checked()
     expect(matches).to_have_text("17 units")
-    expect(points).to_have_count(15)
+    expect(points).to_have_count(mxc09_drawn)
 
 
 def check(browser: Browser, root: Path, width: int) -> None:
@@ -2422,9 +2627,10 @@ def check(browser: Browser, root: Path, width: int) -> None:
         line_breaks(page, root)
         late_charts(page)
         operating_map(page, root)
+        compressor_map(page, mobile)
         failure_reasons(page)
         validation(page, root)
-        catalogue_filters(page)
+        catalogue_filters(page, root)
     with browser.new_context(
         viewport={"width": width, "height": 844 if mobile else 900}, java_script_enabled=False, service_workers="block"
     ) as context:

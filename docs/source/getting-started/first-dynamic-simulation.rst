@@ -5,7 +5,7 @@ Run a day
 ``analyze_steady`` answers for one moment. ``analyze_dynamic`` follows
 the same machine through a schedule: at every time step it solves the
 refrigerant cycle, then updates the tank the cycle heats. This page runs
-the simplest day there is, 24 hours at 5 °C outdoors with nobody using
+the simplest day there is, 24 hours at 7 °C outdoors with nobody using
 hot water, and reads the result.
 
 Minimum viable example
@@ -28,7 +28,7 @@ For a ground or water source, or for heating and cooling a room,
    n_steps               = simulation_period_sec // dt_s
 
    dhw_usage_schedule = np.zeros(n_steps)  # m³/s per step (no draw)
-   T0_schedule        = np.full(n_steps, 5.0)  # outdoor 5 °C, flat
+   T0_schedule        = np.full(n_steps, 7.0)  # outdoor 7 °C, flat
 
    df = ashpb.analyze_dynamic(
        simulation_period_sec = simulation_period_sec,
@@ -41,15 +41,18 @@ For a ground or water source, or for heating and cooling a room,
 .. chart:: run-chart
    :data: first-day
    :name: first-day-run
-   :alt: Two short runs of the compressor in 24 hours. The first lifts the tank from 50 to 58 °C at once, the second starts at 21:42 when the tank has cooled to 53 °C.
+   :alt: Three short runs of the compressor in 24 hours. The first lifts the tank from 50 to 63 °C at once, the others start at 11:00 and 21:53 when the tank has cooled to 60 °C. The heat to the tank falls as the tank warms, in the second and third run from their start.
 
    The run of the code above. The R32 condensing temperature limit caps the default
-   60–65 °C thermostat band at 53–58 °C, shown by the dashed lines.
+   60–65 °C thermostat band at 60–63 °C, shown by the dashed lines.
 
 The tank starts below the lower line, so the compressor starts at once
-and stops 5.7 minutes later at 58 °C. Nobody draws water, and the tank
-loses only about 40 W through its wall. It takes until 21:42 to cool to
-53 °C, where the second and last start of the day begins.
+and stops 11.6 minutes later at 63 °C. Above about 58 °C the condensing limit
+leaves less than the full 15 kW, and the compressor lowers its duty as the
+tank warms (:doc:`/concepts/shared/condensing-limit-charging`). Nobody draws
+water, and the tank loses only about 50 W through its wall. It takes until
+11:00 to cool to 60 °C, where the second run of the day begins. The third
+and last starts at 21:53.
 
 What the result contains
 ========================
@@ -76,7 +79,8 @@ time step. These columns describe the run above:
       - COP of the running machine; ``NaN`` in a step it did not run
     * - ``capacity_binding``
       - The limit that held the heat below what was asked, if one did.
-        Here it is ``condensing_temperature`` at the end of both runs
+        Here it is ``condensing_temperature`` while the compressor heats
+        the tank above 58 °C
 
 Energy flows are averages over the step, so sums are energy:
 ``df["E_tot [W]"].sum() * dt_s`` is the electricity of the day in joules.

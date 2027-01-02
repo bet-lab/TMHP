@@ -19,7 +19,8 @@ integrated model, its physical calculations represent the behavior of:
 4. **Heat Exchangers (Condenser & Evaporator):**
 
    - **Condenser:** An external plate condenser the tank water is pumped through
-     (circulation flow ``m_dot_w_rated``, conductance ``UA_tank_hx``); the tank
+     (circulation flow ``m_dot_w_rated``, rating-point LMTD ``LMTD_tank_hx_rated``,
+     conductance ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``); the tank
      temperature is the water entering it. ``m_dot_w_rated=0`` selects a coil
      without circulating water, ``UA_tank_hx`` working against the tank temperature.
    - **Evaporator:** Coupled to a borehole heat exchanger (BHE) fluid loop, acting as
@@ -74,18 +75,18 @@ from ._exergy_accounting import (
 )
 from ._model_lock import serialized, state_between_solves
 from ._source_boiler import (
+    APPROACH_MIN_K,
     BOREHOLE_DEPTH_DEFAULT_M,
     approach_bracket,
-    capped_superheat,
     close_source_temperature,
     close_tank_hx,
     default_borehole_grid,
     default_pump_power,
     default_source_flow_lpm,
-    default_source_hx_UA,
-    default_tank_hx_UA,
     rated_circulation_flow,
     rated_source_heat,
+    solved_point,
+    source_carries_cycle,
     warn_if_field_overloaded,
     warn_if_laminar,
     warn_if_setpoint_unreachable,
@@ -98,12 +99,20 @@ from ._subsystem_coupling import (
     step_subsystems,
     subsystem_exergy,
 )
+from ._superheat import (
+    EVAPORATOR_APPROACH_MAX_K,
+    cycle_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+)
 from ._tank_solve import solve_lumped_tank
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .borehole_capacity import configure_borehole_dynamics
 from .compressor_efficiency import (
     CompressorMapScale,
     InvalidCompressorEfficiency,
+    compression_work,
     compressor_power,
     discharge_enthalpy,
     reject_invalid_efficiency,
@@ -118,7 +127,7 @@ from .compressor_envelope import (
     condensing_stretch,
     condensing_tank_cutout,
     condensing_tank_reach,
-    discharge_controlled,
+    envelope_checked,
     envelope_violation,
     limit_tank_setpoints_to_charge_limit,
     limit_tank_setpoints_to_envelope,
@@ -130,12 +139,15 @@ from .compressor_envelope import (
     resolve_x_suction_min,
     smallest_continuous_duty,
     smallest_duty_on_condensing_limit,
+    steady_cycle,
     steady_envelope,
     steady_smallest_duty,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
 from .constants import c_w, rho_w
+from .default_inputs import LIQUID_SOURCE_EVAPORATING_STRATUM
 from .dhw import dhw_service_columns, warn_if_dhw_unmet
 from .dynamic_context import (
     REDUCED_DUTY_FRACTION_KEY,
@@ -177,6 +189,7 @@ from .ground_flow_control import (
     close_ground_temperature,
     select_ground_flow,
     solve_ground_approach,
+    solved_ground_point,
 )
 from .ground_loop import (
     calc_borefield_linear_load,
@@ -188,13 +201,18 @@ from .ground_loop import (
     ground_result_diagnostics,
     resolve_ground_flow_rates,
 )
-from .heat_exchanger import calc_phase_change_hx_effectiveness, calc_tank_hx_conductance, tank_hx_rating_side
+from .heat_exchanger import (
+    calc_phase_change_hx_effectiveness,
+    calc_tank_hx_conductance,
+    tank_hx_input,
+    tank_hx_rating_side,
+)
 from .heat_transfer import calc_simple_tank_UA
 from .hybrid_tank import HybridStratifiedTank
 from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity, steady_part_load
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
 from .pump import resolve_aux_pressure_drop
-from .reference_state import HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
     calc_ref_state_without_discharge,
@@ -280,13 +298,15 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     as ``None`` follow the capacity (:mod:`tmhp._source_boiler`), so the rated
     cycle is the same at every capacity:
 
-    - ``UA_tank_hx``: a plate condenser at the rated circulation flow
-      ``m_dot_w_rated = hp_capacity / (c_w dT_w_rated)`` (5 K rise), the tank
-      water entering it, sized to the leaving-end approach of real plate
-      condensers (:func:`tmhp.default_inputs.estimate_hx_UA`);
-    - ``UA_ground``: the leaving-end approach of real brine-to-refrigerant
-      evaporators at the rated loop flow (both recorded in
-      ``default_input_estimates``);
+    - ``LMTD_tank_hx_rated`` (4.0 K): a plate condenser at the rated
+      circulation flow ``m_dot_w_rated = hp_capacity / (c_w dT_w_rated)`` (5 K
+      rise), the tank water entering it, ``UA_tank_hx = hp_capacity /
+      LMTD_tank_hx_rated`` (:func:`tmhp.default_inputs.estimate_rated_LMTD`,
+      #311);
+    - ``LMTD_ground_rated`` (6.5 K): the brine-to-refrigerant evaporator at the
+      rated loop flow, ``UA_ground = hp_capacity / LMTD_ground_rated`` (both
+      recorded in ``default_input_estimates``; giving ``UA_tank_hx`` or
+      ``UA_ground`` instead is deprecated);
     - source-loop flow ``ground_flow_ref_lpm = 0.75 * hp_capacity / (rho c * 3 K)``
       (3.84 L/min per kW of the default glycol, 3.58 of water);
     - ``E_pmp = 75 W/ton * hp_capacity`` (21.3 W per kW, ASHRAE pumping grade B
@@ -301,9 +321,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     (``T_tank_w_upper_bound + hp_capacity / K_tank_hx``) is at or above the
     refrigerant's critical temperature.
 
-    In every running result the suction superheat is at most the evaporator
-    approach less ``dT_hx_min``; on a compressor speed bound the tank heat
-    exchanger is closed on the heat actually delivered (``dT_ref_tank [K]``,
+    In every running result the evaporator approach is at least
+    ``dT_superheat + dT_hx_min`` and the suction superheat is
+    ``dT_superheat``, or less where the discharge-temperature control
+    (``x_suction_min`` below 1) lowers it; on a compressor speed bound the
+    tank heat exchanger is closed on the heat actually delivered (``dT_ref_tank [K]``,
     ``tank_hx_residual [W]``); and each dynamic step's cycle is solved against
     the ground fluid of that same step.
 
@@ -350,28 +372,32 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     **Charging at the condensing limit.** ``condensing_limit_control`` says
     what a dynamic run does where the nameplate duty condenses on
     ``T_cond_max`` (the tank at ``T_cond_max`` less ``hp_capacity /
-    K_tank_hx``). ``"stop"``, the default, ends the charge there and caps the
-    set points at it: a fixed-speed unit, or a controller that stops on its
-    high-pressure protection. ``"reduce_duty"`` is an inverter unit: the
-    compressor slows down and keeps charging at the largest duty inside the
-    limit, ``K_tank_hx (T_reach - T)``, which is the duty ``analyze_steady``
-    reports there, down to the smallest duty it runs at continuously. The
-    tank's first-order approach to the limit is solved inside each step
-    (:func:`tmhp.dynamic_context.resolve_step_operation`, which also says how
-    far the result is independent of the step); rows carry
+    K_tank_hx``). ``"reduce_duty"``, the default of a lumped tank, is an
+    inverter unit: the compressor slows down and keeps charging at the largest
+    duty inside the limit, ``K_tank_hx (T_reach - T)``, which is the duty
+    ``analyze_steady`` reports there, down to the smallest duty it runs at
+    continuously. ``"stop"``, the default of a multi-node tank, ends the
+    charge there and caps the set points at it: a fixed-speed unit, or a
+    controller that stops on its high-pressure protection.
+
+    With reduced duty the tank's first-order approach to the limit is solved
+    inside each step (:func:`tmhp.dynamic_context.resolve_step_operation`,
+    which also says how far the result is independent of the step); rows carry
     ``reduced_duty_fraction [-]``. That covers the steps in which the
-    condensing limit governs the whole stretch down to that duty, checked with
-    three cycles against the ground as the step finds it
+    condensing limit governs the whole stretch down to the smallest duty,
+    checked with three cycles against the ground as the step finds it
     (:func:`tmhp.compressor_envelope.condensing_stretch`). Where another limit
     governs on it (the ground loop's freezing limit), reduced-duty charging is
     withheld: the step is solved exactly as ``"stop"`` solves it, and
-    ``reduced_duty_withheld`` names what withheld it. The set points are then capped where the
-    smallest continuous duty meets the limit, evaluated with the fluid from the ground at ``Ts``
-    (``charge_limit_reference_C``); each step applies the limit of its own
-    source. ``analyze_steady`` is the same with either value. Lumped
-    tank only: the multi-node tanks (``tank_model="stratified"`` /
-    ``"hybrid"``) keep the stop, where the compressor holds the water around
-    the coil at its own cut-out, and the combination is refused.
+    ``reduced_duty_withheld`` names what withheld it. The set points are
+    capped where the smallest continuous duty meets the limit, evaluated with
+    the fluid from the ground at ``Ts`` (``charge_limit_reference_C``); each
+    step applies the limit of its own source. If the reduced duty is withheld
+    with that fluid, they are capped where ``"stop"`` caps them, and the unit
+    charges as with ``"stop"``. ``analyze_steady`` is the same
+    with either value. Reduced duty is the lumped tank's only: a multi-node
+    tank (``tank_model="stratified"`` / ``"hybrid"``) holds the water around
+    its coil at the coil's own cut-out, and ``"reduce_duty"`` is refused there.
     """
 
     # Heat and power rates of the running cycle; a step reports them
@@ -447,7 +473,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         rho_s: float = 2000,
         E_pmp: float | None = None,
         # 6. Superheat / subcool
-        dT_superheat: float = 3.0,
+        dT_superheat: float = 5.0,
         dT_subcool: float = 3.0,
         # 7. Tank fluid limits
         tank_always_full: bool = True,
@@ -482,10 +508,16 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_min: float = 15.0,
         rps_max: float | None = None,
         *,
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD. Giving UA_tank_hx /
+        # UA_ground (positional above) instead is deprecated.
+        LMTD_tank_hx_rated: float | None = None,
+        LMTD_ground_rated: float | None = None,
         compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = 1.0,
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Borehole heat capacity and fluid transit: None = on where the model
         # can use them, True = required, False = steady borehole. Keyword-only:
@@ -523,7 +555,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # across it at hp_capacity (EN 14511 30/35 degC rating), m_dot_w_rated
         # [kg/s] the circulation flow (None: hp_capacity / (c_w dT_w_rated);
         # 0.0: no flow, a coil working against the tank temperature, whose
-        # UA_tank_hx must then be given).
+        # LMTD_tank_hx_rated must then be given).
         dT_w_rated: float = 5.0,
         m_dot_w_rated: float | None = None,
         ground_hx_fluid_fraction: float = 0.5,
@@ -533,9 +565,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ground_hx_refrigerant_exponent: float = 0.8,
         source_fluid: str | SourceFluid | None = None,
         # What a dynamic run does where the nameplate duty meets the condensing
-        # limit: "stop" (the charge ends there) or "reduce_duty" (an inverter:
-        # the compressor slows down and keeps charging). See the class docstring.
-        condensing_limit_control: str = CONTROL_STOP,
+        # limit: "reduce_duty" (an inverter: the compressor slows down and keeps
+        # charging; None: this one with a lumped tank) or "stop" (the charge ends
+        # there; None: this one with a multi-node tank). See the class docstring.
+        condensing_limit_control: str | None = None,
     ) -> None:
         """Set up a ground-source heat pump boiler: its refrigerant cycle, ground loop, borefield, tank and controls.
 
@@ -552,9 +585,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
-            ``x_suction_min`` depend on it. The cycle is subcritical, so a refrigerant whose critical temperature is not
-            above ``T_mix_w_out`` raises ValueError.
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max`` and ``T_dis_max``
+            depend on it. The cycle is subcritical, so a refrigerant whose critical temperature is not above
+            ``T_mix_w_out`` raises ValueError.
         V_cmp_ref [m³/rev]
             Swept displacement of the compressor per revolution: the refrigerant mass flow is
             ``V_cmp_ref rho_suc eta_v rps`` (suction density ``rho_suc``, volumetric efficiency ``eta_v``, speed
@@ -562,15 +595,19 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
-            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
-            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
-            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
-            superheat or subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            20 K, the largest the operating-point search tries (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Nameplate capacity: the heating duty to the tank water at the rating condition (``rated_condition``,
             B0/W55 by default), at which ``rps_rated`` is solved. It sizes the defaults of ``V_cmp_ref``,
@@ -641,43 +678,49 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. Above it the
-            discharge-temperature control lowers the suction superheat towards 0 and then the suction quality towards
-            ``x_suction_min``. A state that the control cannot bring inside the limit is refused: the request is
-            delivered short or leaves the unit off, as the introduction says (``failure_reason ==
-            "discharge_temp_above_max"`` when this limit leaves it off).
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. A state above it is
+            refused, and the request is delivered short or leaves the unit off, as the introduction says
+            (``failure_reason == "discharge_temp_above_max"`` when this limit leaves it off). ``x_suction_min`` lets
+            the model cool the suction first.
         x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
-            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
-            the superheat. None: no discharge-temperature control at all. A number must lie in (0, 1].
+            Lowest suction vapour quality, in (0, 1]. 1, the default for every refrigerant (``"auto"`` and None mean it
+            too): the suction stays dry at ``dT_superheat``, and a discharge above ``T_dis_max`` is answered by the duty
+            alone. Below 1 the discharge-temperature control is on: a cycle that discharges above ``T_dis_max`` is
+            solved again with the superheat lowered towards 0 K and then with a wet suction down to this quality, as in
+            a machine that cools its suction (some R32 rotary units do). The compressor maps extrapolate to a wet
+            suction, and the reliability of the compressor (liquid slugging, oil dilution) is not evaluated. A row the
+            control acted on has ``discharge_control`` True and its quality in ``quality_ref_cmp_in [-]``.
         condensing_limit_control
             What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
             at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
-            ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
-            lowered to it; a multi-node tank stops where the water around the coil gets there and holds that water
-            there while the thermostat calls. ``"reduce_duty"``: an inverter unit that slows down and keeps charging
-            at the largest duty inside the limit, down to its smallest continuous duty; the upper set point is
-            lowered only where that smallest duty meets the limit with the loop liquid entering at ``Ts``
-            (``charge_limit_reference_C``), or, where the search finds no continuous duty below ``hp_capacity`` there
-            at the tank temperature of ``"stop"``, to that temperature; each step applies the limit of its own source. Where another limit
+            ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest duty inside the
+            limit, down to its smallest continuous duty; a ``T_tank_w_upper_bound`` is lowered only where that
+            smallest duty meets the limit with the loop liquid entering at ``Ts`` (``charge_limit_reference_C``), or,
+            where another limit withholds the reduced duty there or the search finds no continuous duty below
+            ``hp_capacity`` there at the tank temperature of ``"stop"``, to that temperature; each step applies the
+            limit of its own source. Where another limit
             governs that stretch (the ground loop's freezing limit) or no cycle runs on it, a step is solved as with
-            ``"stop"`` and ``reduced_duty_withheld`` names why. ``"reduce_duty"`` needs ``tank_model="lumped"``
-            (ValueError otherwise). A lowered set point comes with an
+            ``"stop"`` and ``reduced_duty_withheld`` names why. It needs ``tank_model="lumped"`` (ValueError
+            otherwise). ``"stop"``: the charge ends where ``hp_capacity`` meets the limit, and an upper set point
+            above that tank temperature is lowered to it; a multi-node tank stops where the water around the coil
+            gets there and holds that water there while the thermostat calls. None: ``"reduce_duty"`` with
+            ``tank_model="lumped"``, ``"stop"`` with a multi-node tank. A lowered set point comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
             raises ValueError.
 
         Heat exchangers
         ---------------
-        UA_tank_hx [W/K]
-            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
-            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+        LMTD_tank_hx_rated [K]
+            Rating-point LMTD of the tank heat exchanger, an external plate condenser fed with tank water by a
+            circulation pump (the tank water is the water entering it). Its conductance is ``UA_tank_hx = hp_capacity /
+            LMTD_tank_hx_rated`` [W/K], stated at ``m_dot_w_rated``; per kelvin of condensing temperature above the tank
             water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
-            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
-            that reproduces the leaving-end approach of brazed-plate water condensers at ``hp_capacity`` and
-            ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
-            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError. Must be
-            positive. A multi-node tank places ``K_tank_hx`` in its nodes (``condenser_node``).
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). The condenser carries the nameplate
+            at the rating point, so this is its LMTD there. A smaller value is a larger exchanger. None: 4.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Give it when
+            ``m_dot_w_rated`` is 0: None then raises ValueError. Must be positive and finite. A multi-node tank places
+            ``K_tank_hx`` in its nodes (``condenser_node``).
         dT_w_rated [K]
             Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
             ``m_dot_w_rated``.
@@ -686,13 +729,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             with which the model runs, in ``analyze_steady``, in a dynamic run and at the rating condition. None:
             ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in or around the tank whose
             ``UA_tank_hx`` works against the tank temperature.
-        UA_ground [W/K]
-            Effective conductance of the ground-loop evaporator (loop liquid to refrigerant) at
-            ``ground_flow_ref_lpm``. None: the conductance that reproduces the leaving-end approach water-to-air
-            units print for their coaxial source-side exchangers in heating, ``C ln(1 + Q / (C dT_out))`` with ``C``
-            the heat-capacity rate of ``source_fluid`` at ``ground_flow_ref_lpm`` and ``Q`` the catalogue evaporator
-            duty per watt of heating nameplate times ``hp_capacity`` (:func:`tmhp.default_inputs.estimate_hx_UA`),
-            recorded in ``default_input_estimates``. Must be positive and finite.
+        LMTD_ground_rated [K]
+            Rating-point LMTD of the ground-loop evaporator (loop liquid to refrigerant) at ``ground_flow_ref_lpm``. Its
+            conductance is ``UA_ground = hp_capacity / LMTD_ground_rated`` [W/K]. The LMTD is the nameplate divided by
+            the conductance, so it is the exchanger's log-mean temperature difference at the rating point only where the
+            exchanger carries the nameplate there. The evaporator absorbs the nameplate less the compressor work, so its
+            LMTD at the rating point is smaller than this value by that ratio. None: 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Must be positive
+            and finite.
         variable_ground_hx_UA
             True scales the ground-loop evaporator's conductance with both flows through it,
             ``UA = UA_ground / (f_fluid (V / V_rated)^-n_fluid + f_ref (m_ref / m_ref_rated)^-n_ref + f_const)``,
@@ -1052,6 +1096,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         validate_ctor("GSHPB", with_stored_values("GSHPB", locals()))
         warn_deprecated_arguments("GSHPB", locals())
         without_effect = resolve_arguments_without_effect("GSHPB", locals())
+        if condensing_limit_control is None:
+            condensing_limit_control = CONTROL_REDUCE_DUTY if tank_model == "lumped" else CONTROL_STOP
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         if self.condensing_limit_control == CONTROL_REDUCE_DUTY and tank_model != "lumped":
             raise ValueError(
@@ -1103,20 +1149,26 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # No displacement given: the one a compressor catalogue gives for this capacity
             # and refrigerant (tmhp.default_inputs), recorded in default_input_estimates.
             V_cmp_ref = V_disp_cmp if V_disp_cmp is not None else self._default_displacement(hp_capacity, ref)
+        # Older aliases of the deprecated conductance inputs, folded into them.
         if UA_tank_hx is None:
             UA_tank_hx = UA_tank if UA_tank is not None else UA_cond_design
-        # Tank heat exchanger: the plate condenser at the rated circulation flow
-        # (tmhp._source_boiler); the tank water entering it is the tank temperature.
-        self.dT_w_rated: float = float(dT_w_rated)
-        self.m_dot_w_rated: float = rated_circulation_flow(hp_capacity, self.dT_w_rated, m_dot_w_rated)
-        if UA_tank_hx is None:
-            UA_tank_hx = self._use_default_input("UA_tank_hx", default_tank_hx_UA(hp_capacity, self.m_dot_w_rated))
         if UA_ground is None:
             UA_ground = UA_evap_design
-        if UA_ground is None:
-            # The source evaporator at the rated loop flow of the loop liquid.
-            C_source = dV_b_f_lpm / 60000 * fluid.rho * fluid.cp
-            UA_ground = self._use_default_input("UA_ground", default_source_hx_UA(hp_capacity, C_source))
+        # Heat exchangers from their rating-point LMTD, UA = hp_capacity / LMTD
+        # (#311). Tank: the plate condenser at the rated circulation flow
+        # (tmhp._source_boiler); the tank water entering it is the tank
+        # temperature. Source: the evaporator at the rated loop flow.
+        self.dT_w_rated: float = float(dT_w_rated)
+        self.m_dot_w_rated: float = rated_circulation_flow(hp_capacity, self.dT_w_rated, m_dot_w_rated)
+        self.LMTD_tank_hx_rated, UA_tank_hx = self._rated_conductance(
+            tank_hx_input(LMTD_tank_hx_rated, UA_tank_hx, self.m_dot_w_rated), nameplate=hp_capacity
+        )
+        self.LMTD_ground_rated, UA_ground = self._rated_conductance(
+            ExchangerInput(
+                "LMTD_ground_rated", LMTD_ground_rated, LIQUID_SOURCE_EVAPORATING_STRATUM, "UA_ground", UA_ground
+            ),
+            nameplate=hp_capacity,
+        )
 
         self.tank_physical = {
             "r0": r0,
@@ -1182,10 +1234,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
         limit_tank_setpoints_to_envelope(self, "GroundSourceHeatPumpBoiler")
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
+        # Lowest suction quality of the discharge-temperature control (1: dry suction, no control)
+        self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
         # Records the PR-envelope event of the most recent _calc_state call
         # (None | ("pr_below_min", pr, bound) | ("pr_above_max", pr, bound)).
         self._last_pr_event: tuple[str, float, float] | None = None
@@ -1444,6 +1500,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "GroundSourceHeatPumpBoiler",
                 steady_smallest_duty(self, T_source=self.charge_limit_reference_C),
                 f"with the fluid from the ground at Ts={self.charge_limit_reference_C:g} °C",
+                steady_cycle(self, T_source=self.charge_limit_reference_C),
             )
 
     @staticmethod
@@ -1484,7 +1541,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             )
         return tank_hx_rating_side(T_in_C, self.UA_tank_hx, self.m_dot_w_rated, self.hp_capacity)
 
-    @discharge_controlled(reject=False)
+    @envelope_checked(reject=False)
     @reject_invalid_efficiency
     def _calc_state(
         self,
@@ -1594,9 +1651,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             )
             return inactive_result
 
-        # The suction gas leaves the evaporator no hotter than the entering
-        # ground fluid less the minimum HX temperature difference (#96 C11).
-        actual_dT_superheat = capped_superheat(self.dT_superheat, dT_ref_ground, self.dT_hx_min)
+        actual_dT_superheat = cycle_superheat(self, dT_ref_ground)
 
         def _cycle_unchecked(dT_tank: float, rps_fixed: float | None = None) -> dict | None:
             """Refrigerant cycle at one tank-side approach [K]; ``None`` if infeasible.
@@ -1607,7 +1662,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # Low-lift feasibility is enforced downstream by the compressor
             # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
             # redundant and non-transferable across refrigerants/operating levels.
-            actual_dT_subcool: float = min(self.dT_subcool, max(0.0, dT_tank - self.dT_hx_min))
+            actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_tank, self.dT_hx_min)
             T_cond_K = T_tank_w_K + dT_tank
 
             cs_i, h_cmp_out_isen = calc_ref_state_without_discharge(
@@ -1659,9 +1714,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 return None
 
             scale = self.compressor_scale
+            work = compression_work(rho_cmp_in, h_cmp_in, h_cmp_out_isen)
 
             def _residual_rps(rps):
-                eta_r = scale.evaluate(ratio, rps, T_ground_sat_K)
+                eta_r = scale.evaluate(ratio, rps, P_cond, work)
                 h_cmp_out_local = discharge_enthalpy(h_cmp_in, h_cmp_out_isen, eta_r.eta_ov, eta_r.f_loss)
                 dh_cond_local = h_cmp_out_local - h_exp_in
                 m_dot = self.V_cmp_ref * rho_cmp_in * eta_r.eta_v * rps
@@ -1672,7 +1728,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             else:
                 rps_i, converged_i, clamped_i = rps_fixed, True, None
 
-            eta_i = scale.evaluate(ratio, rps_i, T_ground_sat_K)
+            eta_i = scale.evaluate(ratio, rps_i, P_cond, work)
 
             cs_i = with_discharge_state(cs_i, h_cmp_out_isen, eta_i.eta_ov, eta_i.f_loss, self.ref)
             m_dot_i = self.V_cmp_ref * rho_cmp_in * eta_i.eta_v * rps_i
@@ -1816,6 +1872,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             UA_ground_actual,
             Q_ground_actual,
             Q_ref_ground,
+            spare_area=spare_evaporator_area(self, dT_ref_ground, APPROACH_MIN_K),
         )
         return active_result
 
@@ -1856,11 +1913,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 self.H_b,
             )
 
-        result = solve_ground_approach(evaluate, "Q_ref_tank [W]", Q_tank_load)
+        result = solve_ground_approach(
+            evaluate, "Q_ref_tank [W]", Q_tank_load, (evaporator_approach_min(self, 1.0), EVAPORATOR_APPROACH_MAX_K)
+        )
         if result.get("failure_reason") == "cycle_invalid" and self._last_pr_event is not None:
             result["failure_reason"] = "pressure_ratio_limit"
         return result
 
+    @superheat_rule(solved_ground_point)
     def _solve_ground_flow(
         self,
         T_tank_w: float,
@@ -1902,6 +1962,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         event = getattr(self, "_last_pr_event", None)
         return "pr_above_max" if event is not None and event[0] == "pr_above_max" else "cycle_invalid"
 
+    @superheat_rule(solved_point)
     def _optimize_operation(
         self,
         T_tank_w: float,
@@ -1912,6 +1973,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         source_temperature_K: float | None = None,
     ) -> CycleSolveOutcome:
         """Solve the evaporator approach at which the ground HX carries the cycle.
+
+        The approach is at least the one the superheat needs
+        (:mod:`tmhp._superheat`): a heat exchanger that would carry the cycle
+        at a smaller one runs there with area to spare.
 
         Returns a :class:`CycleSolveOutcome`; on failure it names the reason
         instead of swallowing it, so callers can report the step.
@@ -1966,7 +2031,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return CycleSolveOutcome(False, float("nan"), reason, detail)
 
         try:
-            bracket = approach_bracket(_objective)
+            bracket = approach_bracket(_objective, evaporator_approach_min(self, APPROACH_MIN_K))
         except ValueError:
             # Some approach gave a cycle, yet no approach in the searched
             # band (tmhp._source_boiler.approach_bracket) balances it
@@ -2001,7 +2066,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             if not (math.isfinite(residual) and math.isfinite(required) and required > 0):
                 # The ground heat exchanger has no finite energy balance.
                 return failed("hx_not_converged")
-            if abs(residual) > max(0.01, 1e-5 * required):
+            if not source_carries_cycle(self, opt_x, residual, required):
                 # The ground heat exchanger did not close the energy balance.
                 return failed("hx_not_converged")
             detail = unphysical_cycle_detail(final, self.hp_capacity)
@@ -2012,7 +2077,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             if envelope is not None:
                 # The solved cycle is outside the compressor envelope.
                 return failed(envelope)
-            return CycleSolveOutcome(True, float(opt_x), "none")
+            return CycleSolveOutcome(True, float(opt_x), "none", state=final)
         except (ValueError, RuntimeError, ArithmeticError):
             # The cycle existed but the search did not settle: brentq ran out
             # of iterations (RuntimeError) or met an approach without a cycle
@@ -2151,6 +2216,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if cached is None or cached[0] != ctx.n:
             line = self._duty_line()
             assert line is not None
+            T_zero, K = line
             cached = (
                 ctx.n,
                 *condensing_stretch(
@@ -2160,8 +2226,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     lambda: smallest_duty_on_condensing_limit(
                         self,
                         lambda T_tank_w: smallest_continuous_duty(
-                            self, lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q)
+                            self,
+                            lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
+                            at_most=K * (T_zero - T_tank_w),
                         ),
+                        line,
+                        lambda T_tank_w, q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
                     ),
                 ),
             )
@@ -2465,7 +2535,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     _DYNAMIC_ROW_DEFAULTS: dict[str, Any] = {
         **{key: value for key, value in _STEADY_ROW_DEFAULTS.items() if key != "failure_detail"},
         "dT_ref_superheat [K]": math.nan,
-        "x_ref_cmp_in [-]": math.nan,
+        "quality_ref_cmp_in [-]": math.nan,
         "discharge_control": False,
     }
 
@@ -3060,7 +3130,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ua = self._condenser_ua()
         level_max = self._coil_level_max()
         free = dict(T_makeup=cu.K2C(T_sup_w_K_n), T_amb=cu.K2C(self.T_sur_K))
-        delivered = dict(free, hx_ua=fraction * ua, q_hx=fraction * q_run)
+        delivered: dict[str, Any] = dict(free, hx_ua=fraction * ua, q_hx=fraction * q_run)
         args, held = delivered, False
         flow_state = self._settle_draw(ctx, T_sup_w_K_n, dt_s, args)
         end = tank.preview(dt_s, draw_flow=flow_state["dV_tank_w_out"], **args)
@@ -3734,9 +3804,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               not an operating point, see
               :func:`tmhp.dynamic_context.unphysical_cycle_detail`),
               ``"pr_above_max"`` (pressure-ratio ceiling),
-              ``"discharge_temp_above_max"`` (the request and every
-              smaller duty tried exceed ``T_dis_max``; a request above the
-              limit that a smaller duty meets returns that duty with
+              ``"discharge_temp_above_max"`` (the discharge exceeds
+              ``T_dis_max`` down to the smallest duty tried; a request above
+              the limit that a smaller duty meets returns that duty with
               ``capacity_clamped="max"`` and
               ``capacity_binding="discharge_temperature"``; a request refused
               at low speed is off with this reason, no larger duty is run in

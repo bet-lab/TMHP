@@ -32,13 +32,14 @@ liquid in the loop: in heating the liquid leaving the heat pump
 (``T_bhe_f_in [°C]``). Two things set the margin.
 
 - The evaporator surface is colder than the liquid leaving it. The default
-  source heat exchanger holds the leaving-end approach real brine-to-refrigerant
-  evaporators print (3.5 K at their duty, :func:`tmhp.default_inputs.estimate_hx_UA`);
-  with the default flow (3 K loop temperature difference at the rated source
-  heat) the refrigerant evaporates 3.4 K below the leaving liquid at the rated
-  duty (effectiveness 0.47: ``3 K / 0.47 - 3 K``). A 3 K margin therefore keeps
-  the refrigerant within about 0.4 K of the freezing point at that duty (the
-  earlier ``UA = 0.18 * hp_capacity`` evaporated 2.9 K below the leaving
+  source heat exchanger has a rating-point LMTD of 6.5 K per watt of heating
+  nameplate (``UA = hp_capacity / 6.5``,
+  :func:`tmhp.default_inputs.estimate_rated_LMTD`); with the default flow (3 K
+  loop temperature difference at the rated source heat, ``C = 0.25
+  hp_capacity``) the refrigerant evaporates 3.5 K below the leaving liquid at
+  that duty (effectiveness 0.46: ``3 K / 0.46 - 3 K``). A 3 K margin therefore
+  keeps the refrigerant within about 0.5 K of the freezing point at that duty
+  (the earlier ``UA = 0.18 * hp_capacity`` evaporated 2.9 K below the leaving
   liquid, inside the margin).
 - Manufacturers of water-to-water and water-to-air units ask for antifreeze
   whenever the loop may enter the unit below 40-45 °F (4.4-7.2 °C), and for a

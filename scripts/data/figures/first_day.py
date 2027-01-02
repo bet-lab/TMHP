@@ -1,4 +1,4 @@
-"""The run of *Run a day*: a tank left alone for 24 hours at 5 °C outdoors."""
+"""The run of *Run a day*: a tank left alone for 24 hours at 7 °C outdoors."""
 
 from __future__ import annotations
 
@@ -31,9 +31,9 @@ def build() -> dict[str, Any]:
             "count": len(frame),
             "ticks": [0, 6, 12, 18, 24],
             "clock": True,
-            "at": round(starts[-1] / hours),
+            "at": round(starts[1] / hours),
         },
-        "events": [{"at": starts[-1], "label": "Second start", "left": True}],
+        "events": [{"at": starts[1], "label": "Second start", "low": True}],
         "panels": [
             {
                 "name": "Tank water",

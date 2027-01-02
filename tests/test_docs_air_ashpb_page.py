@@ -2,8 +2,8 @@
 
 ``docs/source/concepts/models/ashpb.rst`` quotes, from bare or nearly bare
 ``AirSourceHeatPumpBoiler`` models: the least floor delivery and the turned-down coil just
-above it, the discharge limit at a large lift, the discharge control at the
-A-7/W55 and A-15/W55 rating rows, and the tank heat exchanger.
+above it, the discharge limit at a large lift and at the A-10/W55 and A-15/W55
+rating rows, and the tank heat exchanger.
 ``docs/source/results/failure-reasons.rst`` quotes the same
 discharge cases and the speed-ceiling point of an 8 kW boiler. Each figure is
 read off the page and compared with what the model returns
@@ -29,16 +29,14 @@ import tmhp.hx_fan
 from tests._docs_figures import NUMBER
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
+from tests._docs_figures import states as _states
 from tests._docs_figures import value as _value
 from tmhp import air_properties, heat_exchanger
 from tmhp.compressor_envelope import (
-    X_SUCTION_MIN,
-    X_SUCTION_MIN_DEFAULT,
     condensing_tank_cutout,
 )
 from tmhp.constants import c_a, c_w
 from tmhp.hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS
-from tmhp.standard_conditions import AIR_TO_WATER
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 #: The coil a page names, and the count it writes as a word.
@@ -149,158 +147,103 @@ def test_just_above_the_least_floor_delivery_the_coil_is_turned_down(page: str) 
 
 #: The ASHPB page's case of the discharge limit at a large lift, and where no duty runs.
 LOW_END = (
-    "The default {} kW unit with {w} against a {} °C tank at {} °C outdoors runs down to about {} kW ({} rev/s, "
-    "suction quality {} at the {} °C limit) and no further; the pressure-ratio ceiling caps it at about {} kW. A request "
-    'refused from below has no operating point and is off with ``failure_reason == "{w}"``; no larger duty is run in '
-    "its place."
-)
-NO_DUTY = (
-    "Where the limits that refuse the duty from above (the pressure ratio, the outdoor coil, the condensing "
-    "temperature, the discharge temperature itself at a larger lift) meet the one from below, no duty runs, and each "
-    "request is off with the reason of the limit that refused it. "
-    'The same unit at {} °C: requests of {} and {} kW are off with ``"discharge_temp_above_max"``, and requests '
-    'from {} kW with ``"pr_above_max"``; at {} °C every request from {} to {} kW is off with ``"pr_above_max"``.'
+    "The default {} kW unit with {w} against a {} °C tank at {} °C outdoors runs from about {} kW to about {} kW. The "
+    "discharge reaches its {} °C limit at both ends, because it is coolest at a middle speed. A larger request runs at "
+    'the upper end (``capacity_binding == "discharge_temperature"``), and a smaller one is off. At {} °C no duty runs: '
+    'every request from {} to {} kW is off with ``failure_reason == "discharge_temp_above_max"``.'
 )
 #: The failure-reason page: the W55 rows of a default boiler, then the same boiler at a large lift.
 FRS_W55 = (
-    "With the default maps the default {} kW {w} boiler runs at pressure ratios {} and {} in the A−7/W55 and "
-    "A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C "
-    "at the nameplate duty), and without the control (``T_dis_max=None``) it discharges at {} and {} °C there; the "
-    "control holds {} °C with a suction quality of {} and {}."
+    "The default {} kW {w} boiler does not deliver its nameplate duty in the A−10/W55 and A−15/W55 rows of "
+    "``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C at the nameplate "
+    "duty): the limit holds it at {} kW in the first and at {} kW in the second. Without the limit "
+    "(``T_dis_max=None``) it discharges at {} and {} °C there."
 )
 FRS_LOW_END = (
-    "with a suction quality of {} and {}. At low speed the efficiency falls and the discharge runs hotter: the same "
-    "boiler against a {} °C tank at {} °C holds the limit at suction quality {} down to about {} kW ({} rev/s) and "
-    "not below, and the pressure ratio caps it at about {} kW. At {} °C no duty runs: requests of {} and {} kW are "
-    "refused for the discharge temperature and those from {} kW for the pressure ratio."
+    "The same boiler against a {} °C tank runs at {} °C from about {} kW to about {} kW. The discharge reaches the limit "
+    "at both ends, because it is coolest at a middle speed. At {} °C no duty runs: every request from {} to {} kW is "
+    "refused for the discharge temperature."
+)
+ASHPB_W55 = (
+    "With {w} the default {} kW unit does not deliver its nameplate duty in the A−10/W55 and A−15/W55 rows of "
+    "``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C at the nameplate "
+    "duty): the discharge limit ``T_dis_max`` ({} °C) holds it at {} kW in the first, at a pressure ratio of {}, and at "
+    "{} kW in the second, at {}. Without the limit (``T_dis_max=None``) it delivers the {} kW and discharges at {} and {} "
+    "°C there."
 )
 #: The requests tried where no duty runs [W].
-COLD_REQUESTS = (500.0, 1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0)
+COLD_REQUESTS = (500.0, 1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0, 9000.0, 15000.0)
 
 
-@pytest.fixture(scope="module")
-def low_end(page: str) -> dict:
-    """The unit, tank and outdoor air of the ASHPB page's case: where the discharge limit refuses from below."""
-    capacity, ref, tank, T0, *figures = _read(page, LOW_END)
-    no_duty = _read(page, NO_DUTY)
-    meet, cold = no_duty[0], no_duty[4]  # the outdoor air of each case
-    assert _value(meet) != _value(cold) != _value(T0)
+def test_the_discharge_limit_ends_the_range_at_a_large_lift(page: str, reasons_page: str) -> None:
+    """The suction stays dry (#357): the discharge limit ends the range from above and from below, then leaves no duty."""
+    capacity, ref, tank, T0, least, top, limit, cold, lo, hi = _read(page, LOW_END)
+    assert [tank, T0, least, top, cold, lo, hi] == _read(reasons_page, FRS_LOW_END)
     model = _boiler(ref=ref)
     _is_unit(_default(model), ref, capacity)
+    assert _value(limit) == model.T_dis_max
     conditions = dict(T_tank_w=_value(tank), T0=_value(T0))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        below, above = 1500.0, 1800.0
-        assert not model.analyze_steady(Q_ref_tank=below, **conditions)["hp_is_on"]
-        assert model.analyze_steady(Q_ref_tank=above, **conditions)["hp_is_on"]
-        while above - below > 2.0:
-            middle = 0.5 * (below + above)
-            if model.analyze_steady(Q_ref_tank=middle, **conditions)["hp_is_on"]:
-                above = middle
-            else:
-                below = middle
-        refused = model.analyze_steady(Q_ref_tank=below, **conditions)
-        least = model.analyze_steady(Q_ref_tank=above, **conditions)
-        top = model.analyze_steady(Q_ref_tank=6000.0, **conditions)
-        colder = {
-            _value(outdoor): {
-                q: model.analyze_steady(Q_ref_tank=q, T_tank_w=_value(tank), T0=_value(outdoor))["failure_reason"]
-                for q in COLD_REQUESTS
-            }
-            for outdoor in (meet, cold)
-        }
-    return dict(
-        model=model, conditions=conditions, refused=refused, least=least, top=top, colder=colder, figures=figures
-    )
+        lowest, middle = (
+            model.analyze_steady(Q_ref_tank=1000.0 * _value(least) * scale, **conditions) for scale in (1.0, 1.6)
+        )
+        below = {q: model.analyze_steady(Q_ref_tank=q, **conditions) for q in (1000.0, 1000.0 * _value(least) - 100.0)}
+        held = model.analyze_steady(Q_ref_tank=model.hp_capacity, **conditions)
+        refused = {q: model.analyze_steady(Q_ref_tank=q, T_tank_w=_value(tank), T0=_value(cold)) for q in COLD_REQUESTS}
+    # The least duty that runs, to the digit given: it runs at the limit above the speed floor, and 0.1 kW less is off.
+    assert lowest["failure_reason"] == "none" and lowest["capacity_clamped"] is None
+    assert lowest["cmp_rpm [rpm]"] / 60.0 > model.rps_min + 1.0
+    assert {row["failure_reason"] for row in below.values()} == {"discharge_temp_above_max"}
+    assert held["capacity_clamped"] == "max" and held["capacity_binding"] == "discharge_temperature"
+    for end in (lowest, held):
+        assert end["T_ref_cmp_out [°C]"] == pytest.approx(model.T_dis_max, abs=0.1)
+        assert end["T_ref_cmp_out [°C]"] > middle["T_ref_cmp_out [°C]"] + 1.0
+    _quotes(top, held["Q_ref_tank [W]"] / 1000.0, "the duty the discharge limit leaves")
+    assert {r["failure_reason"] for r in refused.values()} == {"discharge_temp_above_max"}
+    assert min(refused) == 1000.0 * _value(lo) and max(refused) == 1000.0 * _value(hi) == model.hp_capacity
+    # A degree warmer than that some duty still runs.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        warmer = [
+            model.analyze_steady(Q_ref_tank=q, T_tank_w=_value(tank), T0=_value(cold) + 1.0) for q in (7000.0, 8000.0)
+        ]
+    assert _value(cold) + 1.0 < _value(T0) and {row["failure_reason"] for row in warmer} == {"none"}
 
 
-def test_the_discharge_limit_refuses_from_below_at_a_large_lift(page: str, reasons_page: str, low_end: dict) -> None:
-    model, refused, least, top = (low_end[k] for k in ("model", "refused", "least", "top"))
-    q_least, q_rps, x, T_dis, q_top, reason = low_end["figures"]
-    # Refused from below: off, with no larger duty run in its place.
-    assert refused["failure_reason"] == reason and not refused["hp_is_on"] and refused["Q_ref_tank [W]"] == 0.0
-    assert least["failure_reason"] == "none" and least["discharge_control"]
-    rps = least["cmp_rpm [rpm]"] / 60.0
-    assert model.rps_min < rps  # refused before the speed floor is reached
-    assert top["capacity_clamped"] == "max" and top["capacity_binding"] == "pressure_ratio"
-    # The failure-reason page: the same boiler as its W55 rows, at the same tank and outdoor air.
-    frs_capacity, frs_ref, *_ = _read(reasons_page, FRS_W55)
-    _is_unit(_default(model), frs_ref, frs_capacity)
-    _, _, tank_frs, T0_frs, x_frs, q_least_frs, q_rps_frs, q_top_frs, *_ = _read(reasons_page, FRS_LOW_END)
-    assert dict(T_tank_w=_value(tank_frs), T0=_value(T0_frs)) == low_end["conditions"]
-    for where, (q_cell, rps_cell, x_cell, top_cell) in {
-        "ashpb.rst": (q_least, q_rps, x, q_top),
-        "failure-reasons.rst": (q_least_frs, q_rps_frs, x_frs, q_top_frs),
-    }.items():
-        _quotes(q_cell, least["Q_ref_tank [W]"] / 1000.0, f"{where}, least duty at the large lift")
-        _quotes(rps_cell, rps, f"{where}, speed of the least duty at the large lift")
-        _quotes(x_cell, least["x_ref_cmp_in [-]"], f"{where}, suction quality of the least duty at the large lift")
-        _quotes(top_cell, top["Q_ref_tank [W]"] / 1000.0, f"{where}, pressure-ratio ceiling at the large lift")
-    _quotes(T_dis, least["T_ref_cmp_out [°C]"], "ashpb.rst, discharge of the least duty")
-    assert _value(T_dis) == model.T_dis_max
-
-
-def test_where_no_duty_runs_each_request_names_its_own_limit(page: str, reasons_page: str, low_end: dict) -> None:
-    T_meet, small_a, small_b, larger, T_cold, cold_lo, cold_hi = _read(page, NO_DUTY)
-    T_meet_frs, small_a_frs, small_b_frs, larger_frs = _read(reasons_page, FRS_LOW_END)[8:]
-    assert [T_meet, small_a, small_b, larger] == [T_meet_frs, small_a_frs, small_b_frs, larger_frs]
-    meet, cold = low_end["colder"][_value(T_meet)], low_end["colder"][_value(T_cold)]
-    # Exactly the two small requests are refused for the discharge, every larger one for the pressure ratio.
-    assert set(meet.values()) == {"discharge_temp_above_max", "pr_above_max"}, meet
-    discharge = sorted(q for q, reason in meet.items() if reason == "discharge_temp_above_max")
-    pressure = sorted(q for q, reason in meet.items() if reason == "pr_above_max")
-    assert discharge == [1000.0 * _value(small_a), 1000.0 * _value(small_b)], meet
-    assert pressure[0] == 1000.0 * _value(larger) and discharge[-1] < pressure[0], meet
-    assert set(cold.values()) == {"pr_above_max"}
-    assert min(cold) == 1000.0 * _value(cold_lo) and max(cold) == 1000.0 * _value(cold_hi)
-
-
-ASHPB_W55 = (
-    "With {w} the default {} kW unit runs at pressure ratios {} and {} in the A−7/W55 and A−15/W55 rows of "
-    "``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C at the nameplate "
-    "duty), and without the control (``T_dis_max=None``) it discharges at {} and {} °C there. The "
-    "discharge-temperature control holds ``T_dis_max`` ({} °C) by lowering the suction superheat and then letting "
-    "the suction go wet down to ``x_suction_min`` (by default {} for every refrigerant): at those two rows with a "
-    "suction quality of {} and {}."
-)
-
-
-def test_the_discharge_control_at_the_w55_rating_rows(page: str, reasons_page: str) -> None:
+def test_the_discharge_limit_at_the_w55_rating_rows(page: str, reasons_page: str) -> None:
     ref, capacity, *ashpb = _read(page, ASHPB_W55)
     frs_capacity, frs_ref, *reasons = _read(reasons_page, FRS_W55)
     model = _boiler(ref=ref)
     free = _boiler(ref=ref, T_dis_max=None)
     _is_unit(_default(model), ref, capacity)
     _is_unit(_default(model), frs_ref, frs_capacity)
-    conditions = [c for c in AIR_TO_WATER if c.name in ("A-7/W55", "A-15/W55")]
-    table = model.operating_range(conditions)
-    assert list(table["condition"]) == ["A-7/W55", "A-15/W55"]
-    controlled, uncontrolled = [], []
-    for _, row in table.iterrows():
-        assert row["runs"] and row["meets_request"]
-        assert row["Q_delivered [W]"] == pytest.approx(model.hp_capacity, rel=1e-9)
-        controlled.append(model.analyze_steady(**row["inputs"]))
-        uncontrolled.append(free.analyze_steady(**row["inputs"]))
-    assert all(
-        r["discharge_control"] and r["T_ref_cmp_out [°C]"] == pytest.approx(model.T_dis_max, abs=0.01)
-        for r in controlled
-    )
-    # ashpb.rst: ratios, water, uncontrolled discharge, T_dis_max, x_suction_min, qualities.
-    # failure-reasons.rst: ratios, water, uncontrolled discharge, the temperature held, qualities.
-    for where, figures, held, x in (
-        ("ashpb.rst", ashpb[:6], ashpb[6], ashpb[8:]),
-        ("failure-reasons.rst", reasons[:6], reasons[6], reasons[7:]),
+    table = model.operating_range()
+    table = table[~table["meets_request"]]
+    assert list(table["condition"]) == ["A-10/W55", "A-15/W55"] and table["runs"].all()
+    held = [model.analyze_steady(**row["inputs"]) for _, row in table.iterrows()]
+    uncontrolled = [free.analyze_steady(**row["inputs"]) for _, row in table.iterrows()]
+    for r in held:
+        assert r["capacity_clamped"] == "max" and r["capacity_binding"] == "discharge_temperature"
+        assert r["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01
+    for r in uncontrolled:
+        assert r["Q_ref_tank [W]"] == pytest.approx(model.hp_capacity, rel=1e-9)
+    water_in, water_out, limit, duty_10, pr_10, duty_15, pr_15, full, *ashpb_dis = ashpb
+    assert _value(limit) == model.T_dis_max and _value(full) * 1000.0 == model.hp_capacity
+    frs_in, frs_out, *frs_duties, frs_dis_10, frs_dis_15 = reasons
+    for where, w_in, w_out, duties, dis in (
+        ("ashpb.rst", water_in, water_out, (duty_10, duty_15), ashpb_dis),
+        ("failure-reasons.rst", frs_in, frs_out, frs_duties, (frs_dis_10, frs_dis_15)),
     ):
+        assert len(duties) == len(dis) == len(table)
         for i, (_, row) in enumerate(table.iterrows()):
-            condition = row["condition"]
-            _quotes(figures[i], controlled[i]["pr_cmp [-]"], f"{where}, pressure ratio of {condition}")
-            _quotes(figures[4 + i], uncontrolled[i]["T_ref_cmp_out [°C]"], f"{where}, uncontrolled, {condition}")
-            _quotes(x[i], controlled[i]["x_ref_cmp_in [-]"], f"{where}, suction quality, {condition}")
-            assert (_value(figures[2]), _value(figures[3])) == (row["T_tank_w [°C]"], row["T_load_side [°C]"])
-        assert _value(held) == model.T_dis_max, where
-    # The lowest suction quality is the same default for every refrigerant.
-    assert _value(ashpb[7]) == model.x_suction_min == X_SUCTION_MIN_DEFAULT
-    assert set(X_SUCTION_MIN.values()) == {X_SUCTION_MIN_DEFAULT}
+            assert (_value(w_in), _value(w_out)) == (row["T_tank_w [°C]"], row["T_load_side [°C]"])
+            _quotes(
+                duties[i], held[i]["Q_ref_tank [W]"] / 1000.0, f"{where}, duty held by the limit, {row['condition']}"
+            )
+            _quotes(dis[i], uncontrolled[i]["T_ref_cmp_out [°C]"], f"{where}, without the limit, {row['condition']}")
+    for pr, r in zip((pr_10, pr_15), held, strict=True):
+        _quotes(pr, r["pr_cmp [-]"], "ashpb.rst, pressure ratio of the row the limit holds")
 
 
 # ---------------------------------------------------------------------------
@@ -312,11 +255,15 @@ def test_the_discharge_control_at_the_w55_rating_rows(page: str, reasons_page: s
 FAN = (
     "Fan electrical power follows the single-zone VAV part-load curve of PNNL-26917 (PRM Reference Manual, Table {}): "
     "a {w} in the ratio of the airflow to the rated airflow, with an electrical floor of {} % of the rated fan power. "
-    "The coil's ``UA`` follows the airflow (``UA_ou_rated · (dV_ou_a / dV_fan_a_ref) ** n_ou``, ``n_ou`` {}), and its "
-    "ε follows from that ``UA`` and the heat capacity rate of the airflow the operating-point search chooses. The "
-    "rated fan power ``E_fan_rated`` is the rated flow times ``dP_fan_rated`` over ``eta_fan_rated`` ({} Pa and {}), "
+    "The rated fan power ``E_fan_rated`` is the rated flow times ``dP_fan_rated`` over ``eta_fan_rated`` ({} Pa and {}), "
     "or a catalogue fan power given as ``E_fan_rated`` itself (the two ways together are refused). At the rated flow "
     "the default curve draws {} of it."
+)
+COIL = (
+    "The conductance of the coil at its rated airflow is ``UA_ou_rated = hp_capacity / LMTD_ou_rated``, from the "
+    "rating-point LMTD of the coil (``LMTD_ou_rated``, {} K by default). It follows the airflow as "
+    "``(dV_ou_a / dV_fan_a_ref) ** n_ou`` with ``n_ou`` {}, and the ε of the coil follows from it and the heat "
+    "capacity rate of the airflow the operating-point search chooses."
 )
 #: The degree of a polynomial as the page names it.
 DEGREES = {"quadratic": 2, "cubic": 3, "quartic": 4}
@@ -325,12 +272,15 @@ DEGREES = {"quadratic": 2, "cubic": 3, "quartic": 4}
 def test_the_outdoor_fan_curve_and_coil(page: str) -> None:
     model = _boiler()
     assert model.vsd_coeffs == SINGLE_ZONE_VAV_COEFFICIENTS
-    source_table, shape, floor, exponent, pressure, efficiency, at_rated = _read(page, FAN)
+    source_table, shape, floor, pressure, efficiency, at_rated = _read(page, FAN)
     # The coefficients' source as hx_fan gives it, and the curve's degree (c1 + c2 x + ... + c5 x**4).
     assert f"PNNL-26917, PRM Reference Manual, Eq. (11) / Table {source_table}" in _flat(inspect.getsource(tmhp.hx_fan))
     terms = [SINGLE_ZONE_VAV_COEFFICIENTS[f"c{i}"] for i in range(1, 6)]
     assert max(i for i, c in enumerate(terms) if c != 0.0) == DEGREES[shape]
     assert _value(floor) / 100.0 == SINGLE_ZONE_VAV_COEFFICIENTS["power_min_ratio"]
+    lmtd, exponent = _read(page, COIL)
+    _states(lmtd, model.LMTD_ou_rated, "ashpb.rst, default LMTD_ou_rated")
+    assert model.UA_ou_rated == pytest.approx(model.hp_capacity / model.LMTD_ou_rated, rel=1e-12)
     assert _value(exponent) == model.n_ou
     assert (_value(pressure), _value(efficiency)) == (model.dP_fan_rated, model.eta_fan_rated)
     assert model.E_fan_rated == pytest.approx(model.dV_fan_a_rated * model.dP_fan_rated / model.eta_fan_rated)
@@ -365,9 +315,9 @@ def test_what_the_density_of_the_outdoor_air_is_worth(page: str, monkeypatch: py
     )
     _quotes(density, air_properties.air_density(_value(standard)), "ashpb.rst, the density of standard air")
     model = _boiler()
-    # The warm days differ most, by 0.403 %, at 43 °C with the tank at 49.4 °C: a step of the airflow lies there.
-    tanks = np.append(np.linspace(_value(coldest_tank), _value(warmest_tank), 6), 49.4)
-    outdoor = {"cold": [_value(cold)], "mild": [_value(mild)], "warm": [*map(_value, warm), 35.0, 43.0]}
+    # The warm days differ most, by 0.98 %, at 37 °C with the tank at 32 °C: a step of the airflow lies there.
+    tanks = np.append(np.linspace(_value(coldest_tank), _value(warmest_tank), 6), 32.0)
+    outdoor = {"cold": [_value(cold)], "mild": [_value(mild)], "warm": [*map(_value, warm), 35.0, 37.0]}
 
     def cops() -> dict[str, np.ndarray]:
         found = {}
@@ -389,6 +339,7 @@ def test_what_the_density_of_the_outdoor_air_is_worth(page: str, monkeypatch: py
     _quotes(least, change["cold"].min(), "ashpb.rst, density, least the cold gains")
     _quotes(most, change["cold"].max(), "ashpb.rst, density, most the cold gains")
     assert np.abs(change["mild"]).max() < _value(mild_most)
+    _quotes(warm_most, np.abs(change["warm"]).max(), "ashpb.rst, density, the largest difference in warm air")
     assert np.abs(change["warm"]).max() < _value(warm_most)
 
 
@@ -398,10 +349,10 @@ TANK_HX = (
     "* - ``m_dot_w_rated`` - ``hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated`` {} K - Circulation flow through the "
     "plate [kg/s], ``c_w`` {} J/(kg·K): {} kg/s for the {} kW default. ``analyze_steady(..., m_dot_w=...)`` solves one "
     "call at another flow. ``0`` selects a coil without circulating water, working against the tank temperature, "
-    "whose ``UA_tank_hx`` you give. "
-    "* - ``UA_tank_hx`` - {} W/K for the {} kW default - Conductance of the plate at the rated circulation flow. The "
-    "default leaves {} K between the condensing refrigerant and the leaving water, as the plate condensers of "
-    "air-to-water units do (:doc:`/validation/defaults`). "
+    "whose ``LMTD_tank_hx_rated`` you give. "
+    "* - ``LMTD_tank_hx_rated`` - {} K - Rating-point LMTD of the plate at the rated circulation flow, where it "
+    "carries the nameplate (:doc:`/validation/defaults`). Its conductance is ``UA_tank_hx = hp_capacity / "
+    "LMTD_tank_hx_rated``, {} W/K for the {} kW default. A smaller LMTD is a larger plate. "
     "* - ``K_tank_hx`` (property) - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w`` - Heat the "
     "plate carries per kelvin of condensing temperature above the entering tank water [W/K]; ``UA_tank_hx`` itself "
     "without circulating water. {} W/K for the {} kW default, so its nameplate duty condenses {} K above the tank "
@@ -411,21 +362,22 @@ TANK_HX = (
 
 def test_the_tank_heat_exchanger(page: str) -> None:
     model = _boiler()
-    rise, specific_heat, flow, flow_capacity, ua, ua_capacity, approach, k_hx, k_capacity, lift = _read(page, TANK_HX)
+    rise, specific_heat, flow, flow_capacity, lmtd, ua, ua_capacity, k_hx, k_capacity, lift = _read(page, TANK_HX)
     for capacity in (flow_capacity, ua_capacity, k_capacity):
         assert 1000.0 * _value(capacity) == model.hp_capacity, capacity
     assert _value(specific_heat) == c_w
     assert _value(rise) == model.dT_w_rated
     assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * model.dT_w_rated))
     _quotes(flow, model.m_dot_w_rated, "ashpb.rst, rated circulation flow")
-    _quotes(approach, model.hp_capacity / model.K_tank_hx - model.dT_w_rated, "ashpb.rst, leaving-end approach")
+    _states(lmtd, model.LMTD_tank_hx_rated, "ashpb.rst, default LMTD_tank_hx_rated")
+    assert model.UA_tank_hx == pytest.approx(model.hp_capacity / model.LMTD_tank_hx_rated, rel=1e-12)
     _quotes(ua, model.UA_tank_hx, "ashpb.rst, UA_tank_hx")
     capacity_rate = model.m_dot_w_rated * c_w
     assert model.K_tank_hx == pytest.approx(capacity_rate * (1.0 - np.exp(-model.UA_tank_hx / capacity_rate)))
     _quotes(k_hx, model.K_tank_hx, "ashpb.rst, K_tank_hx")
     _quotes(lift, model.hp_capacity / model.K_tank_hx, "ashpb.rst, nameplate approach to the tank water")
     # Without circulating water the plate carries UA_tank_hx itself.
-    assert _boiler(m_dot_w_rated=0.0, UA_tank_hx=2000.0).K_tank_hx == 2000.0
+    assert _boiler(m_dot_w_rated=0.0, LMTD_tank_hx_rated=7.5).K_tank_hx == pytest.approx(2000.0, rel=1e-12)
     # Where nothing frosts the cycle condenses the delivered heat.
     rated = model.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0)
     assert rated["T_tank_w [°C]"] == 45.0
@@ -543,10 +495,15 @@ def test_the_chart_of_the_plate(page: str) -> None:
 
 
 def test_the_cut_out_and_the_lowered_set_points(page: str) -> None:
-    below, r290, lower, upper, r32, low, high = _read(
+    below, r290, lower, upper, r32 = _read(
         page,
-        "The plate puts it {} K below that limit: at {} °C for the default R290 unit, which keeps its {}–{} °C, and at {} "
-        "°C with R32, where the constructor lowers the set points to {}–{} °C and warns.",
+        "The plate puts it {} K below the limit: at {} °C for the default R290 unit, which keeps its {}–{} °C, and at {} "
+        "°C with R32.",
+    )
+    T0, reached, low, high = _read(
+        page,
+        "With R32 at {} °C outdoor that takes the tank to {} °C, so the constructor lowers the set points to {}–{} °C and "
+        "warns.",
     )
     default, warned = _boiler_warned()
     assert not warned and default.ref == "R290"
@@ -556,6 +513,7 @@ def test_the_cut_out_and_the_lowered_set_points(page: str) -> None:
     other, warned = _boiler_warned(ref="R32")
     assert warned
     _quotes(r32, condensing_tank_cutout(other), "ashpb.rst, cut-out with R32")
+    assert other.charge_limit_reference_C == _value(T0) and reached == high
     _quotes(low, other.T_tank_w_lower_bound, "ashpb.rst, lower set point with R32")
     _quotes(high, other.T_tank_w_upper_bound, "ashpb.rst, upper set point with R32")
 

@@ -118,8 +118,10 @@ def test_default_machines_run_their_brine_rating_points(machines):
     assert gshpb.ref == "R290"  # (R410A, the default before: 3.847 and 2.404, with glycol as with water)
     # 3.870 and 2.651 with the earlier compressor map, a 5 K tank coil without circulating water and
     # 42 cm3/rev per 9 kW; with the rotary-compressor model, the plate condenser and the catalogue
-    # displacement 3.473 and 2.405; with the default maps of #217 3.382 and 2.359.
-    for T_tank, cop_sys in ((35.0, 3.382), (55.0, 2.359)):
+    # displacement 3.473 and 2.405; with the default maps of #217 3.382 and 2.359, 3.376 and 2.355
+    # with the rating-point LMTD defaults (#311), 3.380 and 2.361 with the 5 K superheat (#357), and
+    # 3.441 and 2.363 with the ten-constant maps (#442).
+    for T_tank, cop_sys in ((35.0, 3.441), (55.0, 2.363)):
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
             warnings.simplefilter("error", OperatingLimitWarning)
@@ -135,8 +137,11 @@ def test_default_machines_run_their_brine_rating_points(machines):
     # 3.908 before the catalogue default inputs (#86): the displacement of an R32 unit of
     # this capacity is 0.65 of the earlier constant and the indoor airflow 1.52 times it. 3.743 and
     # 4.139 before the rotary-compressor default efficiencies and the approach-temperature conductances;
-    # 3.697 and 4.265 with them, 3.632 and 4.002 with the default maps of #217.
-    for load, cop_sys in ((-4000.0, 3.632), (-2000.0, 4.002)):
+    # 3.697 and 4.265 with them, 3.632 and 4.002 with the default maps of #217; 3.558 and 3.959 with the
+    # rating-point LMTD defaults (#311), whose ground and indoor coils are 6 and 12 % smaller. The 2 kW
+    # point runs at the 5.5 K ground-side approach its superheat needs, 3.792 with it (#373). 3.873 and
+    # 3.968 with the ten-constant maps (#442).
+    for load, cop_sys in ((-4000.0, 3.873), (-2000.0, 3.968)):
         r = _quiet(gshp.analyze_steady, Q_r_iu=load, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
         assert r["failure_reason"] == "none" and r["capacity_clamped"] is None
         assert r["cop_sys [-]"] == pytest.approx(cop_sys, rel=2e-3)
@@ -224,7 +229,7 @@ def test_water_entering_below_its_limit_does_not_run(machines, family, T_source)
     assert r["Q_ref_tank [W]"] == 0.0 and r["E_cmp [W]"] == 0.0 and math.isnan(r["cop_ref [-]"])
     # The keys every steady result carries are there, in their off values.
     assert r["efficiency_extrapolated"] is False and r["discharge_control"] is False
-    assert math.isnan(r["x_ref_cmp_in [-]"]) and math.isnan(r["dT_ref_superheat [K]"])
+    assert math.isnan(r["quality_ref_cmp_in [-]"]) and math.isnan(r["dT_ref_superheat [K]"])
     (message,) = _freezing_warnings(caught)
     # The limit of the liquid in the loop, and a remedy that removes it.
     assert "3.0 °C for water" in message and "antifreeze mixture" in message
@@ -446,9 +451,9 @@ def test_steady_limits_apply_in_order_bottom_of_range_then_freezing_then_envelop
     assert r["failure_reason"] == "none" and r["capacity_binding"] == "condensing_temperature"
     assert r["T_ref_cond_sat_l [°C]"] == pytest.approx(T_cond_max, abs=0.05)
     assert r["T_bhe_f_in [°C]"] > limit + 0.5
-    # Tank at 68 °C: the condensing limit would allow the full 8 kW; the
+    # Tank at 67 °C: the condensing limit would allow the full 8 kW; the
     # freezing limit binds, and the reduced point is inside the envelope.
-    r = _quiet(water.analyze_steady, T_tank_w=68.0, T_source=5.0, Q_ref_tank=8000.0)
+    r = _quiet(water.analyze_steady, T_tank_w=67.0, T_source=5.0, Q_ref_tank=8000.0)
     assert r["failure_reason"] == "none" and r["capacity_binding"] == SOURCE_FLUID_FREEZING
     assert limit - TOL_K <= r["T_bhe_f_in [°C]"] <= limit + 0.05
     assert r["T_ref_cond_sat_l [°C]"] < T_cond_max - 1.0 and r["Q_ref_tank [W]"] < 8000.0
@@ -605,7 +610,8 @@ def test_default_glycol_rows_report_the_fluid_the_limit_was_checked_with(borehol
     used to report it 0.08 K off, the loop difference being split with the
     heat capacity of water), the loop temperature difference carries the row's
     ground heat with the glycol's own heat capacity, and the evaporator
-    balance closes on the reported entering fluid.
+    balance closes on the reported entering fluid -- or, at the 5.5 K approach
+    its superheat needs (#373), carries more than the reduced duty takes.
     """
     Ts = -3.0 if borehole_dynamics is False else -4.5
     model = _quiet(GroundSourceHeatPumpBoiler, Ts=Ts, borehole_dynamics=borehole_dynamics, **SHORT)
@@ -626,8 +632,14 @@ def test_default_glycol_rows_report_the_fluid_the_limit_was_checked_with(borehol
     # The cycle of the row was solved on that entering fluid (pump heat included).
     eps = -np.expm1(-model.UA_ground / m_cp)
     pump = (df["E_pmp [W]"] / df["runtime_fraction [-]"]).to_numpy()
-    q_hx = eps * m_cp * (entering + pump / m_cp - df["T_ref_evap_sat [°C]"].to_numpy())
-    np.testing.assert_allclose(q_hx, q_run + pump, rtol=2e-3)
+    approach = entering + pump / m_cp - df["T_ref_evap_sat [°C]"].to_numpy()
+    smallest = model.dT_superheat + model.dT_hx_min
+    # The step solves its fluid temperatures to a few thousandths of a kelvin.
+    at_smallest = approach < smallest + 5e-3
+    assert (approach > smallest - 5e-3).all() and at_smallest.any()
+    q_hx = eps * m_cp * approach
+    np.testing.assert_allclose(q_hx[~at_smallest], (q_run + pump)[~at_smallest], rtol=2e-3)
+    assert (q_hx > (1.0 - 2e-3) * (q_run + pump)).all()
 
 
 def test_gshp_default_glycol_rows_report_the_fluid_of_their_cycle():

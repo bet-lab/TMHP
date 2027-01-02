@@ -38,7 +38,7 @@ The steps
     uv run python -m scripts.validation.parity_figure
 
     # 6. update the figures quoted on the pages, then check them
-    uv run pytest tests/test_validation_docs_alignment.py tests/test_discharge_control_page.py \
+    uv run pytest tests/test_validation_docs_alignment.py tests/test_discharge_limit_page.py \
         tests/test_validation_results_current.py tests/test_study_results_current.py
 
     # 7. commit validation/results/, the regenerated data and figure, the registry, the page edits
@@ -82,7 +82,7 @@ parallel into a fresh staging directory, builds ``summary.csv`` and
 ``validation/results/<slug>.csv``, ``validation/results/provenance/`` and the
 two summary files as a whole.
 
-``validation/results/manifest.json`` records Linux on x86-64, Python 3.11
+``validation/results/manifest.json`` records Linux on x86-64, Python 3.13
 and CoolProp 7.2.0 for the committed results. For a new run on Linux x86-64,
 prepare Python 3.12 and the same CoolProp release with
 ``uv sync --locked --all-groups --python 3.12``. No CI job regenerates the
@@ -102,9 +102,8 @@ it is built from hplib's certificate records under
 
 The per-point CSV records the delivered duty (``q_pred_kW``), its ratio to
 the published duty (``capacity_ratio``), and the model's active limit
-(``capacity_binding``). It records suction quality (``x_suction``), superheat
-(``superheat_K``), the discharge-control flag and discharge temperature
-(``discharge_control``, ``t_discharge_C``), and the capacity probe
+(``capacity_binding``). It records the suction superheat (``superheat_K``),
+the discharge temperature (``t_discharge_C``), and the capacity probe
 (``q_max_pred_kW``, ``capacity_headroom``, ``capacity_probe``). The probe
 kind is ``ceiling`` for observed ceilings and ``lower_bound`` when the
 ASHPB (air-to-water) overload request was met. The two capacity ratios are missing
@@ -147,12 +146,12 @@ the results:
 - :doc:`/validation/ashp-parity` and :doc:`/validation/ashpb-parity`: the mean
   errors in the first sentences and in the description of each chart, and the
   ASHPB table with one row per scored unit;
-- :doc:`/concepts/shared/discharge-limit`: the discharge-control counts of the
+- :doc:`/concepts/shared/discharge-limit`: the discharge-limit counts of the
   ASHPB points;
 - ``README.md``: the figures of each family.
 
 A new unit changes some of these, and ``tests/test_validation_docs_alignment.py``
-and ``tests/test_discharge_control_page.py`` then fail with the value the results
+and ``tests/test_discharge_limit_page.py`` then fail with the value the results
 give. Edit the pages to that value. Some figures are also written in the test
 itself (the row labels, and the four scrolls and six rotaries of the
 ASHPB set); if a new unit changes them, update them in the test as well.
@@ -202,8 +201,7 @@ The catalogue file
     test conditions and the COP boundary (net or gross capacity, indoor fan
     heat), so the COP statistics of the scored units are kept apart by
     standard: the harness prints one per model class and standard, and Gate
-    A's headline and the ASHPB injection and discharge-control strata
-    are split the same way. The other figures do not separate standards: the
+    A's headline and the ASHPB injection strata are split the same way. The other figures do not separate standards: the
     harness's capacity statistics are per status and model class, the parity
     figure's panel statistics and Gate A's residual bins per model class, and
     the site summary's ``cop_mape_pct`` pools every unit. A file without the

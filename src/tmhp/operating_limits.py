@@ -109,10 +109,10 @@ LIMITS: tuple[Limit, ...] = (
     Limit(
         "discharge_temp_above_max",
         "discharge_temperature",
-        "the compressor discharge temperature is above its protection limit T_dis_max, even with the suction "
-        "superheat taken to 0 K and wet suction",
+        "the compressor discharge temperature is above its protection limit T_dis_max",
         f"Reduce the temperature lift ({_LIFT}), or use a refrigerant that discharges cooler (R290, R134a) or the "
-        "efficiency map of the actual compressor. T_dis_max=<°C> sets the limit of another compressor.",
+        "efficiency map of the actual compressor. T_dis_max=<°C> sets the limit of another compressor, and "
+        "x_suction_min=<x> below 1 describes one that cools its suction to hold the limit.",
     ),
     Limit(
         "condensing_temp_above_max",
@@ -145,7 +145,7 @@ LIMITS: tuple[Limit, ...] = (
         None,
         "outdoor_coil",
         "the outdoor coil is short of the evaporator duty at the fan's largest airflow",
-        "Reduce the request, or give the outdoor coil and fan of the actual unit (UA_ou_rated, dV_fan_a_max).",
+        "Reduce the request, or give the outdoor coil and fan of the actual unit (LMTD_ou_rated, dV_fan_a_max).",
     ),
     Limit(
         None,
@@ -337,6 +337,27 @@ def silenced() -> Iterator[None]:
     token = _SCOPE.set(_Scope())
     try:
         yield
+    finally:
+        _SCOPE.reset(token)
+
+
+@contextlib.contextmanager
+def own_notes() -> Iterator[Callable[[], None]]:
+    """Keep the notes (:func:`note_refusal`) of the block apart until the caller takes them.
+
+    For a search that solves a request more than once and keeps one of the
+    solves: calling the yielded function adds the notes of that solve to the
+    scope the block is in, and those of the others are dropped.
+    """
+    outer, scope = _SCOPE.get(), _Scope()
+
+    def keep() -> None:
+        if outer is not None:
+            outer.notes.extend(scope.notes)
+
+    token = _SCOPE.set(scope if outer is not None else None)
+    try:
+        yield keep
     finally:
         _SCOPE.reset(token)
 

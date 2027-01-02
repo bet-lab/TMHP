@@ -45,12 +45,19 @@ def test_the_savings_are_the_charts() -> None:
         states(big, rated, "generous rated flow")
         quotes(flow, chosen, f"chosen flow at {load} kW")
         quotes(saved, percent, f"saved at {load} kW")
-    default, *pairs = sentence(PAGE, "{} L/min for the same machine: {} % at {} kW and {} % at {} kW.")
-    for saved, load in (pairs[:2], pairs[2:]):
+    default, *low, flow, high_saved, high_load = sentence(
+        PAGE,
+        "{} L/min for the same machine: {} % at {} kW, where the model chooses {} L/min, and {} % at {} kW. The choice "
+        "at 8 kW is the upper search limit, 1.2 times the rated flow,",
+    )
+    for saved, load, chosen_flow in ((*low, flow), (high_saved, high_load, None)):
         rated, chosen, _, _, percent = rows[f"{load} kW, default rated flow"]
         quotes(default, rated, "default rated flow with water")
         quotes(saved, percent, f"saved at {load} kW, default rated flow")
-        assert chosen == pytest.approx(1.2 * rated, rel=1e-3), "the chosen flow is the upper search limit"
+        if chosen_flow is None:
+            assert chosen == pytest.approx(1.2 * rated, rel=1e-3), "the chosen flow is the upper search limit"
+        else:
+            quotes(chosen_flow, chosen, f"chosen flow at {load} kW, default rated flow")
         assert percent < 1.5, "about 1 %"
 
 

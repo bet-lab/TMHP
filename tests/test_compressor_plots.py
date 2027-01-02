@@ -39,6 +39,7 @@ from tmhp.compressor_plots import (
     plot_compressor_map,
     plot_cop_parity,
 )
+from tmhp.refrigerant import compression_state
 
 #: A scaled machine: eta_ov lower everywhere, its peak where the default's is.
 SCALED = CompressorMapScale(k_ov=1.2)
@@ -117,25 +118,49 @@ def _three_figures():
 
 
 def test_grid_of_default_maps_equals_the_map_functions():
-    """The grids of the defaults are the map functions; eta_v above one is drawn as it is (#274)."""
-    prs = np.array([1.5, 3.0, 6.0])
+    """The grids of the defaults are the map functions, for the refrigerant given (R290 without one)."""
+    prs = np.array([1.5, 3.0, 4.0])
     ns = np.array([30.0, 70.0, 110.0])
-    for T_e in (-15.0, 10.0, 25.0):
-        ov = efficiency_grid(None, "eta_ov", prs, ns, T_e)
-        vol = efficiency_grid(None, "eta_v", prs, ns, T_e)
-        loss = efficiency_grid(None, "f_loss", prs, ns, T_e)
-        for j, n in enumerate(ns):
+    for refrigerant, given in (("R290", {}), ("R290", {"refrigerant": "R290"}), ("R32", {"refrigerant": "R32"})):
+        for T_e in (-15.0, 10.0):
+            ov = efficiency_grid(None, "eta_ov", prs, ns, T_e, **given)
+            vol = efficiency_grid(None, "eta_v", prs, ns, T_e, **given)
+            loss = efficiency_grid(None, "f_loss", prs, ns, T_e, **given)
             for i, pr in enumerate(prs):
-                assert ov[j, i] == pytest.approx(map_eta_ov(pr, n, T_e), rel=1e-12)
-                assert vol[j, i] == pytest.approx(map_eta_v(pr, n, T_e), rel=1e-12)
-                assert loss[j, i] == pytest.approx(map_f_loss(pr, n), rel=1e-12)
+                P_discharge, work = compression_state(refrigerant, T_e, pr)
+                for j, n in enumerate(ns):
+                    assert ov[j, i] == pytest.approx(map_eta_ov(work, P_discharge, n), rel=1e-12)
+                    assert vol[j, i] == pytest.approx(map_eta_v(pr, n), rel=1e-12)
+                    assert loss[j, i] == pytest.approx(map_f_loss(pr, n), rel=1e-12)
+
+
+def test_the_overall_efficiency_has_no_value_above_the_critical_pressure():
+    """No condensing temperature, no operating point: NaN in the grid, and in the maps that do not need it a value."""
+    ov = efficiency_grid(None, "eta_ov", [3.0, 9.0], [70.0], 10.0, refrigerant="R32")
+    assert ov[0, 0] > 0.6 and math.isnan(ov[0, 1])
+    assert np.isfinite(efficiency_grid(None, "eta_v", [3.0, 9.0], [70.0], 10.0, refrigerant="R32")).all()
+
+
+def test_a_model_is_drawn_with_its_own_refrigerant():
+    """A map of a model is at the states of its refrigerant and superheat; naming another one is refused."""
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
+    own = efficiency_grid(model, "eta_ov", [3.0], [70.0], 0.0)
+    assert own == efficiency_grid(model, "eta_ov", [3.0], [70.0], 0.0, refrigerant="R32")
+    P_discharge, work = compression_state("R32", 0.0, 3.0, model.dT_superheat)
+    assert own[0, 0] == pytest.approx(map_eta_ov(work, P_discharge, 70.0), rel=1e-12)
+    with pytest.raises(ValueError, match="R290.*R32"):
+        efficiency_grid(model, "eta_ov", [3.0], [70.0], 0.0, refrigerant="R290")
+    # a row without a model is drawn with the refrigerant of the other row
+    fig = plot_compressor_map(None, model, T_evap_C=(0.0,), resolution=(20, 20))
+    top, bottom = (_titles(ax) for ax in _map_axes(fig))
+    assert top == bottom
 
 
 def test_grid_marks_an_infeasible_efficiency_as_nan():
     """A quantity outside its range is an infeasible point: NaN in the grid, not an error."""
-    # f_loss is 0.108 at PR 2 and 0.173 at PR 9 (50 rev/s): six times that is 0.65 and 1.04
-    grid = efficiency_grid(CompressorMapScale(k_f=6.0), "f_loss", [2.0, 9.0], [50.0], 0.0)
-    assert grid[0, 0] == pytest.approx(6.0 * map_f_loss(2.0, 50.0))
+    # f_loss is 0.110 at PR 2 and 0.161 at PR 9 (50 rev/s): 6.5 times that is 0.72 and 1.05
+    grid = efficiency_grid(CompressorMapScale(k_f=6.5), "f_loss", [2.0, 9.0], [50.0], 0.0)
+    assert grid[0, 0] == pytest.approx(6.5 * map_f_loss(2.0, 50.0))
     assert math.isnan(grid[0, 1])
 
 
@@ -270,7 +295,7 @@ def test_model_method_draws_its_own_maps_against_the_defaults_or_another_model()
     fig = default_model.plot_compressor_map(T_evap_C=(0.0,), resolution=(20, 20))
     top, bottom = (_titles(ax) for ax in _map_axes(fig))
     assert top == bottom
-    assert [t.get_text() for t in _row_headings(fig)] == ["Default maps", "This model"]
+    assert [t.get_text() for t in _row_headings(fig)] == ["Default maps, R290", "This model, R290"]
 
     fig = scaled_model.plot_compressor_map(before=default_model, T_evap_C=(0.0,), resolution=(20, 20))
     top_scaled, bottom_scaled = (_titles(ax) for ax in _map_axes(fig))
@@ -316,7 +341,7 @@ def test_map_rows_stand_apart_and_every_panel_has_its_own_tick_labels():
     heights = [ax.get_window_extent().height for ax in top + bottom]
     assert heights == pytest.approx([heights[0]] * 6)
     headings = _row_headings(figs["map"])
-    assert [t.get_text() for t in headings] == ["Default maps", "Calibrated"]
+    assert [t.get_text() for t in headings] == ["Default maps, R290", "Calibrated, R290"]
     # each heading stands over its own row, the second one below the axis names of the first row
     for heading, row in zip(headings, (top, bottom), strict=True):
         assert heading.get_window_extent().y0 > max(ax._right_title.get_window_extent().y1 for ax in row)
@@ -346,12 +371,16 @@ def test_figures_pass_the_dartwork_mpl_figure_check():
 
 
 def test_contour_lines_break_only_at_their_numbers():
-    """Every end of a white contour line lies on the panel edge or beside a number: a number left out leaves no gap."""
+    """Every end of a white contour line lies on the panel edge, beside a number or where the discharge pressure
+    reaches the critical one: a number left out leaves no gap."""
     fig = _three_figures()["map"]
     fig.canvas.draw()
     ends = 0
-    for ax in _map_axes(fig):
+    columns = np.linspace(1.0, 12.0, 40)  # the pressure ratios the small figure is drawn at
+    for ax, T_evap_C in zip(_map_axes(fig), (-15.0, 0.0, 10.0) * 2, strict=True):
         panel = ax.get_window_extent()
+        drawn = columns[np.isfinite(efficiency_grid(None, "eta_ov", columns, [60.0], T_evap_C)[0])]
+        last = ax.transData.transform((drawn[-1], 60.0))[0]
         numbers = [t.get_window_extent() for t in ax.texts if t.get_gid() != "row-heading"]
         assert numbers
         lines = [c for c in ax.collections if isinstance(c, QuadContourSet) and not c.filled and len(c.levels) > 1]
@@ -363,7 +392,7 @@ def test_contour_lines_break_only_at_their_numbers():
                 if np.array_equal(piece[0], piece[-1]):
                     continue  # a closed line
                 for x, y in ax.transData.transform(piece[[0, -1]]):
-                    at_edge = min(x - panel.x0, panel.x1 - x, y - panel.y0, panel.y1 - y) < 1.0
+                    at_edge = min(x - panel.x0, last - x, panel.x1 - x, y - panel.y0, panel.y1 - y) < 1.0
                     # the gap reaches 5 px past the number on either side (Matplotlib's inline_spacing)
                     assert at_edge or any(n.padded(7.0).contains(x, y) for n in numbers), (ax.get_title("left"), x, y)
                     ends += not at_edge

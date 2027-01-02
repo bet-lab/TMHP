@@ -1,7 +1,7 @@
 {
  "slug": "fujitsu_asuh12lpas",
- "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "e4df90e0cff02c11295b98bb63263bf79b21873b",
+ "coefficient_version": "ossorio-r290-2027-01-01",
+ "git_head": "fae694f7b7988a15581889fe3a141365c1f1d66d",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -11,11 +11,11 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "49dabffdfbfb88e151ee207eecfda28aef55e871",
- "validation_parity_tree": "2a99438d162a1f8b1e81c79d1b9e1d6021c6dc7d",
- "python": "3.12.14",
+ "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
+ "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
+ "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "catalog_blob": "5f2d9b159ff5cb9e7611454af7617b9d3085736f",
- "run_at": "2026-12-23T14:18:00+00:00"
+ "catalog_blob": "edd62142762fe2cb3de84c5c343abf395ec6b51e",
+ "run_at": "2027-01-01T14:27:56+00:00"
 }

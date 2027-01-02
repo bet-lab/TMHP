@@ -15,7 +15,7 @@ place).
 
 Which point needs how many iterations depends on every detail of the cycle.
 The corners below were found with the semi-empirical compressor models (526
-and 1137 iterations); with the default maps of #217 they end in 40 to 55
+and 1137 iterations); with the default maps they end in 50 to 75
 iterations, and no search for new corners above 200 iterations was made.
 They are corners of the dry indoor coil (``RH_room=0``). The fallback is
 therefore examined with a refinement the cap is made to stop: the
@@ -37,6 +37,7 @@ UNIT = dict(
     dV_ou_fan_a_rated=0.6329143316922459,
     dV_iu_fan_a_rated=0.2233,
     dT_approach_bounds=(1.0, 30.0),
+    dT_superheat=3.0,  # the default the corners were found with (5 K since #357)
 )
 POINT = dict(Q_r_iu=4830.0, T0=41.0, T_a_room=32.0, RH_room=0.0, verbose=False)
 
@@ -45,7 +46,8 @@ def test_the_corner_point_is_solved():
     row = AirSourceHeatPump(**UNIT).analyze_steady(**POINT)
     assert row["failure_reason"] == "none" and row["hp_is_on"] and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(4830.0, rel=1e-9)
-    assert row["cop_sys [-]"] == pytest.approx(3.364, abs=0.005)
+    # 3.281 before the ten-constant maps (#442), 3.364 before the rating-point LMTD defaults (#311)
+    assert row["cop_sys [-]"] == pytest.approx(3.5316, abs=0.005)
     # Both fans at their largest airflow: the least-lift corner.
     assert row["dV_ou_a [m3/s]"] == pytest.approx(UNIT["dV_ou_fan_a_rated"], rel=1e-3)
     assert row["dV_iu_a [m3/s]"] == pytest.approx(UNIT["dV_iu_fan_a_rated"], rel=1e-3)
@@ -76,6 +78,7 @@ CORNER_UNIT = dict(
     dV_ou_fan_a_rated=0.7196365052574172,
     dV_iu_fan_a_rated=0.2467,
     dT_approach_bounds=(1.0, 30.0),
+    dT_superheat=3.0,  # the default the corners were found with (5 K since #357)
 )
 CORNER_POINT = dict(Q_r_iu=4900.0, T0=40.0, T_a_room=24.0, RH_room=0.0, verbose=False)
 
@@ -107,7 +110,8 @@ def test_a_refinement_the_cap_stops_is_answered_from_the_least_lift_point(monkey
     assert row["failure_reason"] == "none" and row["hp_is_on"] and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(4900.0, rel=1e-9)
     assert row["cop_sys [-]"] == pytest.approx(answer["cop_sys [-]"], rel=1e-4)
-    assert row["cop_sys [-]"] == pytest.approx(2.991, abs=0.001)
+    # 2.937 before the ten-constant maps (#442), 2.991 before the rating-point LMTD defaults (#311)
+    assert row["cop_sys [-]"] == pytest.approx(3.1893, abs=0.001)
     assert row["dV_ou_a [m3/s]"] == pytest.approx(CORNER_UNIT["dV_ou_fan_a_rated"], rel=1e-3)
     assert row["dV_iu_a [m3/s]"] == pytest.approx(CORNER_UNIT["dV_iu_fan_a_rated"], rel=1e-3)
 
@@ -128,7 +132,8 @@ def test_a_finished_least_lift_refinement_answers_although_a_hair_dearer(monkeyp
     row = unit.analyze_steady(**point)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(4950.0, rel=1e-9)
-    assert row["cop_sys [-]"] == pytest.approx(3.3368, abs=0.001)
+    # 3.2774 before the ten-constant maps (#442), 3.3368 before the rating-point LMTD defaults (#311)
+    assert row["cop_sys [-]"] == pytest.approx(3.5459, abs=0.001)
 
     refinements = _first_refinement_stopped_by_the_cap(monkeypatch, -1e-5)
     capped = unit.analyze_steady(**point)

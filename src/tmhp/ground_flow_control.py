@@ -4,7 +4,8 @@ Candidate evaluation never advances the g-function history. Failed candidates
 carry explicit diagnostics and cannot contribute a finite power objective.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import numpy as np
 from scipy.optimize import brentq, minimize_scalar
@@ -135,7 +136,12 @@ def solve_ground_approach(
     requested_load: float,
     bounds: tuple[float, float] = (1.0, 20.0),
 ) -> dict:
-    """Bracket HX duty equality over valid cycle points, then check load/speed."""
+    """Bracket HX duty equality over valid cycle points, then check load/speed.
+
+    ``bounds[0]`` is a solution as well where its row says that the exchanger
+    is feasible with capacity to spare: an evaporator at the smallest approach
+    the superheat admits (:func:`tmhp._superheat.spare_evaporator_area`).
+    """
     cache: dict[float, dict | None] = {}
 
     def point(x: float) -> dict | None:
@@ -160,7 +166,8 @@ def solve_ground_approach(
             previous = None
             continue
         value = residual(x)
-        if abs(value) <= max(0.01, 1e-5 * row["Q_ref_required [W]"]):
+        spare = x == bounds[0] and row.get("hx_feasible", False)
+        if spare or abs(value) <= max(0.01, 1e-5 * row["Q_ref_required [W]"]):
             candidates.append((x, row))
         if previous is not None and value * previous[1] < 0:
             try:
@@ -213,6 +220,16 @@ def solve_ground_approach(
     if reason == "compressor_min_speed" and floor_rows:
         diagnostic = min(floor_rows, key=lambda r: abs(float(r[load_key])))
     return failed_ground_point(reason, diagnostic, load_key)
+
+
+def solved_ground_point(model: Any, row: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """Running row with the ground exchanger as evaporator and its approach [K], for ``superheat_rule``.
+
+    See :func:`tmhp.compressor_envelope.superheat_rule`.
+    """
+    if not row.get("hp_is_on") or row.get("failure_reason", "none") != "none":
+        return None
+    return row, float(row["ground_approach [K]"])
 
 
 def select_ground_flow(

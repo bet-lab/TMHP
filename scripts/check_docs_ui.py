@@ -600,6 +600,12 @@ RENAMED_HEADINGS = (
     ("validation/part-load.html", "panel-a-fixed-temperatures", "What the curves show"),
     ("validation/part-load.html", "panel-b-the-certification-trajectory", "Against certified units"),
     ("validation/compressor-maps.html", "compressor-efficiency-maps", "Compressor map fit and scores"),
+    (
+        "validation/compressor-maps.html",
+        "why-the-evaporating-temperature",
+        "The evaporating temperature and the refrigerant",
+    ),
+    ("validation/compressor-maps.html", "the-comparison-that-chose-the-axes", "The comparison that chose the form"),
     ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
     ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
@@ -1905,16 +1911,23 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
             return value is None and shown == "–"
         return abs(float(digits) - value) <= 0.501 * 10.0 ** -len(digits.partition(".")[2])
 
-    def spans(words: str, at: float, runs: list[dict[str, Any]], top: float) -> bool:
-        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest."""
-        place = f" At {at:.0f} °C it runs ".replace("-", "−")
-        if not runs:
+    def spans(words: str, column: dict[str, Any], top: float) -> bool:
+        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest.
+
+        Where no request is met, a larger one can still come down to a duty the machine runs at.
+        """
+        place = f" At {column['at']:.0f} °C it runs ".replace("-", "−")
+        runs, held = column["runs"], [kW for less in column["held"] for kW in less["kW"]]
+        if not runs and not held:
             return words == place + "at no duty."
-        least, largest = runs[0]["kW"][0], runs[-1]["kW"][1]
+        least, largest = (runs[0]["kW"][0], runs[-1]["kW"][1]) if runs else (min(held), max(held))
+        only = re.fullmatch(r"at ([\d.]+) kW only\.", words.removeprefix(place))
+        if only:
+            return says(only[1], least) and says(only[1], largest)
         found = re.fullmatch(r"from ([\d.]+) to (at least )?([\d.]+) kW\.", words.removeprefix(place))
-        return bool(found and says(found[1], least) and says(found[3], largest)) and bool(found[2]) == (
-            largest > 0.998 * top
-        )
+        if not found or found[1] == found[3]:
+            return False
+        return says(found[1], least) and says(found[3], largest) and bool(found[2]) == (largest > 0.998 * top)
 
     machines, cases = chart.locator(".tc-choice").first, chart.locator(".tc-choice").last
     solved = {machine["name"]: machine for machine in data["machines"]}
@@ -1928,6 +1941,7 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
             whole = [column for column in case["columns"] if column["at"] == int(column["at"])]
             chosen = [whole[round(share * (len(whole) - 1))] for share in (0, 0.05, 0.1, 0.16, 0.5, 1)]
             chosen += [column for column in whole if column["at"] in {point["at"] for point in case.get("points", [])}]
+            chosen += [column for column in whole if column["held"] and not column["runs"]][:1]
             for column, texts in zip(chosen, chart.evaluate(READINGS, [item["at"] for item in chosen]), strict=True):
                 assert len(texts) == round(machine["top"] / machine["step"])
                 for step, (asked, *shown, words, across, up) in enumerate(texts, 1):
@@ -1936,7 +1950,7 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
                     where = (name, case["name"], column["at"], asked, shown, words, sentence, values, up)
                     assert says(asked, request) and words.startswith(sentence), where
                     assert all(says(*pair) for pair in zip(shown, values, strict=True)), where
-                    assert spans(words.removeprefix(sentence), column["at"], column["runs"], machine["top"]), where
+                    assert spans(words.removeprefix(sentence), column, machine["top"]), where
                     spoken = f"{machine['source']} {column['at']:.0f} °C, request {asked}: ".replace("-", "−") + words
                     assert across == up == spoken + ("" if values[1] is None else f" COP {shown[1]}"), where
 
@@ -2123,8 +2137,14 @@ def compressor_map(page: Page, mobile: bool) -> None:
         box = domain.bounding_box()
         assert box
         reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+        # The next refrigerant: another overall efficiency in the same data range, without the points of the first.
+        rows = table.locator("tbody tr")
+        before = rows.all_text_contents()
         widget.get_by_role("radio").first.press("ArrowRight")
-        expect(tip).to_be_hidden()  # it read another quantity
+        expect(tip).to_be_hidden()  # it read the map of the first
+        after = rows.all_text_contents()
+        assert len(after) == 16 and all(a != b and "—" not in a for a, b in zip(after, before, strict=True)), after
+        expect(widget.locator(".cmw-pt")).to_have_count(0)
         expect(widget.locator(".cmw-read, .cmw-under")).to_have_count(0)
         for quantity in ("eta_ov", "eta_v", "f_loss"):
             choice = page.locator(f'.cmw-seg-item input[value="{quantity}"]')
@@ -2270,13 +2290,20 @@ def validation(page: Page, root: Path) -> None:
         expect(page.locator(f'[{attribute}*="{asset}"]')).to_have_attribute(attribute, re.compile(r"\?v=\w+$"))
 
     unit.select_option("panasonic_wh_mxc09j3e8")
-    # Point 4 is well separated from its neighbours, including at phone width.
+    # The fourth scored point is well separated from its neighbours, including at phone width. Points the
+    # model leaves off draw no circle, so the fourth circle is not always the fourth point.
+    mxc09 = [row for row in rows if row["slug"] == "panasonic_wh_mxc09j3e8"]
+    fourth = [index for index, row in enumerate(mxc09) if row["usable"]][3]
     plots.locator("circle.vt-water").nth(3).click()
-    expect(detail).to_contain_text("Point 4 · Scored")
-    expect(page.locator("#vt-results button").nth(3)).to_have_attribute("aria-pressed", "true")
+    expect(detail).to_contain_text(f"Point {fourth + 1} · Scored")
+    expect(page.locator("#vt-results button").nth(fourth)).to_have_attribute("aria-pressed", "true")
     page.locator("#vt-results button").first.press("Enter")
-    expect(detail).to_contain_text("Point 1 · Scored")
-    expect(detail).to_contain_text("% error")
+    if mxc09[0]["usable"]:
+        expect(detail).to_contain_text("Point 1 · Scored")
+        expect(detail).to_contain_text("% error")
+    else:
+        expect(detail).to_contain_text("Point 1 · Not evaluated")
+        expect(detail).to_contain_text("No comparable COP")
     page.locator("#vt-next").click()
     expect(page.locator("#vt-page")).to_have_text("7–12 of 15")
 
@@ -2287,7 +2314,7 @@ def validation(page: Page, root: Path) -> None:
     page.go_back()
     expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
     expect(page.locator("#vt-page")).to_have_text("1–6 of 15")
-    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(15)
+    expect(plots.locator("circle:not(.vt-cursor)")).to_have_count(sum(row["usable"] for row in mxc09))
     square_parity(page)
     page.go_forward()
     expect(unit).to_have_value("all")
@@ -2435,9 +2462,15 @@ def theme_defaults(page: Page) -> None:
         assert not found, (name, found)
 
 
-def catalogue_filters(page: Page) -> None:
+def catalogue_filters(page: Page, root: Path) -> None:
     """Unit choices follow type and specifications, independent of point filters and anchor navigation."""
     from playwright.sync_api import expect
+
+    rows = json.loads((root / "_static/data/validation-points.json").read_text(encoding="utf-8"))
+    # The plot draws the points the model evaluated; the others are listed in the table only.
+    mxc09_drawn = sum(row["usable"] for row in rows if row["slug"] == "panasonic_wh_mxc09j3e8")
+    wxg16 = [row["usable"] for row in rows if row["slug"] == "panasonic_wh_wxg16me8"]
+    wxg16_drawn, wxg16_short = sum(wxg16), len(wxg16) - sum(wxg16)
 
     url = BASE + "validation/?via=docs"
     page.goto(url + "#per-unit-results")
@@ -2478,14 +2511,14 @@ def catalogue_filters(page: Page) -> None:
     expect(manufacturer).to_have_value("all")
     expect(matches).to_have_text("10 units")
     expect(unit).to_have_value("panasonic_wh_mxc09j3e8")
-    expect(points).to_have_count(15)
+    expect(points).to_have_count(mxc09_drawn)
     page.locator("#vt-refrigerant").select_option("R290")
     expect(matches).to_have_text("3 units")
     page.locator("#vt-capacity").select_option("16")
     expect(matches).to_have_text("1 unit")
     expect(unit).to_have_value("panasonic_wh_wxg16me8")
-    expect(points).to_have_count(12)
-    expect(page.locator("#vt-count")).to_contain_text("3 not evaluated (capacity short)")
+    expect(points).to_have_count(wxg16_drawn)
+    expect(page.locator("#vt-count")).to_contain_text(f"{wxg16_short} not evaluated (capacity short)")
     expect(page.locator("#vt-unit-summary")).to_contain_text("R290")
     expect(page.locator("#vt-unit-summary")).to_contain_text("16 kW")
     square_parity(page)
@@ -2506,7 +2539,7 @@ def catalogue_filters(page: Page) -> None:
     page.reload()
     expect(water).to_be_checked()
     expect(matches).to_have_text("1 unit")
-    expect(points).to_have_count(12)
+    expect(points).to_have_count(wxg16_drawn)
     expect(page.locator("#vt-capacity")).to_have_value("16")
 
     # Same-scope anchor traversal preserves the active operating-point filter.
@@ -2524,7 +2557,7 @@ def catalogue_filters(page: Page) -> None:
     page.goto(url + "&family=bad&manufacturer=missing&capacity=99&unit=missing")
     expect(all_types).to_be_checked()
     expect(matches).to_have_text("17 units")
-    expect(points).to_have_count(15)
+    expect(points).to_have_count(mxc09_drawn)
 
 
 def check(browser: Browser, root: Path, width: int) -> None:
@@ -2597,7 +2630,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         compressor_map(page, mobile)
         failure_reasons(page)
         validation(page, root)
-        catalogue_filters(page)
+        catalogue_filters(page, root)
     with browser.new_context(
         viewport={"width": width, "height": 844 if mobile else 900}, java_script_enabled=False, service_workers="block"
     ) as context:

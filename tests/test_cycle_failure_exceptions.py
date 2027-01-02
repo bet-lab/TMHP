@@ -21,6 +21,8 @@ import tmhp.water_source_heat_pump_boiler as wshpb_module
 from tmhp import GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
 from tmhp import calc_util as cu
 
+from ._compressor_double import CompressorDouble, build
+
 FAMILIES = {
     "GSHPB": (GroundSourceHeatPumpBoiler, gshpb_module),
     "WSHPB": (WaterSourceHeatPumpBoiler, wshpb_module),
@@ -156,14 +158,31 @@ def test_a_numerical_failure_of_the_speed_solve_keeps_its_reason(monkeypatch, fa
     assert not row["hp_is_on"] and row["Q_ref_tank [W]"] == 0.0
 
 
+def _no_overall_efficiency_at_high_speed(pressure_ratio: float, rps: float) -> float:
+    """0.6 up to ``600 / PR`` rev/s (170 rev/s at the point below) and no value above."""
+    return 0.6 if pressure_ratio * rps <= 600.0 else float("nan")
+
+
 def test_a_floating_point_error_at_one_water_source_candidate_rejects_only_that_candidate():
     """With floating-point errors raised, SciPy's bounded speed search fails at some candidates.
 
     Each is a rejected approach, as at bb4ebe30, and the search still delivers
-    the reduced duty it delivered then.
+    a reduced duty. The bounded search runs where the speed ceiling has no
+    efficiency. The default maps have one at every speed of this machine (#442;
+    the maps before had none at 360 rev/s), so the overall efficiency is
+    constructed.
     """
-    model = _quiet(WaterSourceHeatPumpBoiler, hp_capacity=8e3, rps_max=360.0)
+    model = _quiet(
+        build,
+        WaterSourceHeatPumpBoiler,
+        CompressorDouble(eta_ov=_no_overall_efficiency_at_high_speed),
+        hp_capacity=8e3,
+        rps_max=360.0,
+    )
+    point = dict(T_tank_w=T_TANK, T_source=T_SOURCE, Q_ref_tank=Q_TANK, T0=T0)
     with np.errstate(invalid="raise"):
-        row = _quiet(model.analyze_steady, T_tank_w=T_TANK, T_source=T_SOURCE, Q_ref_tank=Q_TANK, T0=T0)
+        row = _quiet(model.analyze_steady, **point)
     assert row["failure_reason"] == "none" and row["hp_is_on"]
-    assert row["Q_ref_tank [W]"] == pytest.approx(2563.92, abs=0.01)
+    assert row["Q_ref_tank [W]"] == pytest.approx(2294.22, abs=0.01)
+    # 6 kW in full without the raised errors
+    assert _quiet(model.analyze_steady, **point)["Q_ref_tank [W]"] == pytest.approx(Q_TANK, rel=1e-9)

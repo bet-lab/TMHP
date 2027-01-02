@@ -23,27 +23,38 @@ the point the ceiling search had verified (section 6).
 
 from __future__ import annotations
 
+import inspect
 import math
 import warnings
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from tests._docs_figures import sentence, value
 from tmhp import AirSourceHeatPump
+
+#: The suction superheat these scenarios were found with [K]: the default before #357 (5 K now). The ceilings,
+#: and the conditions at which a request does or does not reach them, are tuned to it.
+SUPERHEAT_K = 3.0
+#: The superheat of a unit built without one [K]: the unit the model page speaks of.
+DEFAULT_SUPERHEAT_K = inspect.signature(AirSourceHeatPump).parameters["dT_superheat"].default
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models" / "ashp.rst"
 
 
 def _build(**kwargs) -> AirSourceHeatPump:
+    kwargs.setdefault("dT_superheat", SUPERHEAT_K)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return AirSourceHeatPump(**kwargs)
 
 
-def _held(capacity: float, *fans: str) -> AirSourceHeatPump:
+def _held(capacity: float, *fans: str, **kwargs) -> AirSourceHeatPump:
     """A default unit of ``capacity`` with each named fan held at its largest flow."""
-    base = _build(hp_capacity=capacity)
+    base = _build(hp_capacity=capacity, **kwargs)
     flows = {"iu": base.dV_iu_fan_a_max, "ou": base.dV_ou_fan_a_max}
     limits = {f"dV_{fan}_fan_a_{end}": flows[fan] for fan in fans for end in ("min", "max")}
-    return _build(hp_capacity=capacity, **limits)
+    return _build(hp_capacity=capacity, **limits, **kwargs)
 
 
 def _steady(model: AirSourceHeatPump, load: float, T0: float, T_a_room: float, **kwargs) -> dict:
@@ -125,12 +136,16 @@ def both_held():
 
 def test_low_load_request_has_no_operating_point_while_the_unit_runs_flat_out(small_both_held):
     # Both fans at one flow, on the pressure-ratio floor: no duty near 2.5 kW runs, while the
-    # unit runs flat out at 9.6 kW (`max_capacity`, and a 10 kW request ends there). 2.5 kW has no
+    # unit runs flat out at 8.2 kW (`max_capacity`, and a 10 kW request ends there). 2.5 kW has no
     # operating point: the unit off for the coil, and no larger duty run in its place (#278).
-    mild = dict(T0=8.0, T_a_room=35.0, RH_room=0.9)
-    ceiling = small_both_held.max_capacity(8.0, 35.0, mode="cooling", RH_room=0.9)
-    # 9612.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
-    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(9634.24, rel=1e-4)
+    mild = dict(T0=2.0, T_a_room=35.0, RH_room=0.58)
+    ceiling = small_both_held.max_capacity(2.0, 35.0, mode="cooling", RH_room=0.58)
+    # 9612.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247). The outdoor air was at 8 degC
+    # and the room at 90 % (9634.24 W) before the rating-point LMTD defaults (#311): with their
+    # smaller coils the ceiling there is the cycle's (8.91 kW), and the unit runs flat out with no
+    # smaller duty of its own only near the humidity where nothing runs, as at 2 degC and 58 % here
+    # (60 %, 8282.94 W, before the ten-constant maps, #442; nothing runs there now).
+    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(8241.24, rel=1e-4)
     above = _steady(small_both_held, 10000.0, **mild)
     assert above["capacity_clamped"] == "max" and above["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-9)
     row = _steady(small_both_held, 2500.0, **mild)
@@ -141,23 +156,25 @@ def test_low_load_request_has_no_operating_point_while_the_unit_runs_flat_out(sm
 def test_ceiling_point_is_used_only_when_it_reproduces_as_a_request(small_both_held, monkeypatch):
     # A ceiling whose approaches do not deliver its duty is no operating point: a request a hair
     # under it, which the flat-out state would meet, is refused as before.
-    ceiling = small_both_held.max_capacity(8.0, 35.0, mode="cooling", RH_room=0.9)
+    # The condition of the test above (8 degC and 90 % before #311, 60 % before #442).
+    ceiling = small_both_held.max_capacity(2.0, 35.0, mode="cooling", RH_room=0.58)
     request = ceiling["Q_max [W]"] * (1.0 - 1e-5)
-    assert _steady(small_both_held, request, 8.0, 35.0, RH_room=0.9)["failure_reason"] == "none"
+    assert _steady(small_both_held, request, 2.0, 35.0, RH_room=0.58)["failure_reason"] == "none"
     wrong = dict(ceiling) | {"dT_ref_evap [K]": ceiling["dT_ref_evap [K]"] + 2.0}
     monkeypatch.setattr(small_both_held, "_solve_max_capacity", lambda *args, **kwargs: dict(wrong))
-    row = _steady(small_both_held, request, 8.0, 35.0, RH_room=0.9)
+    row = _steady(small_both_held, request, 2.0, 35.0, RH_room=0.58)
     assert row["failure_reason"] == "hx_not_converged" and row["Q_ref_iu [W]"] == 0.0
 
 
 def test_request_just_above_the_flat_out_ceiling_runs_at_it(both_held):
-    # 12 kW is 1 % above what the unit delivers flat out (11.90 kW). The least-lift point of that
+    # 12 kW is 1 % above what the unit delivers flat out (11.88 kW). The least-lift point of that
     # request ends where the fans' smallest airflows refuse it, so it was taken for refused from
     # below and answered with the unit off, while 13 kW ran at the ceiling.
     cold = dict(T0=0.0, T_a_room=35.0, RH_room=0.5)
     ceiling = both_held.max_capacity(0.0, 35.0, mode="cooling", RH_room=0.5)
-    # 11869.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
-    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(11895.41, rel=1e-4)
+    # 11869.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 11895.41 before the
+    # rating-point LMTD defaults (#311); 11770.75 before the ten-constant maps (#442)
+    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(11879.48, rel=1e-4)
     for request in (12000.0, 13000.0):
         row = _steady(both_held, request, **cold)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
@@ -186,15 +203,31 @@ def test_a_forbidden_search_is_noticed_where_the_solve_catches_exceptions(both_h
 
 def test_requests_below_the_narrow_window_a_held_unit_runs_in_are_off(both_held):
     # 8 degC outdoor, saturated 35 degC room: the unit runs continuously in a window of duties
-    # about 14.31 to 14.34 kW wide only. Below it no duty has an operating point (#278).
+    # of about 13.90 to 13.92 kW only (14.31 to 14.34 kW before the rating-point LMTD defaults,
+    # #311, with 14.05 and 14.32 kW asked for; 13.72 to 13.75 kW before the ten-constant maps, #442).
+    # Below it no duty has an operating point (#278).
     room = dict(T0=8.0, T_a_room=35.0, RH_room=1.0)
-    for request in (13700.0, 14050.0):
+    for request in (13300.0, 13880.0):
         row = _steady(both_held, request, **room)
         assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
         assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(request, rel=1e-12)
-    inside = _steady(both_held, 14320.0, **room)
+    inside = _steady(both_held, 13912.0, **room)
     assert inside["failure_reason"] == "none" and inside["capacity_clamped"] is None
-    assert inside["Q_ref_iu [W]"] == pytest.approx(14320.0, rel=1e-9)
+    assert inside["Q_ref_iu [W]"] == pytest.approx(13912.0, rel=1e-9)
+
+
+def test_the_window_the_model_page_gives_for_a_held_unit():
+    # The ends of the window at the default superheat, to 0.01 kW.
+    held = _held(4000.0, "iu", "ou", dT_superheat=DEFAULT_SUPERHEAT_K)
+    room = dict(T0=8.0, T_a_room=35.0, RH_room=1.0)
+    least, most = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between {} and {} kW only.",
+    )
+    for end, inward in ((1000.0 * value(least), 6.0), (1000.0 * value(most), -6.0)):
+        assert _steady(held, end + inward, **room)["Q_ref_iu [W]"] == pytest.approx(end + inward, rel=1e-9)
+        beyond = _steady(held, end - inward, **room)
+        assert beyond["failure_reason"] != "none" or beyond["capacity_clamped"] == "max"
 
 
 # ---------------------------------------------------------------------------
@@ -204,11 +237,13 @@ def test_requests_below_the_narrow_window_a_held_unit_runs_in_are_off(both_held)
 
 @pytest.mark.parametrize(
     ("outdoor", "humidity", "top"),
-    [(8.0, 1.0, 14343.75), (10.0, 1.0, 14048.22), (8.0, 0.97, 14142.44)],
+    # 14343.75, 14048.22 and 14142.44 before the rating-point LMTD defaults (#311);
+    # 13746.20, 13276.88 and 13500.00 before the ten-constant maps (#442)
+    [(8.0, 1.0, 13921.87), (10.0, 1.0, 13507.04), (8.0, 0.97, 13675.28)],
 )
 def test_ceiling_of_both_fans_held_is_found_where_small_requests_have_no_point(both_held, outdoor, humidity, top):
-    # 0 W and "infeasible" were reported for the ceiling while the unit ran from 13.7 to 14.3 kW,
-    # and a 15 kW request was answered with the unit off. 4 kW is below that range: no operating
+    # 0 W and "infeasible" were reported for the ceiling while the unit ran from 13.7 to 14.3 kW
+    # (13.3 to 13.9 kW now), and a 15 kW request was answered with the unit off. 4 kW is below that range: no operating
     # point, the unit off.
     room = dict(T0=outdoor, T_a_room=35.0, RH_room=humidity)
     low = _steady(both_held, 4000.0, **room)
@@ -224,7 +259,8 @@ def test_ceiling_of_both_fans_held_is_found_where_small_requests_have_no_point(b
 
 def test_ceiling_search_asks_for_the_low_load_point_only_where_it_found_no_duty(both_held, monkeypatch):
     asked = _noting_calls(monkeypatch, both_held, "_low_load_point")
-    # A ceiling the search finds on its own (15 degC outdoor: the band 12.2 to 13.7 kW).
+    # A ceiling the search finds on its own (15 degC outdoor: the band 11.8 to 13.2 kW; 12.2 to
+    # 13.7 kW before the rating-point LMTD defaults, #311).
     found = both_held.max_capacity(15.0, 35.0, mode="cooling", RH_room=1.0)
     assert found["Q_max [W]"] > 0.0 and asked == []
     # One it does not.
@@ -235,11 +271,12 @@ def test_ceiling_search_asks_for_the_low_load_point_only_where_it_found_no_duty(
 def test_ceiling_from_the_low_load_point_is_the_same_whatever_was_solved_before(both_held):
     # The ceiling of this condition is searched upwards from its low-load point (the test above).
     first = _held(4000.0, "iu", "ou").max_capacity(8.0, 35.0, mode="cooling", RH_room=1.0)
-    _steady(both_held, 13700.0, 8.0, 35.0, RH_room=1.0)
+    _steady(both_held, 13880.0, 8.0, 35.0, RH_room=1.0)
     both_held.max_capacity(10.0, 35.0, mode="cooling", RH_room=1.0)
     again = both_held.max_capacity(8.0, 35.0, mode="cooling", RH_room=1.0)
     assert again == first
-    assert first["binding"] == "cycle" and first["Q_max [W]"] == pytest.approx(14343.75, rel=5e-3)
+    # 14343.75 before the rating-point LMTD defaults (#311); 13746.20 before the ten-constant maps (#442)
+    assert first["binding"] == "cycle" and first["Q_max [W]"] == pytest.approx(13921.87, rel=5e-3)
     # That duty runs as a request of its own, in continuous operation.
     row = _steady(both_held, first["Q_max [W]"], 8.0, 35.0, RH_room=1.0)
     assert row["failure_reason"] == "none" and row["Q_ref_iu [W]"] == pytest.approx(first["Q_max [W]"], rel=1e-9)
@@ -260,12 +297,14 @@ def large_indoor_held():
 def test_flat_out_ceiling_of_a_held_indoor_fan_is_what_a_request_is_delivered_up_to(large_indoor_held):
     # On the pressure-ratio floor the outdoor approach of the least-lift point ends on its lower
     # bound, where the cycle is solved with 0.5 K of subcooling; at a wider one the same speed
-    # delivers 1.2 % more. 34,994.80 W was the ceiling while 35,379.74 W was delivered in full.
+    # delivers 1.3 % more. 34,994.80 W was the ceiling while 35,379.74 W was delivered in full; the
+    # two are 35,051.84 and 35,494.10 W on the ten-constant maps (#442).
     cold = dict(T0=-10.0, T_a_room=35.0, RH_room=1.0)
     ceiling = large_indoor_held.max_capacity(-10.0, 35.0, mode="cooling", RH_room=1.0)
     assert ceiling["binding"] == "compressor"
-    # 35430.67 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
-    assert ceiling["Q_max [W]"] == pytest.approx(35527.26, rel=1e-4)
+    # 35430.67 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 35527.26 before the
+    # rating-point LMTD defaults (#311); 35459.82 before the ten-constant maps (#442)
+    assert ceiling["Q_max [W]"] == pytest.approx(35494.10, rel=1e-4)
     inside = _steady(large_indoor_held, 35379.74, **cold)
     assert inside["failure_reason"] == "none" and inside["capacity_clamped"] is None
     assert (
@@ -281,19 +320,21 @@ def test_flat_out_ceiling_off_the_pressure_ratio_floor_is_the_least_lift_point(l
     # 35/27 degC: the condensing temperature is the approach asked for, and nothing is searched.
     searched = _noting_calls(monkeypatch, large_indoor_held, "_searched_point")
     ceiling = large_indoor_held.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.5)
-    # 18078.55 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
-    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(18062.69, rel=1e-4)
+    # 18078.55 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 18062.69 before the
+    # rating-point LMTD defaults (#311); 17985.22 before the ten-constant maps (#442)
+    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(18154.74, rel=1e-4)
     assert searched == []
 
 
 def test_dry_ceiling_of_a_held_indoor_fan_is_unchanged(large_indoor_held, monkeypatch):
     # With room air without water vapour the ceiling is the dry search's: the indoor coil at its
-    # widest approach (14.09 kW), with none of the wet coil's searches.
+    # widest approach (14.01 kW; 14.09 kW before the rating-point LMTD defaults, #311), with none of
+    # the wet coil's searches.
     searched = _noting_calls(
         monkeypatch, large_indoor_held, "_searched_point", "_low_load_point", "_flat_out_point_on_the_floor"
     )
     ceiling = large_indoor_held.max_capacity(-10.0, 35.0, mode="cooling", RH_room=0.0)
-    assert ceiling["binding"] == "cycle" and ceiling["Q_max [W]"] == pytest.approx(14088.92, rel=1e-6)
+    assert ceiling["binding"] == "cycle" and ceiling["Q_max [W]"] == pytest.approx(14014.78, rel=1e-6)
     assert getattr(large_indoor_held, "_wet_points", None) is None
     assert searched == []
 
@@ -318,7 +359,9 @@ def test_searches_the_two_tests_above_watch_are_the_ones_a_wet_ceiling_on_the_fl
 def test_dynamic_rows_of_both_fans_held_do_not_depend_on_the_steps_before(both_held):
     # A row of a step is that of the step solved alone, whatever came before it.
     room = (8.0, 35.0, 1.0)
-    loads = (4000.0, 13700.0, 14320.0)
+    # 14320 W ran before the rating-point LMTD defaults (#311) and 13740 W before the ten-constant maps
+    # (#442); the window is now 13.90 to 13.92 kW.
+    loads = (4000.0, 13880.0, 13912.0)
     after_a_smaller_load = _rows_by_load(_dynamic(both_held, loads, *room), loads)
     reverse = loads[::-1]
     reversed_rows = _rows_by_load(_dynamic(both_held, reverse, *room), reverse)
@@ -326,7 +369,7 @@ def test_dynamic_rows_of_both_fans_held_do_not_depend_on_the_steps_before(both_h
     without_the_smaller = _rows_by_load(_dynamic(both_held, pair, *room), pair)
     for load in loads:
         alone = _rows_by_load(_dynamic(both_held, [load], *room), [load])[load]
-        if load < 14000.0:
+        if load < 13902.0:
             assert alone["failure_reason"] == "hx_not_converged" and alone["Q_ref_iu [W]"] == 0.0
             assert alone["Q_unmet [W]"] == pytest.approx(load, rel=1e-12)
         else:
@@ -339,15 +382,17 @@ def test_dynamic_rows_of_both_fans_held_do_not_depend_on_the_steps_before(both_h
 
 def test_dynamic_rows_of_the_default_unit_do_not_depend_on_the_steps_before():
     unit = _build()
-    room = (10.0, 27.0, 0.8)
-    loads = (200.0, 1500.0, 1600.0)
+    # The room was at 80 % (1,500 and 1,600 W) before the ten-constant maps (#442): there the speed floor now
+    # refuses the small loads before the fans do.
+    room = (10.0, 27.0, 0.9)
+    loads = (200.0, 1550.0, 1650.0)
     as_given = _rows_by_load(_dynamic(unit, loads, *room), loads)
     reverse = loads[::-1]
     reversed_rows = _rows_by_load(_dynamic(unit, reverse, *room), reverse)
     for load in loads:
         alone = _rows_by_load(_dynamic(unit, [load], *room), [load])[load]
-        # Below about 1.55 kW the fans' smallest airflows refuse every duty: the unit off.
-        expected = "hx_not_converged" if load < 1550.0 else "none"
+        # Below about 1.61 kW the fans' smallest airflows refuse every duty: the unit off.
+        expected = "hx_not_converged" if load < 1610.0 else "none"
         assert alone["failure_reason"] == expected
         _assert_same_row(as_given[load], alone)
         _assert_same_row(reversed_rows[load], alone)
@@ -367,7 +412,7 @@ def test_dynamic_run_searches_each_request_of_a_wet_condition_once():
 
     unit._optimize_operation = counted
     try:
-        frame = _dynamic(unit, (200.0, 300.0, 400.0), 10.0, 27.0, 0.8)
+        frame = _dynamic(unit, (200.0, 300.0, 400.0), 10.0, 27.0, 0.9)
     finally:
         del unit._optimize_operation
     assert (frame["failure_reason"] == "hx_not_converged").all()
@@ -384,15 +429,17 @@ def test_coil_above_the_dew_point_is_the_dry_coil_equation_but_not_the_dry_searc
     # Quoted on the model page: in humid room air a request the fans' smallest airflows refuse is
     # off for the coil, also where no water condenses, and a little more runs dry; with room air
     # without water vapour, which is solved as the dry coil, it is answered with "cycle_invalid".
-    unit = _build()
-    dry = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.0)
+    # The smallest duty that runs is about 1138 W (1150 to 1160 W, -1.5 degC at 1160 W, before the
+    # rating-point LMTD defaults, #311).
+    unit = _build(dT_superheat=DEFAULT_SUPERHEAT_K)
+    dry = _steady(unit, 1130.0, 0.0, 27.0, RH_room=0.0)
     assert dry["Q_ref_iu [W]"] == 0.0 and dry["failure_reason"] == "cycle_invalid"
-    humid = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.02)
+    humid = _steady(unit, 1130.0, 0.0, 27.0, RH_room=0.02)
     assert humid["failure_reason"] == "hx_not_converged" and humid["capacity_clamped"] is None
-    assert humid["Q_ref_iu [W]"] == 0.0 and humid["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)
-    runs = _steady(unit, 1160.0, 0.0, 27.0, RH_room=0.02)
+    assert humid["Q_ref_iu [W]"] == 0.0 and humid["Q_unmet [W]"] == pytest.approx(1130.0, rel=1e-12)
+    runs = _steady(unit, 1140.0, 0.0, 27.0, RH_room=0.02)
     assert runs["failure_reason"] == "none" and runs["Q_iu_latent [W]"] == 0.0
-    assert runs["T_ref_evap_sat [°C]"] == pytest.approx(-1.5, abs=0.1)
+    assert runs["T_ref_evap_sat [°C]"] == pytest.approx(-1.1, abs=0.1)
 
 
 # ---------------------------------------------------------------------------
@@ -421,18 +468,20 @@ def _assert_ceiling_row(row: dict, request: float, ceiling: dict) -> None:
 
 @pytest.fixture(scope="module")
 def hot_day():
-    """Default 10 kW unit at 46 degC outdoor, room 27 degC at 24 %: the ceiling is the condensing-temperature limit.
+    """Default 10 kW unit at 46 degC outdoor, room 27 degC at 42 %: the ceiling is the condensing-temperature limit.
 
     The room was at 30 % (ceiling 13771.58 W) on the ln PR maps of ossorio-r290-te-2026-11-21
     (#247). On the PR maps the search of a request at that ceiling, or a hair under it, delivers it
     by itself, so the rule of section 6 was not exercised there; at 25 % it again was not delivered
     (ceiling 13572.93 W). With the heat of sublimation below 0.01 degC (#279) the search delivers it
-    at 25 % (13571.74 W), and at 24 % it again does not.
+    at 25 % (13571.74 W), and at 24 % it again does not (13528.23 W). With the rating-point LMTD
+    defaults (#311) the search delivers it at 24 % (13370.40 W), and at 25 % it again does not (13419.21 W).
+    With the ten-constant maps (#442) the search delivers it at 20 to 36 %, and at 42 % it again does not.
     """
     unit = _build(hp_capacity=10000.0)
-    ceiling = unit.max_capacity(46.0, 27.0, mode="cooling", RH_room=0.24)
+    ceiling = unit.max_capacity(46.0, 27.0, mode="cooling", RH_room=0.42)
     assert ceiling["binding"] == "condensing_temperature"
-    assert ceiling["Q_max [W]"] == pytest.approx(13528.23, rel=1e-6)
+    assert ceiling["Q_max [W]"] == pytest.approx(14462.81, rel=1e-6)
     return unit, ceiling
 
 
@@ -440,7 +489,7 @@ def hot_day():
 def test_request_the_search_delivers_under_the_ceiling_is_delivered_as_before(hot_day, under):
     unit, ceiling = hot_day
     request = ceiling["Q_max [W]"] * (1.0 - under)
-    row = _steady(unit, request, 46.0, 27.0, RH_room=0.24)
+    row = _steady(unit, request, 46.0, 27.0, RH_room=0.42)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(request, rel=1e-12) and row["Q_unmet [W]"] == 0.0
 
@@ -453,7 +502,7 @@ def test_request_at_the_ceiling_or_a_hair_under_it_runs_at_the_ceiling(hot_day, 
     unit, ceiling = hot_day
     top = ceiling["Q_max [W]"]
     request = math.nextafter(top, 0.0) if under == "one float step" else top * (1.0 - under)
-    row = _steady(unit, request, 46.0, 27.0, RH_room=0.24)
+    row = _steady(unit, request, 46.0, 27.0, RH_room=0.42)
     _assert_ceiling_row(row, request, ceiling)
     assert row["Q_unmet [W]"] == 0.0
     # Over the request by no more than the search of the ceiling tells apart (to rounding at the ceiling itself).
@@ -465,7 +514,7 @@ def test_request_above_the_ceiling_runs_at_it_as_before(hot_day, over):
     unit, ceiling = hot_day
     top = ceiling["Q_max [W]"]
     request = math.nextafter(top, math.inf) if over == "one float step" else top * over
-    _assert_ceiling_row(_steady(unit, request, 46.0, 27.0, RH_room=0.24), request, ceiling)
+    _assert_ceiling_row(_steady(unit, request, 46.0, 27.0, RH_room=0.42), request, ceiling)
 
 
 def test_request_at_the_ceiling_the_search_delivers_is_an_ordinary_row():
@@ -476,8 +525,9 @@ def test_request_at_the_ceiling_the_search_delivers_is_an_ordinary_row():
     ceiling = unit.max_capacity(46.0, 27.0, mode="cooling", RH_room=0.55)
     top = ceiling["Q_max [W]"]
     # 4049.239 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 4054.201 with the latent heat of
-    # condensation below 0.01 degC, where the coil takes frost out with the heat of sublimation now (#279)
-    assert ceiling["binding"] == "condensing_temperature" and top == pytest.approx(4054.598, rel=1e-6)
+    # condensation below 0.01 degC, where the coil takes frost out with the heat of sublimation now (#279);
+    # 4054.598 before the rating-point LMTD defaults (#311); 3638.649 before the ten-constant maps (#442)
+    assert ceiling["binding"] == "condensing_temperature" and top == pytest.approx(3729.0984, rel=1e-6)
     row = _steady(unit, top, 46.0, 27.0, RH_room=0.55)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(top, rel=1e-12) and row["Q_unmet [W]"] == 0.0
@@ -486,9 +536,9 @@ def test_request_at_the_ceiling_the_search_delivers_is_an_ordinary_row():
 def test_ceiling_row_is_the_same_from_under_at_and_above_the_ceiling(hot_day):
     unit, ceiling = hot_day
     top = ceiling["Q_max [W]"]
-    above = _steady(unit, 1.05 * top, 46.0, 27.0, RH_room=0.24)
+    above = _steady(unit, 1.05 * top, 46.0, 27.0, RH_room=0.42)
     for request in (top * (1.0 - 1e-5), top):
-        row = _steady(unit, request, 46.0, 27.0, RH_room=0.24)
+        row = _steady(unit, request, 46.0, 27.0, RH_room=0.42)
         assert set(row) == set(above)
         differing = {key for key in row if not (row[key] == above[key] or (row[key] != row[key]))}
         assert differing == {"Q_request [W]", "Q_unmet [W]"}
@@ -502,8 +552,9 @@ def test_request_at_a_flat_out_ceiling_is_delivered_the_ceiling():
     ceiling = unit.max_capacity(20.0, 20.0, mode="cooling", RH_room=0.3)
     top = ceiling["Q_max [W]"]
     # 3743.486 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 3743.071 with the latent heat
-    # of condensation below 0.01 degC, where the coil takes frost out with the heat of sublimation now (#279)
-    assert ceiling["binding"] == "compressor" and top == pytest.approx(3756.673, rel=1e-6)
+    # of condensation below 0.01 degC, where the coil takes frost out with the heat of sublimation now (#279);
+    # 3756.673 before the rating-point LMTD defaults (#311); 3693.151 before the ten-constant maps (#442)
+    assert ceiling["binding"] == "compressor" and top == pytest.approx(3748.7934, rel=1e-6)
     for request in (top * (1.0 - 1e-5), math.nextafter(top, 0.0), top, math.nextafter(top, math.inf)):
         row = _steady(unit, request, 20.0, 20.0, RH_room=0.3)
         _assert_ceiling_row(row, request, ceiling)
@@ -514,12 +565,18 @@ def test_request_at_a_flat_out_ceiling_is_delivered_the_ceiling():
 @pytest.mark.parametrize(
     ("capacity", "outdoor", "humidity", "top"),
     [
-        (2500.0, 8.0, 0.9, 9634.24),  # 9612.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
+        # 9612.94 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 8 degC and 90 % (9634.24 W)
+        # before the rating-point LMTD defaults (#311), 2 degC and 60 % (8282.94 W) before the
+        # ten-constant maps (#442), see the first test of section 1.
+        (2500.0, 2.0, 0.58, 8241.239),
         # The room was at 50 % (11869.94 W) on the ln PR maps of ossorio-r290-te-2026-11-21 (#247).
         # On the PR maps the least-lift point of a request a hair under that ceiling reads as flat
         # out rather than refused from below, so it runs at the ceiling instead of being refused;
-        # at 52 % it is refused from below again.
-        (4000.0, 0.0, 0.52, 12056.94),
+        # at 52 % it is refused from below again (12056.94 W). With the rating-point LMTD defaults
+        # (#311) the search delivers a request 1e-5 under the ceiling by itself at 40 to 65 %; at
+        # 68 % the flat-out state is again the bottom of the range (13175.68 W). With the ten-constant
+        # maps (#442) it is at 61 to 64 %, and nothing runs at 65 % and above.
+        (4000.0, 0.0, 0.64, 12963.668),
     ],
 )
 def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, outdoor, humidity, top):
@@ -547,8 +604,9 @@ def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, 
 
 def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(monkeypatch):
     # With room air without water vapour a request at the ceiling is answered by the dry coil's own
-    # searches (issue #205 leaves them as they are): the ceiling is taken for a request strictly
-    # above it only, and one equal to it is searched for a duty under it.
+    # rule, not the wet coil's band under the ceiling (issue #205): the ceiling is taken for a request
+    # not under it, the one equal to it included (#311: a search under it could refuse that request
+    # for the limit that sets the ceiling), so no duty under it is searched for.
     unit = _build(hp_capacity=2000.0)
     ceiling = unit.max_capacity(20.0, 20.0, mode="cooling", RH_room=0.0)
     top = ceiling["Q_max [W]"]
@@ -562,8 +620,9 @@ def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(monkeypatch):
 
     monkeypatch.setattr(unit, "_largest_deliverable_duty", noting)
     row = _steady(unit, top, 20.0, 20.0, RH_room=0.0)
-    assert searched == [top]
+    assert searched == []
     assert row["failure_reason"] == "none"
+    assert row["Q_unmet [W]"] == 0.0
 
 
 def test_dynamic_rows_at_and_around_the_ceiling_do_not_depend_on_the_steps_before(hot_day):
@@ -571,7 +630,7 @@ def test_dynamic_rows_at_and_around_the_ceiling_do_not_depend_on_the_steps_befor
     # both orders and each alone: every row is that of its step solved alone, and the steady row.
     unit, ceiling = hot_day
     top = ceiling["Q_max [W]"]
-    room = (46.0, 27.0, 0.24)
+    room = (46.0, 27.0, 0.42)
     loads = (5000.0, top * (1.0 - 1e-5), top, top * (1.0 - 1e-3), 1.05 * top)
     as_given = _rows_by_load(_dynamic(unit, loads, *room), loads)
     reverse = loads[::-1]

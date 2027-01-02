@@ -26,10 +26,12 @@ Which refrigerants run
 
    The bar ends at the condensing limit ``T_cond_max``, the highest condensing
    temperature at which TMHP lets the compressor run by default. On the right is
-   the highest set point the tank of the default 15 kW ASHPB can have. It lies
-   7 K below the limit, the temperature difference its heat exchanger needs at
-   full duty. R407C condenses over a range of temperatures and loses
-   another 4 K.
+   the highest set point the tank of the default 15 kW ASHPB can have. For most
+   refrigerants it lies 1.2 to 2.1 K below the limit, the temperature difference
+   its heat exchanger needs at the smallest duty. R407C condenses over a range of
+   temperatures and loses another 4 K. With R717 the discharge temperature and
+   with R600a the pressure ratio rule out charging at a reduced duty, and 7 K
+   remain, the difference at full duty.
 
 The limit of the compressor, not the critical temperature, decides how hot the
 water gets. Ammonia (R717) shows it: its critical temperature is 132 °C, yet its
@@ -38,6 +40,12 @@ compressors are built for. If yours has another limit, pass it as ``T_cond_max``
 A request that needs a higher condensing temperature returns
 ``failure_reason == "condensing_temp_above_max"``
 (:ref:`condensing limit <condensing-limit>`).
+
+Ammonia also has the hottest discharge gas. With the suction dry, as by default,
+its machine is stopped by the discharge limit ``T_dis_max`` (135 °C) before that:
+it heats a tank to 49 °C in outdoor air of 20 °C and to 41 °C at 7 °C, not to the
+63 °C of the chart. Cooling the suction with ``x_suction_min=0.9`` takes it there at
+20 °C (:doc:`/concepts/shared/discharge-limit`).
 
 What else separates them:
 
@@ -175,7 +183,7 @@ refrigerant needs. Frost and defrost are included.
    print(df)
 
 The constructor warns for R32 and R410A that it lowers the thermostat of the
-tank to 58 °C. The steady calculation sets the tank temperature itself and is not
+tank from 65 to 63 °C. The steady calculation sets the tank temperature itself and is not
 affected.
 
 .. list-table:: 8 kW to a 55 °C tank at 5 °C outdoors
@@ -189,35 +197,35 @@ affected.
       - R410A
       - R134a
     * - Evaporating temperature [°C]
-      - 0.9
-      - 0.9
-      - 1.0
-      - 0.9
+      - −0.5
+      - −0.5
+      - −0.5
+      - −0.5
     * - Condensing temperature [°C]
-      - 59.4
-      - 59.4
-      - 59.5
-      - 59.4
+      - 59.6
+      - 59.6
+      - 59.6
+      - 59.6
     * - Evaporating pressure [MPa]
-      - 0.84
-      - 0.49
-      - 0.82
-      - 0.30
+      - 0.80
+      - 0.47
+      - 0.79
+      - 0.29
     * - Condensing pressure [MPa]
-      - 3.88
-      - 2.09
-      - 3.79
+      - 3.89
+      - 2.10
+      - 3.81
       - 1.66
     * - Compressor power [kW]
-      - 3.20
-      - 3.11
-      - 3.35
-      - 3.14
+      - 3.30
+      - 3.36
+      - 3.56
+      - 3.45
     * - System COP [-]
       - 2.41
-      - 2.48
-      - 2.31
-      - 2.46
+      - 2.36
+      - 2.23
+      - 2.30
 
 .. _the-cycles-side-by-side:
 .. _compare-two-cycle-diagrams:
@@ -231,7 +239,7 @@ Reading the result
   R32, and R134a at the lowest of the four. The compressor and the pipes of a
   real machine are built for one of these, so a sweep compares four machines,
   not one machine with four fluids in it.
-- **The COP changes a little.** The best and the worst are 7 % apart here.
+- **The COP changes a little.** The best and the worst are 8 % apart here.
   Another outdoor or water temperature can change the order, so compare the
   candidates over your own schedule as well
   (:doc:`realistic-dynamic-simulation`). ``cop_sys`` includes the fan and the
@@ -244,7 +252,7 @@ If a row has a ``failure_reason`` other than ``none``,
 
    .. figure:: ../_static/refrigerant_compare_ph.svg
        :alt: Four pressure–enthalpy cycles. System COP is 2.41 for R32,
-           2.48 for R290, 2.31 for R410A and 2.46 for R134a.
+           2.36 for R290, 2.23 for R410A and 2.30 for R134a.
        :name: refrigerant-cycles
        :align: center
        :width: 100%

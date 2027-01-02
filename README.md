@@ -92,7 +92,7 @@ Each time step solves a closed refrigerant cycle coupled to the surrounding syst
 | Sub-model                | Method                                                                                                |
 | ------------------------ | ----------------------------------------------------------------------------------------------------- |
 | Refrigerant state points | [CoolProp](http://www.coolprop.org) (REFPROP-grade equation of state)                                 |
-| Compressor work          | Three measured maps — volumetric efficiency η_v, overall efficiency η_ov (at the inverter input) and heat-loss share f_loss — fitted to 134 measured points of one 46 cm³ R290 scroll compressor. η_v and η_ov are evaluated at pressure ratio, shaft speed and evaporating temperature, f_loss at pressure ratio and shaft speed. No isentropic or electromechanical efficiency is defined. Match a specific machine with `CompressorMapScale` or `calibrate_compressor` |
+| Compressor work          | Three measured maps — volumetric efficiency η_v, overall efficiency η_ov (at the inverter input) and heat-loss share f_loss — with ten constants in all, fitted to 134 measured points of one 46 cm³ R290 scroll compressor. η_v and f_loss are evaluated at pressure ratio and shaft speed, η_ov at the isentropic work per m³ of suction gas, the discharge pressure and the shaft speed. No isentropic or electromechanical efficiency is defined. Match a specific machine with `CompressorMapScale` or `calibrate_compressor` |
 | Condenser / evaporator   | ε-NTU (effectiveness-NTU) heat exchanger model                                                        |
 | Outdoor unit fan         | Single-zone VAV fan power curve of PNNL-26917 with a floor of 10 % of rated power + air-side ε-NTU     |
 | Ground heat exchanger    | g-function (ground thermal response) via [pygfunction](https://github.com/MassimoCimmino/pygfunction), with borehole heat capacity and fluid transit by default |
@@ -194,7 +194,7 @@ ashpb_r410 = AirSourceHeatPumpBoiler(ref="R410A")
 ashpb_r134a = AirSourceHeatPumpBoiler(ref="R134a")
 ```
 
-With R32 or R410A the compressor's 65 °C condensing limit leaves about 58 °C for the tank, so the boiler lowers the default thermostat range from 60–65 °C to about 53–58 °C and says so in an `OperatingLimitWarning`.
+With R32 or R410A the compressor's 65 °C condensing limit leaves about 58 °C for the tank at the rated duty. Above that the boiler reduces its duty, down to its lowest speed at about 63 °C, so it lowers the default thermostat range from 60–65 °C to about 60–63 °C and says so in an `OperatingLimitWarning`.
 
 ### Time-stepping dynamic simulation
 
@@ -290,7 +290,7 @@ The table lists the public modules the API reference documents. The project layo
 | `refrigerant.py`        | CoolProp state-point helpers                                   |
 | `thermodynamics.py`     | Energy and exergy flows of the cycle                           |
 | `compressor_efficiency.py` | Compressor efficiency maps (η_v, η_ov, f_loss) and `CompressorMapScale` |
-| `compressor_calibration.py` | Fit of the compressor scale to a catalogue (`calibrate_compressor`) |
+| `compressor_calibration.py` | Fit of the factor `k_ov` to a catalogue (`calibrate_compressor`) |
 | `compressor_plots.py`   | Figures of the compressor maps and of a calibration            |
 | `compressor_envelope.py` | Compressor pressure-ratio operating-envelope guard            |
 | `reference_state.py`    | Compressor reference state solved from the nameplate capacity  |
@@ -337,16 +337,16 @@ The [catalogue parity harness](validation/parity/) runs the default settings aga
 
 Committed harness output, default settings applied unchanged, one figure per family (catalogue rating standards are not pooled):
 
-- **air-to-water (`AirSourceHeatPumpBoiler`, 10 units): COP MAPE 6.4 %, bias +1.2 %, 145/153 points**
-- **air-to-air (`AirSourceHeatPump`, 5 Daikin units): COP MAPE 8.5 %, bias −4.5 %, 360/360 points**
+- **air-to-water (`AirSourceHeatPumpBoiler`, 10 units): COP MAPE 6.0 %, bias +1.7 %, 138/153 points**
+- **air-to-air (`AirSourceHeatPump`, 5 Daikin units): COP MAPE 7.4 %, bias −3.8 %, 360/360 points**
 
-The compressor efficiencies are the default maps of `tmhp.compressor_efficiency` (`ossorio-r290-2026-11-30`): three maps of one 46 cm³/rev R290 scroll, fitted to 134 measured points on the power of compressor and inverter together, the same for every unit whatever its refrigerant and compressor. Applied without calibration they run low against the air-to-air catalogues; against the air-to-water ones they run low where the coil frosts and high in warm air (below).
+The compressor efficiencies are the default maps of `tmhp.compressor_efficiency` (`ossorio-r290-2027-01-01`): three maps with ten constants in all, fitted to 134 measured points of one 46 cm³/rev R290 scroll on the power of compressor and inverter together, with the same constants for every unit whatever its refrigerant and compressor. The data start at 30 rev/s; below that speed the maps are extrapolated and the COP at part load runs low against certified units ([compressor map fit and scores](docs/source/validation/compressor-maps.rst)).
 
-Air-to-air cooling runs low (−3.1 %; from −0.4 % at 20 °C to −5.5 % at 40 °C outdoor) with each catalogue row run at its own indoor wet bulb: −15.5 % where the catalogue carries almost no latent load, +7.0 % where it carries the most. Heating carries the EnergyPlus frost and defrost adjustment and runs low (−5.9 % over its 180 points; −8.1 % at −10 °C, −10.2 % at 0 °C, and −4.5 % at +6 °C, where the coil does not frost), except at −15 °C (+3.6 %). The frost adjustment follows the load on the outdoor coil, which these full-load catalogues do not exercise (the EN 14825 part-load trajectory does: `docs/source/validation/part-load.rst`).
+Air-to-air cooling runs low (-7.8 %; from -6.0 % at 20 °C to -9.5 % at 40 °C outdoor, and lowest where the catalogue carries no latent load, so the dry indoor coil is not what makes it low). Heating carries the EnergyPlus frost and defrost adjustment and comes out even on average (+0.3 % over its 180 points), high at -15 °C (+11.9 %), low from -10 to 0 °C (-1.6 % at -10 °C, -5.8 % at -5 °C and -5.5 % at 0 °C) and near the catalogue where the coil does not frost (+1.6 % at +6 °C). The frost adjustment follows the load on the outdoor coil, which these full-load catalogues do not exercise (the EN 14825 part-load trajectory does: `docs/source/validation/part-load.rst`).
 
-The air-to-water set carries the same frost and defrost adjustment: it runs high at +7 °C outdoor and above (+5.6 %; +9.5 % at +25 °C, where the wet outdoor coil takes latent heat from air at the default relative humidity of 0.84, which the harness does not replace with the catalogues' unstated one) and low where the adjustment applies (−2 % at +2 °C, −2 % at −7 °C, −3 % below; without the adjustment +19 %, +15 % and +11 %). The frost adjustment is evaluated at the evaporating temperature of each operating point, so a unit at part load, which evaporates warmer, collects less frost.
+The air-to-water set carries the same frost and defrost adjustment. Its bias is +3.3 % at +7 °C outdoor and above (+2.0 % at +25 °C, where the wet outdoor coil takes latent heat from air at the default relative humidity of 0.84, which the harness does not replace with the catalogues' unstated one), +1.7 % at +2 °C, +1.5 % at -7 °C and -2.8 % below. Without the adjustment the mean is +24 % at +2 °C, +22 % at -7 °C and +11 % at -15 °C. The frost adjustment is evaluated at the evaporating temperature of each operating point, so a unit at part load, which evaporates warmer, collects less frost.
 
-Split by the published injection, the six rotaries without injection — the machines the single-stage cycle represents — run 6.9 % / +2.4 % (93/93 points) and the four injection scrolls 5.4 % / −1.1 % (52/60). The 8 air-to-water points not evaluated all run below the published duty, so their COP is not compared with the catalogue's full-load figure: three at the 120 rev/s speed ceiling (all three because of the frost adjustment), five of the Samsung unit at 65 °C leaving water on the R32 condensing limit.
+Split by the published injection, the six rotaries without injection — the machines the single-stage cycle represents — run 6.2 % / +4.3 % (84/93 points) and the four injection scrolls 5.7 % / −2.4 % (54/60). Of the 15 air-to-water points not evaluated, 8 run below the published duty, so their COP is not compared with the catalogue's full-load figure: one at the 120 rev/s speed ceiling (because of the frost adjustment), three on the discharge-temperature limit and four of the Samsung unit at 65 °C leaving water on the R32 condensing limit. The other 7, all R32 units in cold air with hot water, do not run: they discharge above `T_dis_max` at every duty tried.
 
 Ground-source, water-source and subsystem-augmented families are not compared against catalogue data.
 
@@ -406,7 +406,7 @@ tmhp/
 │   ├── refrigerant.py             # CoolProp helpers
 │   ├── thermodynamics.py          # Cycle analysis
 │   ├── compressor_efficiency.py   # Efficiency maps and their scale
-│   ├── compressor_calibration.py  # Fit of the scale to a catalogue
+│   ├── compressor_calibration.py  # Fit of k_ov to a catalogue
 │   ├── compressor_plots.py        # Map and calibration figures
 │   ├── compressor_envelope.py     # Pressure-ratio guard
 │   ├── compressor_speed.py        # Speed-envelope guard (internal)

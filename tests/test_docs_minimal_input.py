@@ -76,20 +76,37 @@ def test_each_tab_gives_the_sizes_and_the_rules_of_its_constructor(name: str, ma
     assert (machine.rps_min, machine.rps_max) == (15.0, 120.0)
 
 
+#: The conductance that follows from each rating-point LMTD.
+CONDUCTANCES = {
+    "LMTD_ou_cond_rated": "UA_ou_rated",
+    "LMTD_ou_evap_rated": "UA_ou_evap_rated",
+    "LMTD_ou_rated": "UA_ou_rated",
+    "LMTD_iu_rated": "UA_iu_rated",
+    "LMTD_ground_cond_rated": "UA_ground_rated",
+    "LMTD_ground_evap_rated": "UA_ground_evap_rated",
+    "LMTD_ground_rated": "UA_ground",
+    "LMTD_water_rated": "UA_water",
+    "LMTD_tank_hx_rated": "UA_tank_hx",
+}
+
+
 @pytest.mark.parametrize("name", ["ASHP", "GSHP", "ASHPB", "GSHPB", "WSHPB"])
-def test_the_approaches_are_the_ones_the_conductances_come_from(name: str, machines: dict[str, Any]) -> None:
-    found = 0
-    for label, (_, rule) in _sizes(name).items():
-        approach = re.search(NUMBER + r" K (above|below|from) the leaving", rule)
-        if not approach:
-            continue
-        found += 1
-        assumption = machines[name].default_input_estimates[label[2:-2]].assumptions[0]
-        assert f"leaving-end approach {approach.group(1)} K" in assumption, (label, assumption)
-        # The refrigerant is warmer than the fluid it condenses against and colder than the one it evaporates from.
-        if approach.group(2) != "from":
-            assert rule.startswith("Condenses" if approach.group(2) == "above" else "Evaporates")
-    assert found == {"ASHP": 2, "GSHP": 3}.get(name, 2)
+def test_an_exchanger_gives_the_conductance_that_follows_from_its_lmtd(name: str, machines: dict[str, Any]) -> None:
+    machine = machines[name]
+    rules = {label[2:-2]: rule for label, (_, rule) in _sizes(name).items() if "LMTD_" in label}
+    # Every exchanger of the machine is in its tab.
+    assert set(rules) == {argument for argument in CONDUCTANCES if hasattr(machine, argument)}
+    for argument, rule in rules.items():
+        figure = re.fullmatch(NUMBER + r" W/K(?: as (?:a condenser|an evaporator))?", rule).group(1)
+        quotes(figure, getattr(machine, CONDUCTANCES[argument]), f"{name}, {argument}")
+        assert getattr(machine, CONDUCTANCES[argument]) == pytest.approx(
+            machine.hp_capacity / getattr(machine, argument)
+        )
+        role = re.search(r"_(cond|evap)_", argument)
+        assert (role is None) == (" as " not in rule)
+        if role:
+            assert rule.endswith("a condenser" if role.group(1) == "cond" else "an evaporator")
+    assert "The conductance is ``hp_capacity`` over this LMTD" in flat(PAGE)
 
 
 def test_the_speed_range_widens_for_a_small_compressor(machines: dict[str, Any]) -> None:
@@ -130,9 +147,10 @@ def test_the_defaults_that_do_not_follow_the_capacity(machines: dict[str, Any]) 
     tap, mains = sentence(rows["Hot water and mains"], "{} °C at the tap, {} °C mains")
     states(mains, ashpb.T_tank_w_in, "mains")
     states(tap, ashpb.T_mix_w_out, "tap")
-    assert rows["Superheat and subcooling"] == "3 K each (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)"
-    for machine, step in ((ashp, 3), (gshpb, 3), (gshp, 5), (ashpb, 5), (wshpb, 5)):
-        assert (machine.dT_superheat, machine.dT_subcool) == (step, step)
+    given = rows["Superheat and subcooling"].partition(". ")[0]
+    assert given == "5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)"
+    for machine, subcooling in ((ashp, 3), (gshpb, 3), (gshp, 5), (ashpb, 5), (wshpb, 5)):
+        assert (machine.dT_superheat, machine.dT_subcool) == (5, subcooling)
 
 
 def test_the_limits_that_follow_the_refrigerant() -> None:
@@ -143,7 +161,19 @@ def test_the_limits_that_follow_the_refrigerant() -> None:
         sentence(PAGE, "- {} °C for R32, {} °C for every other refrigerant"), (r32, r290), strict=True
     ):
         states(figure, model.T_dis_max, "discharge limit")
-    approach, *highest = sentence(PAGE, "less {} K at the nameplate duty: {} °C for R32, {} °C for R290.")
+    highest = sentence(PAGE, "at the smallest duty the compressor runs at: {} °C for R32, {} °C for R290.")
     for figure, model in zip(highest, (r32, r290), strict=True):
         quotes(figure, model.T_tank_w_upper_bound, "highest tank set point")
-        quotes(approach, model.T_cond_max - model.T_tank_w_upper_bound, "approach")
+    approach, *highest = sentence(
+        PAGE,
+        'The layered tanks of the GSHPB, and ``condensing_limit_control="stop"``, end at the approach of the nameplate '
+        "duty, {} K: {} °C and {} °C",
+    )
+    for figure, ref in zip(highest, ("R32", "R290"), strict=True):
+        for cls, settings in (
+            (tmhp.AirSourceHeatPumpBoiler, {"condensing_limit_control": "stop"}),
+            (tmhp.GroundSourceHeatPumpBoiler, {"tank_model": "stratified"}),
+        ):
+            model = _quiet(cls, ref=ref, T_tank_w_upper_bound=80.0, **settings)
+            quotes(figure, model.T_tank_w_upper_bound, "highest tank set point at the nameplate duty")
+            quotes(approach, model.T_cond_max - model.T_tank_w_upper_bound, "approach")

@@ -49,6 +49,9 @@ CLOSE_DUTY = 0.008
 #: Two reduced duties closer than this share are the same: the solver leaves a part in a million between two requests
 #: that one limit holds, and the search for a reduced duty, where it comes to different ones, a part in ten thousand.
 SAME_DUTY = 1e-5
+#: The limits whose reduced duty is searched for from the request down. The search ends a little elsewhere for each
+#: request, so two that came to the same say nothing of those between them: all of them are solved.
+SEARCHED = {"cycle"}
 #: Steps of the request between two that are solved in any case, whatever the ones around them come to.
 COARSE = 10
 #: Limits between the six colours of the COP.
@@ -295,7 +298,7 @@ def column(solve: Solve, source: float, machine: Machine) -> dict[str, Any]:
 
     def fill(low: int, high: int) -> None:
         """Solve two steps and, unless they came to the same, those between them."""
-        same = answer(low).same(answer(high))
+        same = answer(low).same(answer(high)) and answer(low).held not in SEARCHED
         if high - low > 1 and not same:
             middle = (low + high) // 2
             fill(low, middle)

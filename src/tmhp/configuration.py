@@ -54,6 +54,7 @@ class Compressor(TypedDict, total=False):
     PR_cycle_max: float
     T_dis_max: float | Literal["auto"] | None
     T_cond_max: float | Literal["auto"] | None
+    #: Below 1: the discharge-temperature control may wet the suction down to this quality (1, the default: off).
     x_suction_min: float | Literal["auto"] | None
 
 
@@ -75,9 +76,22 @@ class Source(TypedDict, total=False):
 
 
 class HeatExchanger(TypedDict, total=False):
-    """Coil conductances [W/K], approach and water temperature rise [K], water flow [kg/s]."""
+    """Rating-point LMTDs, approach and water temperature rise [K], water flow [kg/s], conductances [W/K].
+
+    Each exchanger is given by its ``LMTD_*_rated`` (``UA = hp_capacity / LMTD``); use only the
+    fields of your model. The ``UA_*`` conductances are deprecated.
+    """
 
     dT_hx_min: float
+    LMTD_tank_hx_rated: float | None
+    LMTD_ou_rated: float | None
+    LMTD_ou_cond_rated: float | None
+    LMTD_ou_evap_rated: float | None
+    LMTD_iu_rated: float | None
+    LMTD_ground_rated: float | None
+    LMTD_ground_cond_rated: float | None
+    LMTD_ground_evap_rated: float | None
+    LMTD_water_rated: float | None
     UA_ou_rated: float | None
     UA_ou_evap_rated: float | None
     UA_iu_rated: float | None
@@ -99,7 +113,7 @@ class Controls(TypedDict, total=False):
     min_off_time_s: float
     hp_on_schedule: list[tuple[float, float]] | None
     prevent_simultaneous_flow: bool
-    condensing_limit_control: Literal["stop", "reduce_duty"]
+    condensing_limit_control: Literal["stop", "reduce_duty"] | None
 
 
 class Tank(TypedDict, total=False):

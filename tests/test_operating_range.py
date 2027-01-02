@@ -233,9 +233,9 @@ def test_part_load_and_own_conditions():
 
 # A discharge limit no duty or speed meets at this lift, and a source liquid
 # below its operating limit: points that stay refused whatever the duty rules.
-# The rotary-compressor default discharges cooler than the earlier compressor
-# map: at T_dis_max = 100 °C the R32 boiler runs A-15/W55 at 11 kW (90 °C:
-# refused at A-15/W55 only), at 85 °C it is refused at A-10/W55 and A-15/W55.
+# At T_dis_max = 100 °C the R32 boiler runs A-7/W35 at a smaller duty (12.5 kW)
+# and is refused at every W55 point; at 85 °C it runs A2/W35 at 12.6 kW and is
+# refused at A-7/W35 and at every W55 point.
 DISCHARGE_LIMIT_C = 85.0
 REFUSED = [
     (

@@ -25,9 +25,9 @@ def hp() -> AirSourceHeatPumpBoiler:
     # recorded numbers, in the quantities of #274 (until then given as eta_cmp_isen = 0.90 - 0.02 PR,
     # eta_cmp_vol = 1 - 0.020 (PR - 1) and eta_cmp = 0.80 - 3e-5 (N - 55)^2, the same compressor).
     compressor = CompressorDouble(
-        eta_v=lambda pr, rps, te: 1 - 0.020 * (pr - 1),
-        eta_ov=lambda pr, rps, te: (0.90 - 0.02 * pr) * (0.80 - 3e-5 * (rps - 55) ** 2),
-        f_loss=lambda pr, rps, te: 0.20 + 3e-5 * (rps - 55) ** 2,
+        eta_v=lambda pr, rps: 1 - 0.020 * (pr - 1),
+        eta_ov=lambda pr, rps: (0.90 - 0.02 * pr) * (0.80 - 3e-5 * (rps - 55) ** 2),
+        f_loss=lambda pr, rps: 0.20 + 3e-5 * (rps - 55) ** 2,
     )
     return build(
         AirSourceHeatPumpBoiler,

@@ -11,7 +11,7 @@ held it there; if no such duty is found, it leaves the machine off as well.
 .. chart:: operating-map
    :data: operating-map
    :name: operating-map-chart
-   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 9.9 kW at −25 °C to 22.4 kW at 5 °C and there steps to 28.9 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.5 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
+   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 4.7 kW at −25 °C to 22.9 kW at 5 °C and there steps to 29.4 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.1 to 8.4 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
 
    Steady results of the default machines. The line is the largest duty, with
    the limit that holds it; select its name for the way past it. The step at
@@ -30,9 +30,9 @@ down.
 
 The reduced duty is found by a search, which need not reach the largest duty
 that runs. Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a
-request of 17 kW in full, and one of 20 kW is reduced to 15.2 kW. The search
-can also find none: at −22 °C a request of 20 kW is reduced to 2.6 kW, and one
-of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
+request of 17 kW in full, and one of 20 kW is reduced to 15.1 kW. The search
+can also find none: at −17 °C a request of 30 kW is reduced to 4.1 kW, and one
+of 60 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
 
 .. list-table::
     :class: stack-narrow
@@ -60,12 +60,14 @@ of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
     * - .. _binding-discharge-temperature:
 
         ``"discharge_temperature"``
-      - The compressor discharge temperature reached ``T_dis_max``, with the
-        :ref:`discharge-temperature control <discharge-control-stages>`
-        already spent.
+      - The compressor discharge temperature reached ``T_dis_max``. By default
+        the suction stays dry, and :ref:`nothing but a smaller duty
+        <discharge-control-stages>` holds the limit.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.
+        ``x_suction_min`` below 1 describes a compressor that :ref:`cools its
+        suction <suction-cooling-option>` to hold the limit.
     * - .. _binding-pressure-ratio:
 
         ``"pressure_ratio"``
@@ -86,7 +88,7 @@ of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
       - The outdoor coil of the ASHPB (air-to-water) cannot absorb the
         evaporator duty at the fan's largest airflow.
       - Reduce the request, or give the outdoor coil and fan of the actual
-        unit (``UA_ou_rated``, ``dV_fan_a_max``).
+        unit (``LMTD_ou_rated``, ``dV_fan_a_max``).
     * - .. _binding-source-heat-exchanger:
 
         ``"source_heat_exchanger"``
@@ -152,8 +154,8 @@ the default.
     * - ``PR_cycle_max``
       - 11 for every family.
       - The pressure ratio of a single-stage scroll. It binds at high lift
-        inside the discharge limit: the default 15 kW ASHPB with R32, asked
-        for 15 kW at −20 °C outdoor against a 60 °C tank, is held at 4.45 kW by
+        inside the discharge limit: the default 15 kW ASHPB with R290, asked
+        for 15 kW at −20 °C outdoor against a 60 °C tank, is held at 3.19 kW by
         it.
     * - ``T_cond_max``
       - ``"auto"``: by refrigerant (:ref:`next section
@@ -164,12 +166,13 @@ the default.
         ``None`` switches the check off.
       - The temperature of the gas leaving the compressor.
     * - ``x_suction_min``
-      - ``"auto"``: 0.9 for every refrigerant. ``None`` switches the
-        discharge-temperature control off, ``1`` keeps its superheat stage
-        only.
-      - The lowest suction quality the :ref:`discharge-temperature control
-        <discharge-control-stages>` may use. The values have no
-        quantitative basis per refrigerant.
+      - 1.0 for every refrigerant: the suction stays dry. ``None`` and
+        ``"auto"`` read as 1.0.
+      - The lowest vapour quality the suction may have. A number in (0, 1)
+        switches the :ref:`discharge-temperature control
+        <discharge-control-stages>` on: a point above ``T_dis_max`` is held at
+        it by a smaller superheat and then a wet suction. No value has an
+        established basis, and compressor reliability is not evaluated.
 
 .. dropdown:: Where the speed and discharge limits come from
 
@@ -177,11 +180,11 @@ the default.
     120 rev/s is the top of variable-speed scroll and rotary ranges and a
     property of the compressor, not of the nameplate
     (:func:`tmhp.compressor_envelope.default_rps_max`); the scored catalogues
-    run at up to 2.12 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
-    65 °C leaving water, 74.0 rev/s). A machine rated above 80 rev/s keeps
+    run at up to 2.19 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
+    65 °C leaving water, 76.1 rev/s). A machine rated above 80 rev/s keeps
     1.5 × its rated speed, the catalogue maximum-to-rated capacity ratio. No
     default machine is rated that high: the fastest is the GSHPB, rated at
-    B0/W55 at 66.7 rev/s with its default R290 and 71.8 rev/s with R134a, so
+    B0/W55 at 67.0 rev/s with its default R290 and 71.0 rev/s with R134a, so
     every default machine has ``rps_max`` = 120 rev/s.
 
     **Discharge temperature.** The defaults are compressor protection settings
@@ -239,7 +242,8 @@ make its tank, because the cycle condenses above the tank temperature.
 
    The default ``T_cond_max`` of each refrigerant and the tank temperature at
    which the nameplate duty condenses on it. A boiler whose dot lies left of
-   the upper set point stops at the dot.
+   the upper set point heats the tank past the dot at a reduced duty, or stops
+   there with ``condensing_limit_control="stop"``.
 
 Any other refrigerant gets the dew point at 0.9 of its critical pressure. A
 machine whose **rating point** condenses above the limit is refused at
@@ -300,8 +304,7 @@ envelope.
     envelope temperature is the dew point while the cycle's own condensing
     temperature is the bubble point, lower by the glide: R407C reaches the 65 °C
     limit when ``T_ref_cond_sat_l`` is 61.2 °C. It is judged before the discharge
-    temperature, since it depends neither on the efficiency model nor on the
-    discharge-temperature control.
+    temperature, since it does not depend on the efficiency model.
 
     The condensing temperature is the demand-side temperature plus the condenser
     approach, and the approach shrinks with the duty, so a smaller duty cures
@@ -331,103 +334,111 @@ envelope.
 The thermostat band at the cut-out
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A boiler whose upper set point lies above what its compressor reaches does not
-charge the tank to it; a real controller stops at the unit's maximum. The
-thermostat band is therefore capped at construction
-(:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`):
+The *cut-out* is the tank temperature at which the nameplate duty condenses on
+the limit: ``T_cond_max`` (as the cycle's bubble point) less
+``hp_capacity / K_tank_hx`` (``K_tank_hx``: the heat the tank heat exchanger
+carries per kelvin of condensing temperature above the tank water). With the
+default tank heat exchanger it is 57.9 °C for R410A, 58.0 °C for R32 and
+68.0 °C for R290, the same at every capacity and in all three boiler families.
+``condensing_limit_control`` says what a dynamic run does there: charge on at a
+reduced duty (``"reduce_duty"``, the default; next section) or end the charge
+(``"stop"``). Either way the run ends inside the step, at the tank temperature
+where the charge ends.
 
-* the cut-out is the tank temperature at which the nameplate duty condenses
-  on the limit, ``T_cond_max`` (as the cycle's bubble point) less
-  ``hp_capacity / K_tank_hx`` (``K_tank_hx``: the heat the tank heat
-  exchanger carries per kelvin of condensing temperature above the tank
-  water) -- with the default tank heat exchanger 57.9 °C for R410A, 58.0 °C
-  for R32 and 68.0 °C for R290, the same at every capacity and in all three
-  boiler families;
-* a ``T_tank_w_upper_bound`` above it is replaced by it, and a
-  ``T_tank_w_lower_bound`` that is not below it is moved down to keep the
-  width of the band (the ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);
+With an upper set point above that temperature the call would still stand there,
+and the compressor would hold the tank against its losses instead of ending the
+call and letting the tank cool to the lower set point. The constructor therefore
+caps the thermostat band:
+
+* with ``"reduce_duty"`` at the tank temperature at which the smallest duty the
+  compressor runs at condenses on the limit, evaluated at the rating point's
+  source (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`;
+  the ASHPB's 60–65 °C becomes 60–63.2 °C with R410A), or at the cut-out where
+  another limit withholds the reduced duty at that source (such as the freezing
+  limit of the WSHPB's water loop with ``Ts`` at 5 °C or colder);
+* with ``"stop"`` at the cut-out
+  (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`; the
+  ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);
+* a ``T_tank_w_lower_bound`` that is not below the cap is moved down to keep the
+  width of the band;
 * an ``OperatingLimitWarning`` says what was changed, and
   ``T_tank_w_setpoints_requested`` keeps the values asked for.
 
 A set point inside the envelope is untouched and nothing warns -- 65 °C with
 R290 or R134a, which is why ASHPB, GSHPB and WSHPB default to R290.
 
-A dynamic step stops the compressor at the cut-out inside the step whatever the
-band. The row says what stopped the compressor in its step: ``hp_stop_reason ==
-"condensing_limit"`` where the cut-out stopped it while the thermostat would
-still have run it (its call stands, or a minimum run time has not passed),
+The row says what stopped the compressor in its step: ``hp_stop_reason ==
+"condensing_limit"`` where the end of the charge stopped it while the thermostat
+would still have run it (its call stands, or a minimum run time has not passed),
 ``None`` where the thermostat ended the run itself, as at an upper set point
 capped at the cut-out.
 
-.. dropdown:: A charge that ends on the cut-out, and one that is held there
+.. dropdown:: With "stop": a charge that ends on the cut-out, and one that is held there
 
-    Up to the cut-out the machine runs at its nameplate duty and the thermostat
-    ends the run inside the step, as at any set point: the 8 kW R410A ASHPB
-    with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
+    The machine runs at its nameplate duty up to the cut-out: the 8 kW R410A
+    ASHPB with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
     without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and
     with 600 s steps alike. Its upper set point is the capped one, so the
     thermostat ends those runs and no row has a ``hp_stop_reason``.
 
-    With an upper set point above the cut-out the call would still stand there,
-    and the compressor would hold the tank at the cut-out against its losses
-    instead of ending the call and letting the tank cool to the lower set point.
-    A step whose run would pass the cut-out -- an upper set point moved above it
-    after construction, or a minimum run time -- stops at the cut-out in the same
-    way, with no duty reduction, and the cut-out stops it in every step while the
-    call stands: the same boiler with its upper set point moved to 65 °C after
-    construction holds the tank at 57.9 °C, running for a small part of each
-    step, and every row from the one in which it gets there has
+    With its upper set point moved to 65 °C after construction the same boiler
+    holds the tank at 57.9 °C, running for a small part of each step, and every
+    row from the one in which it gets there has
     ``hp_stop_reason == "condensing_limit"``, with 60 s and with 600 s steps.
-    The duty reduction serves ``analyze_steady`` and a stratified tank whose
-    coil-side water is hotter than the sensor.
 
 Charging past the cut-out at reduced duty
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The cut-out is where the *nameplate* duty meets the limit. A fixed-speed unit
-stops there. An inverter unit lowers its frequency and keeps charging at a
-smaller duty; ending the charge at the nameplate cut-out understates the
-temperature such a unit reaches on the heat pump alone (R32, 15 kW: 58.0
-against about 63 °C). With ``condensing_limit_control="reduce_duty"`` on ASHPB,
-GSHPB and WSHPB a dynamic run charges on past the cut-out at a duty that falls
+At the cut-out an inverter unit lowers its frequency and keeps charging at a
+smaller duty; a fixed-speed unit stops. ASHPB, WSHPB and GSHPB with the mixed
+tank model the first by default. The stratified and hybrid tanks of GSHPB take
+only ``"stop"``. A dynamic run charges on past the cut-out at a duty that falls
 along a straight line in the tank temperature
 (:doc:`/concepts/shared/condensing-limit-charging` derives that line and says
-where it applies). The default ``"stop"`` ends the charge at the cut-out.
+where it applies). At the rating point's outdoor air the 15 kW R32 ASHPB charges
+its tank to 62.9 °C, against 58.0 °C with ``"stop"``.
 
 .. _discharge-control-stages:
 
 Discharge-temperature control
 -----------------------------
 
-A running unit whose discharge gas gets too hot opens its expansion valve and, if
-that is not enough, lets the suction go wet or injects liquid; it does not stop.
-The models do the same. A point that discharges above ``T_dis_max`` is solved again
-with less suction superheat, then with a wet suction down to the quality
-``x_suction_min``, and only then at a smaller duty.
-:doc:`/concepts/shared/discharge-limit` shows the three steps and the catalogue
-points they act on.
+By default the suction gas stays dry, and nothing but the duty is lowered to hold
+``T_dis_max``. The limit is reached at the set superheat ``dT_superheat``, 5 K
+(:ref:`fixed-superheat`). A point above it runs at a smaller duty, or the unit is off
+with ``failure_reason == "discharge_temp_above_max"``.
 
-With the suction control on (the default), the suction superheat is therefore
-already at 0 K and the suction wetted down to ``x_suction_min`` when
-``capacity_binding`` names the discharge temperature. With
-``x_suction_min=None`` the control is off and the limit is reached at the set
-superheat ``dT_superheat``, capped at the evaporator approach minus
-``dT_hx_min`` and never below 0 K. With the defaults no catalogue point of
-:doc:`/validation/index` stops on the discharge limit.
+With ``x_suction_min`` below 1 the model cools the suction first, as some units
+do: it takes away superheat, then lets the suction go wet down to that quality,
+and only then lowers the duty. ``discharge_control`` is true in the rows where it
+did, and ``dT_ref_superheat [K]`` and ``quality_ref_cmp_in [-]`` say how far.
+Liquid and vapour injection are not modelled.
+
+:doc:`/concepts/shared/discharge-limit` shows both cases over the tank
+temperature, says what the option does not evaluate, and counts the catalogue
+points that the limit holds back with the defaults.
+
+A dynamic step solves its cycle once, at one tank temperature, so the limit is not
+followed inside the step, and a long step can heat a tank past the temperature at
+which the limit refuses every duty. Charged for one hour from 40 °C at −10 °C
+outdoor, the default 15 kW R32 boiler reaches 58.0 °C in one 3600 s step and
+52.8 °C in 60 s steps.
 
 Efficiency outside the map data
 -------------------------------
 
 Steady results of every family, and the dynamic results of ASHP, carry
-``efficiency_extrapolated`` (bool): the point lies outside the data of a default efficiency map (30–110 rev/s and
-the hull in pressure ratio and evaporating temperature). With shape factors in
-``compressor_scale`` the overall-efficiency map is checked at the transformed
-speed and pressure ratio.
+``efficiency_extrapolated`` (bool): the point lies outside the data of the
+default efficiency maps (30–110 rev/s and the hull in pressure ratio and
+evaporating temperature). The factors of ``compressor_scale`` do not change
+where that is.
 
-The efficiency maps have no floor of their own: a nonpositive value makes the
-point infeasible by the range rule, and the lower side of the envelope is the
-discharge-temperature limit alone. No failure reason or binding names an
-efficiency floor.
+The default maps are followed outside their data as they are. They stay inside
+their ranges at every speed and pressure ratio the models search, so at low
+speed the envelope ends at the speed floor ``rps_min`` or at the
+discharge-temperature limit. Where a factor of ``compressor_scale`` takes a
+quantity out of its range, the point is infeasible. No failure reason or
+binding names the efficiency.
 
 The words ``rated`` and ``ref`` in the names of the inputs follow the
 :doc:`naming rules </contributing/naming>`.
